@@ -24,7 +24,7 @@ workflows:
       vars:
         GODOT_VERSION: "4.8"
         BUNDLE_ID: "com.azaleasan.tugboatarena"
-        APP_STORE_APPLE_ID: 0 # App Store Connect → Tugboat Arena → App Information → Apple ID
+        APP_STORE_APPLE_ID: 6847103531 # App Store Connect → Tugboat Arena → App Information → Apple ID
     # Codemagic arayüzünden "Start new build" ile elle başlatılır.
     scripts:
       - name: Godot ve dışa aktarma şablonlarını indir
