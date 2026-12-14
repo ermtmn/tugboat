@@ -1,8 +1,8 @@
 # Faz 0 — Kapsam ve Çelişki Listesi
 
-Tugboat Arena V1.0 · Sürüm 0.1 (taslak) · 14 Aralık 2026
+Tugboat Arena V1.0 · Sürüm 0.2 (onaylandı) · 14 Aralık 2026
 
-Faz 0 kapısı: **"Kapsam ve çelişki listesi onayı."** Aşağıdaki maddeler için senin kararın gerekiyor. Her maddede bir öneri var; onaylarsan karar kaydına (ADR) dönüşür.
+Faz 0 kapısı: **"Kapsam ve çelişki listesi onayı."** Kararlar Bölüm B'de ve `docs/kararlar/` altındadır.
 
 ## A. Çelişkiler ve teknik engeller
 
@@ -19,42 +19,26 @@ Faz 0 kapısı: **"Kapsam ve çelişki listesi onayı."** Aşağıdaki maddeler 
 | Ç9 | **Apple ile giriş** | iOS'ta Google ile giriş sunulursa Apple'ın gizlilik odaklı giriş seçeneği de gerekir. | Misafir + Apple + Google girişi birlikte (zaten kapsamda). |
 | Ç10 | **Klip dışa aktarma** | Web ve iOS'ta video dışa aktarma platforma göre farklı ve zor. | V1'de maç içi tekrar izleme; video dışa aktarma V1.1. |
 
-## B. Kapsam büyüklüğü (tek kişilik geliştirme)
+## B. Kararlar (14 Aralık 2026) — Faz 0 kapısı onaylandı
 
-Onaylı V1 kapsamı küçük bir stüdyo işine denk. Tek geliştirici + Claude ile **yayına ulaşmak** için iki aşamalı yol öneriyorum:
+| Konu | Karar | ADR |
+|---|---|---|
+| Ç1 iOS derleme | Codemagic | [0001](../kararlar/0001-ios-derleme-codemagic.md) |
+| Ç2 Dil | GDScript | [0002](../kararlar/0002-dil-gdscript.md) |
+| Ç3 Ağ | WebSocket, sunucu otoriter | [0003](../kararlar/0003-ag-websocket.md) |
+| Ç5 Web | Web yalnız test; yayında kapanır; web'de satın alma yok | [0004](../kararlar/0004-web-yalniz-test.md) |
+| Kapsam | Sınırlama yok; tüm V1 kapsamı ilk sürümde | [0005](../kararlar/0005-tam-kapsam.md) |
+| Kimlik | com.azaleasan.tugboatarena | [0006](../kararlar/0006-uygulama-kimligi.md) |
+| Ç6 Yaş | 12+ genel kitle | [0007](../kararlar/0007-hedef-yas-12.md) |
+| Ç7 Sesli sohbet | V1'de var | [0008](../kararlar/0008-sesli-sohbet-v1.md) |
+| İlk mod/arena | Prototip için geçici; kalıcı seçim Faz 4 öncesi | [0009](../kararlar/0009-ilk-mod-arena.md) |
 
-**V1.0 (ilk yayın) — çekirdek**
-- 4 gemi sınıfı, halat, çarpışma, 5 yetenek, güçlendirmeler
-- **2 oyun modu**, **3 arena**
-- Online 2–8 oyuncu, BOT'lar, yeniden bağlanma
-- Misafir / Apple / Google hesap, arkadaş, özel oda (davet kodu), etkileşimli lobi
-- Hazır mesaj + ping + filtreli yazılı sohbet
-- XP, oyun parası, görevler, kozmetikler, ödüllü reklam, satın alma (mobil)
-- Çocuk güvenliği, raporlama, hesap silme
-- 2 dil (Türkçe, İngilizce) — sistem 12 dile hazır
-- Çevrimdışı antrenman (BOT'larla)
+Ç4 (deterministik fizik), Ç8 (dereceli kuyruk eşiği), Ç9 (Apple ile giriş) ve Ç10 (klip dışa aktarma) önerileri teknik tasarıma girdi olarak alınır; Ç10'da klip dışa aktarma da V1 kapsamındadır ve Faz 1'de platform bazında çözüm aranır.
 
-**V1.x güncellemeleri (yayından sonra, sırayla)**
-- Kalan 2 mod ve 3 arena, haftalık etkinlikler
-- Dereceli lig (oyuncu sayısı yetince)
-- Klanlar, turnuvalar, seyirci
-- Sesli sohbet, klip dışa aktarma
-- Kalan 10 dil
+## C. Faz 1'e geçiş
 
-Bu bölme hiçbir özelliği iptal etmez; yalnızca sıralar. Matristeki **G** işaretli maddeler V1.x adayıdır.
-
-## C. Senin kararını bekleyen sorular
-
-1. Bölüm B'deki **V1.0 / V1.x** ayrımını onaylıyor musun?
-2. Ç6: Hedef yaş **12+ genel kitle** olsun mu?
-3. Ç7: Sesli sohbet V1.1'e kalsın mı?
-4. Ç5: Web'de satın alma olmasın mı?
-5. İlk mod ve ilk arena hangisi olsun? (Prototip bununla yapılacak.)
-6. Uygulama kimliği **com.azaleasan.tugboatarena** olsun mu?
-
-## D. Faz 1'e geçiş
-
-Bu liste onaylanınca:
-1. Kararlar `docs/kararlar/` altına ADR olarak yazılır.
-2. Faz 1 (teknik tasarım): fizik kural kitabı, ağ olay sözlüğü, veri modeli.
-3. Faz 2'nin ilk adımı: web'de açılan çevrimdışı prototip (tek gemi + halat + BOT).
+1. Fizik kural kitabı (gemi sınıfları, halat durum makinesi, çarpışma).
+2. Ağ olay sözlüğü (istemci ↔ sunucu mesajları).
+3. Veri modeli (hesap, envanter, para defteri, maç kaydı).
+4. Sesli sohbet servis seçimi.
+5. Codemagic deneme derlemesi (boş proje, iOS + Android).

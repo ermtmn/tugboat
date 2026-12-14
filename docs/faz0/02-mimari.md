@@ -1,6 +1,6 @@
 # Faz 0 — Mimari Tasarım
 
-Tugboat Arena V1.0 · Sürüm 0.1 (taslak) · 14 Aralık 2026
+Tugboat Arena V1.0 · Sürüm 0.2 (kararlar işlendi) · 14 Aralık 2026
 
 Bu belge kod içermez. Bileşenleri, güven sınırlarını, veri sahipliğini ve arıza kurtarmayı tanımlar. Faz 1'de onaylanınca "teknik tasarım" kapısı açılır.
 
@@ -9,7 +9,7 @@ Bu belge kod içermez. Bileşenleri, güven sınırlarını, veri sahipliğini v
 ```mermaid
 flowchart LR
   subgraph Istemci["İstemci (CL) — Godot 4, GDScript"]
-    W[Web / tarayıcı]
+    W[Web — yalnız test]
     A[Android]
     I[iOS]
   end
@@ -54,12 +54,12 @@ flowchart LR
 
 | Konu | Öneri | Gerekçe |
 |---|---|---|
-| İstemci dili | **GDScript** | Godot 4'te C# projeleri hâlâ web'e dışa aktarılamıyor; web testi ve web sürümü şart |
+| İstemci dili | **GDScript** ([ADR-0002](../kararlar/0002-dil-gdscript.md)) | Godot 4'te C# projeleri hâlâ web'e dışa aktarılamıyor; web testi ve web sürümü şart |
 | Oyun sunucusu | **Godot 4 headless** (aynı proje) | Fizik ve kural kodu istemciyle ortak; iki ayrı fizik motoru tutarsızlığı yok |
-| Ağ taşıma | **WebSocket** (Godot `WebSocketMultiplayerPeer`) | Tarayıcı UDP açamaz; tek taşıma ile web + mobil aynı maçta. 8 oyuncu ve 30 Hz için yeterli |
+| Ağ taşıma | **WebSocket** (Godot `WebSocketMultiplayerPeer`, [ADR-0003](../kararlar/0003-ag-websocket.md)) | Tarayıcı UDP açamaz; tek taşıma ile web + mobil aynı maçta. 8 oyuncu ve 30 Hz için yeterli |
 | Tick hızı | Sunucu 30 Hz, istemciye 15–20 Hz durum anlık görüntüsü | Mobil veri ve tek sunucu kapasitesi için dengeli |
 | API servisi | Hafif bir HTTP servisi (dil Faz 1'de: Node.js/TypeScript veya Go) | EK E'de açık karar; tek geliştirici için bakım kolaylığı belirleyici |
-| iOS derleme | Bulut macOS (GitHub Actions macOS koşucusu veya Codemagic) | Godot iOS dışa aktarımı Xcode ister; geliştirici Windows kullanıyor |
+| iOS derleme | **Codemagic** ([ADR-0001](../kararlar/0001-ios-derleme-codemagic.md)) | Godot iOS dışa aktarımı Xcode ister; geliştirici Windows kullanıyor |
 | Barındırma | Avrupa'da tek VPS (örn. Frankfurt / İstanbul'a yakın) + Docker Compose | Tek sunucu varsayımı; ileride GS ayrı makineye taşınabilir |
 
 ## 3. Ağ modeli
@@ -132,5 +132,5 @@ flowchart TB
 
 - API servis dili (Node.js/TypeScript veya Go).
 - Barındırma sağlayıcısı ve konum.
-- Sesli sohbet servisi (V1'de kalıp kalmayacağı [03](03-kapsam-ve-celiskiler.md)'te).
+- Sesli sohbet servisi: yönetilen servis mi, WebRTC tabanlı kendi sunucumuz mu ([ADR-0008](../kararlar/0008-sesli-sohbet-v1.md)).
 - GS süreç modeli: çok maçlı süreç mi, maç başına süreç mi.

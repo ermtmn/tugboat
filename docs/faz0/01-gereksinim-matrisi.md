@@ -1,6 +1,6 @@
 # Faz 0 — Gereksinim Takip Matrisi
 
-Tugboat Arena V1.0 · Sürüm 0.1 (taslak) · 14 Aralık 2026
+Tugboat Arena V1.0 · Sürüm 0.2 (kararlar işlendi) · 14 Aralık 2026
 
 Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**, **bağımlılığa**, **riske**, **test durumuna** ve **kabul kapısına** bağlar. Kod içermez.
 
@@ -10,7 +10,7 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 - **Modül:** [02-mimari.md](02-mimari.md) içindeki bileşen kodları — `CL` istemci (Godot), `GS` oyun sunucusu, `API` hesap/sosyal/ekonomi servisi, `DB` PostgreSQL, `RD` Redis, `ADM` yönetici paneli, `EXT` dış servis (mağaza, reklam, ses).
 - **Risk:** Y = yüksek, O = orta, D = düşük. Yüksek riskli maddeler erken prototiplenir.
 - **Faz:** Kabulün yapılacağı faz (EK B'deki 0–8).
-- **Öncelik:** **Ç** = çekirdek (o olmadan oyun yok), **S** = standart V1, **G** = V1'de ama ertelenebilir aday (bkz. [03-kapsam-ve-celiskiler.md](03-kapsam-ve-celiskiler.md)).
+- **Öncelik:** **Ç** = çekirdek (o olmadan oyun yok), **S** = standart V1, Tüm maddeler ilk resmi sürüm kapsamındadır ([ADR-0005](../kararlar/0005-tam-kapsam.md)).
 
 ## Matris
 
@@ -23,7 +23,7 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 | R-A01-03 | Hata sınıfları P0–P3 tanımlıdır; P0/P1 yayını durdurur | Tümü | — | D | Sınıflandırma örnek seti | 0 | Ç |
 | R-A01-04 | Geliştirme / test / üretim ortamları ve sırlar ayrıdır; sırlar depoya girmez | GS, API, DB | R-A01-01 | O | Depoda sır taraması | 1 | Ç |
 | R-A01-05 | Her modülün geri dönüş (rollback) prosedürü yazılıdır | GS, API, DB | R-A01-04 | O | Tatbikat (A13) | 7 | S |
-| R-A01-06 | Otomatik derleme: Web, Android, iOS (bulut macOS üzerinden) | CL | R-A01-04 | Y | Her ana dal birleşmesinde üç platform derlemesi | 1 | Ç |
+| R-A01-06 | Otomatik derleme: Android, iOS (Codemagic); Web yalnız test sürümü | CL | R-A01-04 | Y | Her ana dal birleşmesinde üç platform derlemesi | 1 | Ç |
 
 ### A02 · Oynanış, gemi ve kamera
 
@@ -75,7 +75,7 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 | R-A06-02 | Tehlike başlamadan görsel + sesli uyarı (asgari süre arena şartnamesinde) | CL, GS | R-A06-01 | D | Uyarı süresi ölçümü | 4 | Ç |
 | R-A06-03 | Dinamik olaylar: başlangıç / orta / final fazları | GS | R-A06-01 | O | Faz zaman çizelgesi testi | 4 | S |
 | R-A06-04 | Atmosfer/hava efektleri; düşük grafik ayarı rekabet üstünlüğü sağlamaz | CL | R-A12-04 | O | Düşük/yüksek kalite görünürlük karşılaştırması | 6 | S |
-| R-A06-05 | Haftalık etkinlik rotasyonu sunucudan yapılandırılır (yeni sürüm gerektirmez) | API, GS | R-A06-03 | D | Yapılandırma değişikliği testi | 4 | G |
+| R-A06-05 | Haftalık etkinlik rotasyonu sunucudan yapılandırılır (yeni sürüm gerektirmez) | API, GS | R-A06-03 | D | Yapılandırma değişikliği testi | 4 | S |
 
 ### A07 · Online maç ve sunucu
 
@@ -96,7 +96,7 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 | R-A08-02 | BOT'lar açık etiketli | CL | R-A08-01 | D | Arayüz kontrolü | 4 | Ç |
 | R-A08-03 | Eşleştirme: yeni oyuncu yerleştirme, gizli MMR, takım dengeleme, azami bekleme | API, RD | R-A09-01 | O | Eşleştirme simülasyonu | 4 | S |
 | R-A08-04 | Dereceli maçlarda BOT yok; kasıtlı kopma ve sahte maç cezalandırılır | API, GS | R-A08-03 | O | Adalet test seti | 5 | S |
-| R-A08-05 | Dereceli lig kademeleri ve sezon sıfırlama | API, DB | R-A08-03 | D | Sezon geçiş testi | 5 | G |
+| R-A08-05 | Dereceli lig kademeleri ve sezon sıfırlama | API, DB | R-A08-03 | D | Sezon geçiş testi | 5 | S |
 
 ### A09 · Hesap, sosyal ve lobi
 
@@ -106,10 +106,10 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 | R-A09-02 | Arkadaş ekleme ve davet kodu ile özel oda | API, GS | R-A09-01 | D | Davet kodu testi | 4 | Ç |
 | R-A09-03 | Etkileşimli hazırlık lobisi: gemiler hareket eder, hasar yoktur | GS, CL | R-A07-02 | D | Lobi kural testi | 4 | S |
 | R-A09-04 | Yazılı sohbet: hazır mesajlar + filtreli serbest metin | API, CL | R-A11-01 | O | Filtre ve engelleme testi | 4 | S |
-| R-A09-05 | Sesli sohbet (takım içi, isteğe bağlı) | EXT, CL | R-A11-01 | Y | Platform testi (A12) | 6 | G |
-| R-A09-06 | Sosyal klanlar | API, DB | R-A09-01 | O | Klan yetki matrisi | 4 | G |
-| R-A09-07 | Basit turnuvalar | API, GS | R-A09-02, R-A08-03 | O | Turnuva akış testi | 4 | G |
-| R-A09-08 | Seyirci modu (gecikmeli yayın) | GS, CL | R-A07-02 | O | Seyirci yetki testi | 4 | G |
+| R-A09-05 | Sesli sohbet: takım/özel oda içi, bas-konuş, anında susturma/engelleme | EXT, CL | R-A11-01 | Y | Erken prototip + platform testi (A12) | 3 | S |
+| R-A09-06 | Sosyal klanlar | API, DB | R-A09-01 | O | Klan yetki matrisi | 4 | S |
+| R-A09-07 | Basit turnuvalar | API, GS | R-A09-02, R-A08-03 | O | Turnuva akış testi | 4 | S |
+| R-A09-08 | Seyirci modu (gecikmeli yayın) | GS, CL | R-A07-02 | O | Seyirci yetki testi | 4 | S |
 | R-A09-09 | Engellenen kullanıcı iletişim kuramaz (sohbet, davet, ping) | API | R-A09-04 | D | Engelleme senaryoları | 4 | Ç |
 | R-A09-10 | Ping sistemi (hızlı işaret) | CL, GS | R-A07-02 | D | Arayüz testi | 4 | S |
 
@@ -119,8 +119,8 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 |---|---|---|---|---|---|---|---|
 | R-A10-01 | XP, oyun parası ve kozmetik envanter; tüm işlemler sunucuda defterlenir | API, DB | R-A09-01 | Y | Defter tutarlılık testi | 5 | Ç |
 | R-A10-02 | Günlük / haftalık görevler | API | R-A10-01 | D | Görev sıfırlama testi | 5 | S |
-| R-A10-03 | Ödüllü reklam; maç içinde reklam yok | CL, EXT | R-A10-01, R-A11-02 | O | Reklam yerleşim denetimi | 5 | S |
-| R-A10-04 | Uygulama içi satın alma (App Store, Google Play); sunucu tarafı makbuz doğrulama | API, EXT | R-A10-01 | Y | Sandbox satın alma, iade, yinelenen işlem | 5 | S |
+| R-A10-03 | Ödüllü reklam (yalnız mobil); maç içinde reklam yok | CL, EXT | R-A10-01, R-A11-02 | O | Reklam yerleşim denetimi | 5 | S |
+| R-A10-04 | Uygulama içi satın alma yalnız iOS/Android (web'de yok); sunucu tarafı makbuz doğrulama | API, EXT | R-A10-01 | Y | Sandbox satın alma, iade, yinelenen işlem | 5 | S |
 | R-A10-05 | Çevrimdışı antrenman sonucu çevrimiçi para kazandırmaz | API, CL | R-A10-01 | D | Çevrimdışı senaryo | 5 | Ç |
 | R-A10-06 | Profil, maç sonu istatistikleri, arkadaş rekabeti | API, CL | R-A10-01 | D | Ekran şartnamesi kontrolü | 5 | S |
 
@@ -128,7 +128,7 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 
 | ID | Gereksinim | Modül | Bağımlılık | Risk | Test | Faz | Öncelik |
 |---|---|---|---|---|---|---|---|
-| R-A11-01 | Yaş kapısı; çocuk hesabında yabancıyla sohbet varsayılan kapalı | API, CL | R-A09-01 | Y | Çocuk hesabı varsayılan testi | 5 | Ç |
+| R-A11-01 | 12+ genel kitle; yaş kapısı; 13 yaş altında yabancıyla yazılı/sesli sohbet kapalı | API, CL | R-A09-01 | Y | Çocuk hesabı varsayılan testi | 5 | Ç |
 | R-A11-02 | Çocuk hesabında kişiselleştirilmiş reklam yok; satın alma ebeveyn iznine bağlı | API, EXT | R-A11-01 | Y | Mağaza politikası kontrol listesi | 5 | Ç |
 | R-A11-03 | Raporlama, moderasyon, itiraz akışı | API, ADM | R-A09-04 | O | Moderasyon akış testi | 5 | S |
 | R-A11-04 | Hesap ve veri silme (uygulama içinden) | API, DB | R-A09-01 | O | Silme ve saklama süresi testi | 5 | Ç |
@@ -140,8 +140,8 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 | ID | Gereksinim | Modül | Bağımlılık | Risk | Test | Faz | Öncelik |
 |---|---|---|---|---|---|---|---|
 | R-A12-01 | Arena sesleri, konumsal ses, ses dengesi ayarları | CL | R-A06-01 | D | Ses kontrol listesi | 6 | S |
-| R-A12-02 | Sesli sohbet varsayılan olarak kaydedilmez | EXT | R-A09-05 | D | Gizlilik denetimi | 6 | G |
-| R-A12-03 | Tam maç tekrarı (girdi/durum kaydından) ve klip dışa aktarma | GS, CL | R-A07-02 | Y | Platform bazında dışa aktarma testi | 6 | G |
+| R-A12-02 | Sesli sohbet varsayılan olarak kaydedilmez | EXT | R-A09-05 | D | Gizlilik denetimi | 6 | S |
+| R-A12-03 | Tam maç tekrarı (girdi/durum kaydından) ve klip dışa aktarma | GS, CL | R-A07-02 | Y | Platform bazında dışa aktarma testi | 6 | S |
 | R-A12-04 | Düşük / orta / yüksek kalite; 30/60 FPS hedefi | CL | — | O | Cihaz test matrisi | 6 | Ç |
 | R-A12-05 | 12 dil; RTL desteği; hiçbir dilde ekran taşması yok | CL | R-A01-01 | O | Yerelleştirme kontrol listesi | 6 | S |
 | R-A12-06 | Erişilebilirlik: renk körlüğü modu, yazı boyutu, titreşim/ses ayarı | CL | R-A12-04 | D | Erişilebilirlik kontrol listesi | 6 | S |
@@ -159,4 +159,4 @@ Bu belge, onaylı V1 kapsamındaki her özelliği bir **kimliğe**, **modüle**,
 
 - Toplam: **76** gereksinim.
 - Yüksek riskli maddeler (erken prototiplenecek): R-A01-06, R-A03-01, R-A03-03, R-A03-04, R-A03-07, R-A07-01, R-A07-02, R-A07-03, R-A07-05, R-A09-05, R-A10-01, R-A10-04, R-A11-01, R-A11-02, R-A12-03.
-- Ertelenebilir aday (G) maddeler [03-kapsam-ve-celiskiler.md](03-kapsam-ve-celiskiler.md) içinde karara bağlanacak.
+- Kararlar: [docs/kararlar](../kararlar/README.md).
