@@ -2,7 +2,7 @@
 
 Römorkörlerle oynanan, 2–8 oyunculu online arena oyunu.
 
-> **Durum:** Planlama aşaması. Henüz kod yazılmadı.
+> **Durum:** Faz 0 — gereksinim dondurma. Henüz kod yazılmadı.
 
 ## Kısa özet (V1 kapsamı)
 
@@ -15,6 +15,13 @@ Römorkörlerle oynanan, 2–8 oyunculu online arena oyunu.
 - **Diğer:** erişilebilirlik, çocuk güvenliği, 12 dil, analitik, çevrimdışı antrenman
 
 ## Belgeler
+
+### Faz 0
+- [Gereksinim takip matrisi](docs/faz0/01-gereksinim-matrisi.md)
+- [Mimari tasarım](docs/faz0/02-mimari.md)
+- [Kapsam ve çelişki listesi — karar bekliyor](docs/faz0/03-kapsam-ve-celiskiler.md)
+
+### Ana plan
 
 - [Ayrıntılı proje ve planlama dokümanı (Markdown)](docs/proje-plani.md)
 - [Orijinal Word dosyası](docs/Tugboat_Arena_V1_Proje_Plani.docx)
