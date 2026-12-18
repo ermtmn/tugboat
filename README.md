@@ -1,20 +1,20 @@
 # Tugboat Arena
 
-Römorkörlerle oynanan, 2–8 oyunculu online arena oyunu.
+Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıralama listesiyle.
 
-> **Durum:** Faz 1 onaylandı → Faz 2 çekirdek oyun prototipi. `game/` altında yalnız derleme testi için boş Godot projesi var.
+> **Durum:** Faz 1 onaylandı, kapsam tek kişiliğe çevrildi (ADR-0016) → Faz 2 çekirdek oyun prototipi. `game/` altında yalnız derleme testi için boş Godot projesi var.
 > Web test: https://ermtmn.github.io/tugboat/
 
 ## Kısa özet (V1 kapsamı)
 
 - **Platformlar:** iOS, Android (Web yalnız test için)
 - **Görünüm:** 16:9 yatay, hafif açılı 2.5D
-- **Motor / altyapı:** Godot 4 + özel backend (PostgreSQL, Redis, tek sunucu)
-- **Oyun:** 2–8 oyuncu, 4 mod, 6 fantastik arena, hibrit fizik, akıllı halat, geçici güçlendirmeler, özel yetenekler, hayalet gemiler, takım kombinasyonları
-- **Sosyal:** arkadaş odaları, lobi, sesli/yazılı sohbet, klanlar, turnuvalar, seyirci, tekrar/klip, dereceli ligler, BOT
+- **Motor / altyapı:** Godot 4 (GDScript); sunucu yok — online sıralama Firebase ücretsiz planında
+- **Oyun:** tek kişilik, 7 BOT'a karşı (3 zorluk), 4 mod, 6 fantastik arena, akıllı halat, geçici güçlendirmeler, özel yetenekler, hayalet gemiler, BOT takım arkadaşları
+- **Online:** yalnız sıralama listesi (haftalık + tüm zamanlar, oynayan herkes görünür)
 - **Ekonomi:** ücretsiz; reklam + kozmetik (iOS/Android); pay-to-win yok
 - **Kimlik:** com.azaleasan.tugboatarena · **Yaş:** 12+
-- **Diğer:** erişilebilirlik, çocuk güvenliği, 12 dil, analitik, çevrimdışı antrenman
+- **Diğer:** maç tekrarı, erişilebilirlik, 12 dil, analitik; internetsiz oynanabilir
 
 ## Belgeler
 
@@ -22,6 +22,7 @@ Römorkörlerle oynanan, 2–8 oyunculu online arena oyunu.
 
 ### Faz 1 — Teknik tasarım
 - [Özet ve karar listesi](docs/faz1/00-ozet-ve-kararlar.md)
+- [**Tek kişilik oyun ve online sıralama (geçerli kapsam)**](docs/faz1/06-tek-kisilik-ve-online-siralama.md)
 - [Fizik kural kitabı](docs/faz1/01-fizik-kural-kitabi.md)
 - [Ağ mesajları sözlüğü](docs/faz1/02-ag-mesajlari.md)
 - [Veri modeli](docs/faz1/03-veri-modeli.md)

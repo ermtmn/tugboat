@@ -1,5 +1,7 @@
 # Faz 0 — Mimari Tasarım
 
+> **İPTAL (18 Aralık 2026, [ADR-0016](../kararlar/0016-tek-kisilik-online-siralama.md)):** Oyun tek kişilik oldu; bu belge ileride online eklenirse başlangıç noktası olarak saklanıyor. Geçerli tasarım: [../faz1/06-tek-kisilik-ve-online-siralama](../faz1/06-tek-kisilik-ve-online-siralama.md).
+
 Tugboat Arena V1.0 · Sürüm 0.2 (kararlar işlendi) · 14 Aralık 2026
 
 Bu belge kod içermez. Bileşenleri, güven sınırlarını, veri sahipliğini ve arıza kurtarmayı tanımlar. Faz 1'de onaylanınca "teknik tasarım" kapısı açılır.

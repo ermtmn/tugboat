@@ -1,7 +1,7 @@
 # ADR-0003: Ağ taşıması: WebSocket, sunucu otoriter
 
 - **Tarih:** 14 Aralık 2026
-- **Durum:** Kabul
+- **Durum:** İptal (ADR-0016)
 - **İlgili gereksinimler:** R-A07-02, R-A07-03
 
 ## Bağlam

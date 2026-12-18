@@ -1,7 +1,7 @@
 # ADR-0012: Barındırma: aşamalı, ilk etap ücretsiz
 
 - **Tarih:** 18 Aralık 2026
-- **Durum:** Kabul
+- **Durum:** İptal (ADR-0016)
 - **İlgili gereksinimler:** R-A07-01
 
 ## Bağlam

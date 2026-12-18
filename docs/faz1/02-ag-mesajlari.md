@@ -1,5 +1,7 @@
 # Faz 1 — Ağ Mesajları Sözlüğü
 
+> **İPTAL (18 Aralık 2026, [ADR-0016](../kararlar/0016-tek-kisilik-online-siralama.md)):** Oyun tek kişilik oldu; bu belge ileride online eklenirse başlangıç noktası olarak saklanıyor. Geçerli tasarım: [06-tek-kisilik-ve-online-siralama](06-tek-kisilik-ve-online-siralama.md).
+
 Tugboat Arena V1.0 · Sürüm 0.1 (taslak) · 18 Aralık 2026
 İlgili gereksinimler: R-A07-01..06, R-A08-03, R-A09-02..10, R-A11-01
 

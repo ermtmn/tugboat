@@ -11,7 +11,7 @@ Bu belge kod içermez. Tüm sayılar **başlangıç değeridir**; Faz 2 prototip
 |---|---|
 | Birim | 1 birim = 1 metre, süre saniye, kütle ton (t) |
 | Simülasyon düzlemi | Fizik **2D düzlemde** (deniz yüzeyi) hesaplanır; görüntü 2.5D çizilir. Dalga, yükseklik, batma görseldir, fiziğe girmez |
-| Otorite | Tüm fizik oyun sunucusunda (GS) çalışır ([ADR-0003](../kararlar/0003-ag-websocket.md)) |
+| Otorite | Tüm fizik **cihazda** çalışır ([ADR-0016](../kararlar/0016-tek-kisilik-online-siralama.md)); önceki karar sunucudaydı |
 | Zaman adımı | Fizik 60 Hz, oyun mantığı (tick) 30 Hz: her tick'te 2 fizik adımı |
 | Motor | Godot 2D fizik (çarpışma ve temas); tekne itişi, sürtünme ve halat kuvveti kendi kurallarımızla uygulanır |
 | Arena boyutu | 8 oyunculu arena yaklaşık 120 × 68 m (16:9); 2–4 oyunculu modlarda alan daralır |
@@ -154,7 +154,7 @@ Ayrıntılı yetenek matrisi Faz 4'te (A04) yazılacak. Burada yalnız fiziğe d
 - Hayaletler doğrudan hasar veremez. Çektikleri nesnenin çarpması hasar verir, ama bu hasar %50 azaltılır.
 - Hayaletler güçlendirme alamaz, yetenek kullanamaz.
 
-## 9. Ağ ile ilişkisi
+## 9. Ağ ile ilişkisi — **İPTAL** (ADR-0016, oyun tek kişilik)
 - İstemci yalnız **kendi gemisinin hareketini** tahmin eder (§3 kuralları istemcide de çalışır).
 - Halat hedef seçimi, kuvvetler, hasar ve kopma yalnız sunucuda hesaplanır. İstemci atış animasyonunu önceden başlatabilir ama bağlanma sunucunun onayıyla olur.
 - Sunucu ile istemci tahmini arasında 0,5 m'den küçük fark 100 ms içinde yumuşatılır; büyük fark anında düzeltilir.
@@ -174,6 +174,6 @@ Ayrıntılı yetenek matrisi Faz 4'te (A04) yazılacak. Burada yalnız fiziğe d
 | F-T09 | Sis açıkken halat atılıyor | Sisli gemi aday listesinde yok |
 | F-T10 | Halat atılırken hedef sise giriyor | Atış iptal, bekleme başlar |
 | F-T11 | Çapa açıkken 3 rakip çekiyor | Gemi 2 s boyunca 0,5 m'den fazla yer değiştirmez |
-| F-T12 | 150 ms gecikme + %2 paket kaybı | Kendi gemisinde gözle görülür ışınlanma yok (düzeltme < 0,5 m) |
-| F-T13 | Aynı girdi kaydı sunucuda iki kez oynatılıyor | Aynı sunucu yapısında aynı sonuç (tekrar ve hata ayıklama için) |
+| F-T12 | ~~150 ms gecikme + %2 paket kaybı~~ | İptal (ADR-0016) |
+| F-T13 | Aynı girdi kaydı aynı cihazda iki kez oynatılıyor | Aynı sonuç (tekrar ve hata ayıklama için) |
 | F-T14 | 1.000 BOT maçı, sınıf başına | Kazanma oranı %22–28 |

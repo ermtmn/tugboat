@@ -1,7 +1,7 @@
 # ADR-0010: Sesli sohbet servisi: LiveKit
 
 - **Tarih:** 18 Aralık 2026
-- **Durum:** Kabul
+- **Durum:** İptal (ADR-0016)
 - **İlgili gereksinimler:** R-A09-05, R-A12-02
 
 ## Bağlam

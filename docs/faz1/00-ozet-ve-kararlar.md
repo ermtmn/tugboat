@@ -4,6 +4,8 @@ Tugboat Arena V1.0 · 18 Aralık 2026
 
 Faz 1 kapısı (EK B): **"Ağ, fizik ve veri sahipliği onayı."**
 
+> **18 Aralık 2026 kapsam değişikliği:** Oyun tek kişilik oldu, yalnız sıralama online ([ADR-0016](../kararlar/0016-tek-kisilik-online-siralama.md), [ADR-0017](../kararlar/0017-siralama-firebase.md)). Geçerli tasarım: [06](06-tek-kisilik-ve-online-siralama.md). 02, 04, 05 iptal; 03 büyük ölçüde iptal; K1, K2, K3 düştü.
+
 ## Belgeler
 
 | # | Belge | İçerik |
@@ -12,7 +14,8 @@ Faz 1 kapısı (EK B): **"Ağ, fizik ve veri sahipliği onayı."**
 | 02 | [Ağ mesajları sözlüğü](02-ag-mesajlari.md) | 3 bağlantı, tüm mesajlar, sıklıklar, bant genişliği, yeniden bağlanma, güvenlik sınırları |
 | 03 | [Veri modeli](03-veri-modeli.md) | Tablolar, para defteri, Redis anahtarları, saklama süreleri, silme |
 | 04 | [Sesli sohbet](04-sesli-sohbet.md) | LiveKit / Vivox / kendi çözüm karşılaştırması, maliyet, öneri |
-| 05 | [Sunucu ve barındırma](05-sunucu-ve-barindirma.md) | API dili, GS süreç modeli, Hetzner, kurulum, aylık maliyet |
+| 05 | [Sunucu ve barındırma](05-sunucu-ve-barindirma.md) | ~~API dili, GS süreç modeli, Hetzner~~ — iptal |
+| 06 | [Tek kişilik oyun ve online sıralama](06-tek-kisilik-ve-online-siralama.md) | **Geçerli kapsam**, puan sistemi, Firebase sıralama, hile önleme |
 
 ## Kararlar (18 Aralık 2026) — Faz 1 kapısı onaylandı
 

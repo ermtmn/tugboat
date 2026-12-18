@@ -1,5 +1,7 @@
 # Faz 1 — Veri Modeli
 
+> **BÜYÜK ÖLÇÜDE İPTAL (18 Aralık 2026, [ADR-0016](../kararlar/0016-tek-kisilik-online-siralama.md)):** Oyun tek kişilik oldu; bu belge ileride online eklenirse başlangıç noktası olarak saklanıyor. Geçerli veri modeli (sıralama) §7'de: : [06-tek-kisilik-ve-online-siralama](06-tek-kisilik-ve-online-siralama.md).
+
 Tugboat Arena V1.0 · Sürüm 0.1 (taslak) · 18 Aralık 2026
 İlgili gereksinimler: R-A07-05, R-A08-03..05, R-A09-01..09, R-A10-01..06, R-A11-01..06, R-A12-03
 

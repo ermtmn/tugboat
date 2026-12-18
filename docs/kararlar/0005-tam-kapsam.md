@@ -1,7 +1,7 @@
 # ADR-0005: Kapsam sınırlanmaz
 
 - **Tarih:** 14 Aralık 2026
-- **Durum:** Kabul
+- **Durum:** Daraltıldı (ADR-0016)
 - **İlgili gereksinimler:** Tüm matris
 
 ## Bağlam

@@ -1,7 +1,7 @@
 # ADR-0011: API dili: TypeScript (Node.js)
 
 - **Tarih:** 18 Aralık 2026
-- **Durum:** Kabul
+- **Durum:** İptal (ADR-0016)
 - **İlgili gereksinimler:** R-A09-01, R-A10-04
 
 ## Bağlam

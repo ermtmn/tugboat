@@ -1,7 +1,7 @@
 # ADR-0008: Sesli sohbet V1'de
 
 - **Tarih:** 14 Aralık 2026
-- **Durum:** Kabul
+- **Durum:** İptal (ADR-0016)
 - **İlgili gereksinimler:** R-A09-05, R-A12-02, R-A11-01
 
 ## Bağlam
