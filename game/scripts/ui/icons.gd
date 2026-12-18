@@ -94,6 +94,14 @@ static func _draw_one(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 			else:
 				ci.draw_line(c + Vector2(0.3, -0.35) * s, c + Vector2(0.9, 0.35) * s, col, w * 0.8, true)
 				ci.draw_line(c + Vector2(0.3, 0.35) * s, c + Vector2(0.9, -0.35) * s, col, w * 0.8, true)
+		"music", "music_off":
+			ci.draw_line(c + Vector2(-0.3, 0.55) * s, c + Vector2(-0.3, -0.7) * s, col, w * 0.7, true)
+			ci.draw_line(c + Vector2(0.55, 0.35) * s, c + Vector2(0.55, -0.9) * s, col, w * 0.7, true)
+			ci.draw_colored_polygon(_p(c, s, [[-0.3, -0.7], [0.55, -0.9], [0.55, -0.6], [-0.3, -0.4]]), col)
+			ci.draw_circle(c + Vector2(-0.48, 0.58) * s, s * 0.24, col)
+			ci.draw_circle(c + Vector2(0.37, 0.38) * s, s * 0.24, col)
+			if id == "music_off":
+				ci.draw_line(c + Vector2(-0.85, -0.85) * s, c + Vector2(0.85, 0.85) * s, col, w * 0.8, true)
 		"vibrate":
 			ci.draw_rect(Rect2(c + Vector2(-0.32, -0.75) * s, Vector2(0.64, 1.5) * s), col, false, w * 0.7)
 			for sd in [-1.0, 1.0]:

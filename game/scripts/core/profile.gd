@@ -8,6 +8,9 @@ const SAVE := "user://profile.cfg"
 var sound := true
 var haptics := true
 var quality := "high"          # "high" | "low"
+var music := true
+var lang := ""                 # "" = cihaza göre (Türkiye → tr, diğer → en)
+var country := ""              # "" = cihaz bölgesi; bayrak için
 var cls := ShipClasses.STANDARD
 var ability := ShipClasses.ABILITY_TURBO
 var difficulty := 1
@@ -20,6 +23,9 @@ func _ready() -> void:
 		sound = cf.get_value("s", "sound", true)
 		haptics = cf.get_value("s", "haptics", true)
 		quality = cf.get_value("s", "quality", _default_quality())
+		music = cf.get_value("s", "music", true)
+		lang = cf.get_value("s", "lang", "")
+		country = cf.get_value("s", "country", "")
 		cls = cf.get_value("p", "cls", cls)
 		ability = cf.get_value("p", "ability", ability)
 		difficulty = cf.get_value("p", "difficulty", difficulty)
@@ -31,7 +37,12 @@ func _ready() -> void:
 		cls = ShipClasses.STANDARD
 	if not ShipClasses.ABILITIES.has(ability):
 		ability = ShipClasses.ABILITY_TURBO
-	AudioServer.set_bus_mute(0, not sound)
+	Loc.apply(lang)
+	if "--en" in OS.get_cmdline_user_args():   # geliştirme: İngilizce ekran görüntüsü
+		Loc.apply("en")
+	if "--tr" in OS.get_cmdline_user_args():
+		Loc.apply("tr")
+		country = "tr"
 
 ## Eski/yavaş cihazlarda düşük kalite ile başla (Apple: iyi varsayılanlar)
 func _default_quality() -> String:
@@ -47,14 +58,20 @@ func save() -> void:
 	cf.set_value("s", "sound", sound)
 	cf.set_value("s", "haptics", haptics)
 	cf.set_value("s", "quality", quality)
+	cf.set_value("s", "music", music)
+	cf.set_value("s", "lang", lang)
+	cf.set_value("s", "country", country)
 	cf.set_value("p", "cls", cls)
 	cf.set_value("p", "ability", ability)
 	cf.set_value("p", "difficulty", difficulty)
 	cf.set_value("p", "xp", xp)
 	cf.set_value("p", "matches", matches)
 	cf.save(SAVE)
-	AudioServer.set_bus_mute(0, not sound)
 	changed.emit()
+
+## Gemilerdeki bayrak: ayarlardan ya da cihaz bölgesinden
+func flag() -> String:
+	return country if country != "" else Loc.device_country()
 
 func config() -> Dictionary:
 	return {"class": cls, "ability": ability, "difficulty": difficulty}

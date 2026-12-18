@@ -20,6 +20,7 @@ func setup(b: SimBody) -> void:
 	var W: float = b.cls.width
 	var hl := L * 0.5
 	model = ModelLib.fit(b.cls.model, L * 1.05, W * 1.05)
+	ModelLib.dress(model, b.flag)
 	add_child(model)
 	# takım rengi halkası (oyuncu: sarı ve kalın)
 	ring = MeshInstance3D.new()
@@ -53,12 +54,12 @@ func setup(b: SimBody) -> void:
 	add_child(shield)
 	# ad ve can çubuğu
 	label = Label3D.new()
-	label.text = b.display_name + (" · BOT" if b.is_bot else "")
+	label.text = b.display_name + (" · " + tr("BOT") if b.is_bot else "")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.font = UiTheme.bold()
 	label.font_size = 64
-	label.pixel_size = 0.017
+	label.pixel_size = 0.0135
 	label.outline_size = 12
 	label.modulate = Color(1, 1, 0.6) if b.is_player else Color.WHITE
 	label.position = Vector3(0, 5.6, 0)
@@ -68,7 +69,7 @@ func setup(b: SimBody) -> void:
 	tag.no_depth_test = true
 	tag.font = UiTheme.bold()
 	tag.font_size = 56
-	tag.pixel_size = 0.018
+	tag.pixel_size = 0.014
 	tag.outline_size = 10
 	tag.position = Vector3(0, 7.0, 0)
 	tag.modulate = Color(0.7, 0.9, 1.0)
@@ -142,13 +143,13 @@ func sync(time: float, delta: float) -> void:
 	ring.visible = b.is_player and not b.ghost
 	var t := ""
 	if b.ghost:
-		t = "HAYALET"
+		t = tr("HAYALET")
 	elif b.anchored():
-		t = "ÇAPA"
+		t = tr("ÇAPA")
 	elif b.ability_active(ShipClasses.ABILITY_TURBO):
-		t = "TURBO"
+		t = tr("TURBO")
 	elif b.ability_active(ShipClasses.ABILITY_FOG):
-		t = "SİS"
+		t = tr("SİS")
 	tag.text = t
 	hp_back.visible = not b.ghost
 	hp_fill.visible = not b.ghost

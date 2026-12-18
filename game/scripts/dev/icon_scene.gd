@@ -18,6 +18,7 @@ func _ready() -> void:
 	add_child(sea)
 	var d: Dictionary = ShipClasses.DATA[ShipClasses.STANDARD]
 	var b := ModelLib.fit(d.model, 16.0, 5.7)
+	ModelLib.dress(b, "tr")
 	b.rotation.y = 2.5
 	add_child(b)
 	var cam := Camera3D.new()

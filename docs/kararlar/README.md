@@ -26,3 +26,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 | [0020](0020-liman-ve-deniz-catch-and-capital.md) | Liman, deniz ve rıhtım Catch & Capital'dan | Kabul |
 | [0021](0021-tum-siniflar-romorkor.md) | Bütün sınıflar römorkör (C&C tarzı) | Kabul |
 | [0022](0022-mobil-oyun-tarzi-ve-testflight.md) | Mobil oyun tarzı arayüz; test TestFlight'ta, web yok | Kabul |
+| [0023](0023-dil-bayrak-muzik.md) | İki dil (TR/EN), ülke bayrağı, müzik | Kabul |

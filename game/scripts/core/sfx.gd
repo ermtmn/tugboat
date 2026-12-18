@@ -8,6 +8,8 @@ var _streams := {}
 var _pool: Array[AudioStreamPlayer] = []
 var _engine: AudioStreamPlayer
 var _last := {}
+var _music: AudioStreamPlayer
+var _music_name := ""
 
 func _ready() -> void:
 	for n in NAMES:
@@ -28,10 +30,44 @@ func _ready() -> void:
 		_engine.stream = eng
 		_engine.volume_db = -60.0
 		add_child(_engine)
+	_music = AudioStreamPlayer.new()
+	_music.volume_db = -12.0
+	add_child(_music)
+	Profile.changed.connect(_on_settings)
+
+func _on_settings() -> void:
+	if not Profile.music:
+		_music.stop()
+	elif _music_name != "" and not _music.playing:
+		var n := _music_name
+		_music_name = ""
+		music(n)
+	if not Profile.sound:
+		engine(false)
+
+## Müzik: "menu" | "battle" | "" (sustur). Yumuşak geçiş.
+func music(name: String) -> void:
+	if name == _music_name and (_music.playing or not Profile.music):
+		return
+	_music_name = name
+	var tw := create_tween()
+	if _music.playing:
+		tw.tween_property(_music, "volume_db", -40.0, 0.4)
+	tw.tween_callback(func():
+		_music.stop()
+		if name == "" or not Profile.music:
+			return
+		var st: AudioStream = load("res://assets/music/%s.ogg" % name)
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		_music.stream = st
+		_music.volume_db = -40.0
+		_music.play())
+	tw.tween_property(_music, "volume_db", -13.0 if name == "battle" else -11.0, 0.8)
 
 ## Aynı sesi çok sık çalma (min_gap saniye)
 func play(name: String, volume_db := 0.0, pitch := 1.0, min_gap := 0.05) -> void:
-	if not _streams.has(name):
+	if not _streams.has(name) or not Profile.sound:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - float(_last.get(name, -10.0)) < min_gap:
@@ -53,12 +89,13 @@ func play(name: String, volume_db := 0.0, pitch := 1.0, min_gap := 0.05) -> void
 func engine(on: bool, throttle := 0.0) -> void:
 	if _engine == null:
 		return
+	on = on and Profile.sound
 	if on and not _engine.playing:
 		_engine.play()
 	elif not on and _engine.playing:
 		_engine.stop()
-	_engine.volume_db = lerpf(-22.0, -9.0, clampf(throttle, 0.0, 1.0))
-	_engine.pitch_scale = lerpf(0.8, 1.35, clampf(throttle, 0.0, 1.0))
+	_engine.volume_db = lerpf(-15.0, -5.0, clampf(throttle, 0.0, 1.0))
+	_engine.pitch_scale = lerpf(0.75, 1.45, clampf(throttle, 0.0, 1.0))
 
 ## Kısa titreşim (ms). iOS'ta Godot dokunsal motoru kullanır.
 func haptic(ms := 20, amplitude := -1.0) -> void:

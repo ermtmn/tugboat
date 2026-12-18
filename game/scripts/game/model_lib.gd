@@ -37,6 +37,44 @@ static func _aabb(n: Node) -> AABB:
 			box = box.merge(a)
 	return box
 
+## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.
+## Modeldeki "NamePlate_*_w###_h##" yer işaretleri ve "FlagCloth" örtüsü kullanılır.
+static func dress(root: Node, country: String) -> void:
+	var text := Loc.up(TranslationServer.translate("RÖMORKÖR"))
+	for n in root.find_children("NamePlate_*", "", true, false):
+		var parts := String(n.name).split("_")
+		var w := 4.0
+		var h := 0.6
+		for p in parts:
+			if p.begins_with("w"):
+				w = p.substr(1).to_float() / 100.0
+			elif p.begins_with("h"):
+				h = p.substr(1).to_float() / 100.0
+		var l := Label3D.new()
+		l.text = text
+		l.font = UiTheme.bold()
+		l.font_size = 96
+		l.outline_size = 10
+		l.outline_modulate = Color(1, 1, 1)
+		l.modulate = Color(1, 1, 1)
+		l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		l.double_sided = false
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		var tw := UiTheme.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
+		l.pixel_size = minf(w * 0.85 / maxf(tw, 1.0), h * 0.9 / 96.0)
+		l.position = Vector3(0, -h * 0.12, 0.015)   # Ö/Ü noktaları borda üst kenarında kalmasın
+		n.add_child(l)
+	var tex := Loc.flag_texture(country)
+	for f in root.find_children("FlagCloth*", "MeshInstance3D", true, false):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = tex
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 0.85
+		m.uv1_scale = Vector3(1, -1, 1)   # dışa aktarımda dikey ters
+		m.uv1_offset = Vector3(0, 1, 0)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		(f as MeshInstance3D).material_override = m
+
 ## Saydamlık (hayalet, sis) için tüm modeli soluklaştırır.
 static func set_fade(n: Node, alpha: float) -> void:
 	for c in n.find_children("*", "GeometryInstance3D", true, false):

@@ -34,6 +34,9 @@ func _ready() -> void:
 	_toggle_row(v, "sound", "Ses efektleri", Profile.sound, func(on):
 		Profile.sound = on
 		Profile.save())
+	_toggle_row(v, "music", "Müzik", Profile.music, func(on):
+		Profile.music = on
+		Profile.save())
 	_toggle_row(v, "vibrate", "Titreşim", Profile.haptics, func(on):
 		Profile.haptics = on
 		Profile.save()
@@ -57,10 +60,30 @@ func _ready() -> void:
 		gr.add_child(b)
 	var note := UiTheme.label("Düşük: gölgeler kapalı, daha az pil kullanır.", 26, Color(1, 1, 1, 0.6))
 	v.add_child(note)
+	# dil
+	var lr := HBoxContainer.new()
+	lr.add_theme_constant_override("separation", 16)
+	v.add_child(lr)
+	var ll := UiTheme.label("Dil", 40, UiTheme.WHITE, true)
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lr.add_child(ll)
+	var lg := ButtonGroup.new()
+	var cur := TranslationServer.get_locale().substr(0, 2)
+	for q in [["tr", "TÜRKÇE"], ["en", "ENGLISH"]]:
+		var b := UiTheme.toggle(q[1], lg, cur == q[0], 30)
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.custom_minimum_size = Vector2(210, 96)
+		var code: String = q[0]
+		b.toggled.connect(func(on):
+			if on:
+				Profile.lang = code
+				Loc.apply(code)
+				Profile.save())
+		lr.add_child(b)
 	var priv := UiTheme.button("GİZLİLİK POLİTİKASI", UiTheme.NAVY_LIGHT, 32, Vector2(0, 96))
 	priv.pressed.connect(func(): OS.shell_open(PRIVACY_URL))
 	v.add_child(priv)
-	var ver := UiTheme.label("Tugboat Arena %s · © Azaleasan" % ProjectSettings.get_setting("application/config/version", "0.1"), 24, Color(1, 1, 1, 0.45))
+	var ver := UiTheme.label(tr("Tugboat Arena %s · © Azaleasan") % ProjectSettings.get_setting("application/config/version", "0.1"), 24, Color(1, 1, 1, 0.45))
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(ver)
 
@@ -68,7 +91,7 @@ func _toggle_row(v: VBoxContainer, icon: String, text: String, on: bool, cb: Cal
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 20)
 	v.add_child(h)
-	var ic := IconButton.make(icon if on else (icon + "_off" if icon == "sound" else icon), UiTheme.NAVY_LIGHT, Vector2(96, 96))
+	var ic := IconButton.make(icon if on or icon == "vibrate" else icon + "_off", UiTheme.NAVY_LIGHT, Vector2(96, 96))
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ic.focus_mode = Control.FOCUS_NONE
 	h.add_child(ic)
@@ -81,8 +104,8 @@ func _toggle_row(v: VBoxContainer, icon: String, text: String, on: bool, cb: Cal
 		var now: bool = b.text != "AÇIK"
 		b.text = "AÇIK" if now else "KAPALI"
 		UiTheme.style_button(b, UiTheme.GREEN if now else UiTheme.NAVY_LIGHT, 34)
-		if icon == "sound":
-			ic.icon_id = "sound" if now else "sound_off"
+		if icon != "vibrate":
+			ic.icon_id = icon if now else icon + "_off"
 			ic.queue_redraw()
 		cb.call(now))
 	h.add_child(b)

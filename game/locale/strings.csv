@@ -1,0 +1,144 @@
+keys,en,tr
+OYNA,PLAY,OYNA
+KOLAY,EASY,KOLAY
+ORTA,NORMAL,ORTA
+ZOR,HARD,ZOR
+Kolay,Easy,Kolay
+Orta,Normal,Orta
+Zor,Hard,Zor
+SIRALAMA,RANKING,SIRALAMA
+AYARLAR,SETTINGS,AYARLAR
+RÖMORKÖRÜN,YOUR TUG,RÖMORKÖRÜN
+RÖMORKÖRLER,TUGBOATS,RÖMORKÖRLER
+DEĞİŞTİR  >,CHANGE  >,DEĞİŞTİR  >
+YETENEK,ABILITY,YETENEK
+TAMAM,DONE,TAMAM
+Kaptan,Captain,Kaptan
+EN İYİ SKOR  %s,BEST SCORE  %s,EN İYİ SKOR  %s
+%d / %d XP,%d / %d XP,%d / %d XP
+Hız,Speed,Hız
+Çekiş gücü,Pulling power,Çekiş gücü
+Dayanıklılık,Durability,Dayanıklılık
+Halat menzili,Rope range,Halat menzili
+Hafif,Light,Hafif
+Standart,Standard,Standart
+Ağır,Heavy,Ağır
+Destek,Support,Destek
+"Hızlı, çevik, kırılgan","Fast, agile, fragile","Hızlı, çevik, kırılgan"
+Her işi orta düzeyde yapar,Good all-rounder,Her işi orta düzeyde yapar
+"Yavaş ama güçlü, dayanıklı",Slow but strong and tough,"Yavaş ama güçlü, dayanıklı"
+"Uzun halat, sık atış","Long rope, quick throws","Uzun halat, sık atış"
+Turbo,Turbo,Turbo
+Usturmaça,Fender,Usturmaça
+Çapa,Anchor,Çapa
+Halat kesici,Rope cutter,Halat kesici
+Sis,Fog,Sis
+Hız ve ivme +%60,Speed and acceleration +60%,Hız ve ivme +%60
+Çarpışma hasarı −%70,Collision damage −70%,Çarpışma hasarı −%70
+Yerinden oynamaz,Can't be moved,Yerinden oynamaz
+Halatları keser,Cuts ropes,Halatları keser
+Halatla hedeflenemez,Can't be targeted by ropes,Halatla hedeflenemez
+%s: %s,%s: %s,%s: %s
+Ses efektleri,Sound effects,Ses efektleri
+Müzik,Music,Müzik
+Titreşim,Vibration,Titreşim
+Grafik,Graphics,Grafik
+DÜŞÜK,LOW,DÜŞÜK
+YÜKSEK,HIGH,YÜKSEK
+"Düşük: gölgeler kapalı, daha az pil kullanır.","Low: no shadows, uses less battery.","Düşük: gölgeler kapalı, daha az pil kullanır."
+GİZLİLİK POLİTİKASI,PRIVACY POLICY,GİZLİLİK POLİTİKASI
+AÇIK,ON,AÇIK
+KAPALI,OFF,KAPALI
+Dil,Language,Dil
+Tugboat Arena %s · © Azaleasan,Tugboat Arena %s · © Azaleasan,Tugboat Arena %s · © Azaleasan
+SIRALAMA ADIN,YOUR RANKING NAME,SIRALAMA ADIN
+Listede herkes bu adı görecek. Gerçek adını ya da soyadını yazma.,Everyone will see this name. Don't use your real name or surname.,Listede herkes bu adı görecek. Gerçek adını ya da soyadını yazma.
+3–16 karakter,3–16 characters,3–16 karakter
+VAZGEÇ,CANCEL,VAZGEÇ
+KAYDET,SAVE,KAYDET
+Ad en az 3 karakter olmalı,Name must be at least 3 characters,Ad en az 3 karakter olmalı
+Ad en çok 16 karakter olabilir,Name can be at most 16 characters,Ad en çok 16 karakter olabilir
+"Yalnız harf, rakam, boşluk, _ ve - kullanılabilir","Only letters, digits, space, _ and - allowed","Yalnız harf, rakam, boşluk, _ ve - kullanılabilir"
+Bu ad uygun değil,This name isn't allowed,Bu ad uygun değil
+"Bu ad alınmış, başka bir ad dene","This name is taken, try another","Bu ad alınmış, başka bir ad dene"
+İnternet bağlantısı yok,No internet connection,İnternet bağlantısı yok
+Bağlantı hatası (%d),Connection error (%d),Bağlantı hatası (%d)
+Ad kaydedilemedi (%d),Couldn't save name (%d),Ad kaydedilemedi (%d)
+GERİ,BACK,GERİ
+HAFTALIK,WEEKLY,HAFTALIK
+TÜM ZAMANLAR,ALL TIME,TÜM ZAMANLAR
+AD,NAME,AD
+GEMİ,TUG,GEMİ
+ZORLUK,DIFFICULTY,ZORLUK
+PUAN,SCORE,PUAN
+DAHA FAZLA GÖSTER,SHOW MORE,DAHA FAZLA GÖSTER
+ADIMI DEĞİŞTİR,CHANGE NAME,ADIMI DEĞİŞTİR
+BENİM SIRAM,MY RANK,BENİM SIRAM
+Yükleniyor…,Loading…,Yükleniyor…
+Bağlantı kurulamadı. İnternetini kontrol et.,Couldn't connect. Check your internet.,Bağlantı kurulamadı. İnternetini kontrol et.
+Bu hafta henüz kimse yok. İlk sen ol!,Nobody here this week yet. Be the first!,Bu hafta henüz kimse yok. İlk sen ol!
+Henüz kimse yok. İlk sen ol!,Nobody here yet. Be the first!,Henüz kimse yok. İlk sen ol!
+Sıralamaya girmek için bir maç bitir ve ad seç.,Finish a match and pick a name to get ranked.,Sıralamaya girmek için bir maç bitir ve ad seç.
+%s · %s skorun yok,%s · no score %s,%s · %s skorun yok
+bu hafta,this week,bu hafta
+henüz,yet,henüz
+%s · en iyi skorun %s,%s · best score %s,%s · en iyi skorun %s
+%s · %d. sıra · %s puan,%s · #%d · %s pts,%s · %d. sıra · %s puan
+Sen,You,Sen
+Poyraz,Mistral,Poyraz
+Lodos,Sirocco,Lodos
+Karayel,Boreas,Karayel
+Yıldız,Polaris,Yıldız
+Mehtap,Moonlight,Mehtap
+Fırtına,Tempest,Fırtına
+Kuzey,North,Kuzey
+BOT,BOT,BOT
+HAYALET,GHOST,HAYALET
+ÇAPA,ANCHOR,ÇAPA
+TURBO,TURBO,TURBO
+SİS,FOG,SİS
+HALAT,ROPE,HALAT
+BIRAK,DROP,BIRAK
+SAR,REEL,SAR
+KALAN %d   %d:%02d,LEFT %d   %d:%02d,KALAN %d   %d:%02d
+%s elendi,%s is out,%s elendi
+"%s, %s'i eledi",%s knocked out %s,"%s, %s'i eledi"
+GİRDAP GELİYOR!,WHIRLPOOL INCOMING!,GİRDAP GELİYOR!
+İskele kırıldı!,The pier broke!,İskele kırıldı!
+Halat koptu!,Rope snapped!,Halat koptu!
+SEVİYE ATLADIN!,LEVEL UP!,SEVİYE ATLADIN!
+ELENDİN! Hayalet olarak şamandıra ve mayınlara halat atabilirsin.,You're out! As a ghost you can rope buoys and mines.,ELENDİN! Hayalet olarak şamandıra ve mayınlara halat atabilirsin.
+SONUCU GÖR,SEE RESULT,SONUCU GÖR
+TEKRAR,RETRY,TEKRAR
+DURAKLATILDI,PAUSED,DURAKLATILDI
+DEVAM,RESUME,DEVAM
+YENİDEN BAŞLA,RESTART,YENİDEN BAŞLA
+ANA MENÜ,MAIN MENU,ANA MENÜ
+Sol tarafa dokun ve sürükle: römorkörünü yönet,Touch and drag on the left to steer your tug,Sol tarafa dokun ve sürükle: römorkörünü yönet
+HALAT düğmesi en yakın rakibe halat atar,The ROPE button hooks the nearest rival,HALAT düğmesi en yakın rakibe halat atar
+"SAR'a basılı tut: halatı sar, rakibi çek",Hold REEL to winch the rope and pull your rival,"SAR'a basılı tut: halatı sar, rakibi çek"
+"Rakipleri kayalara, mayınlara ve girdaba sürükle!","Drag rivals into rocks, mines and the whirlpool!","Rakipleri kayalara, mayınlara ve girdaba sürükle!"
+Mor düğme yeteneğin. Zor anda kullan!,The purple button is your ability. Save it for tight spots!,Mor düğme yeteneğin. Zor anda kullan!
+KAZANDIN!,YOU WON!,KAZANDIN!
+%d. SIRA,#%d,%d. SIRA
+Sıralama,Placement,Sıralama
+Elemeler,Knockouts,Elemeler
+Verilen hasar,Damage dealt,Verilen hasar
+Tehlikeye çarptırma,Hazard hits,Tehlikeye çarptırma
+Hayatta kalma,Survival,Hayatta kalma
+Zorluk çarpanı,Difficulty bonus,Zorluk çarpanı
+%d PUAN,%d POINTS,%d PUAN
+SEVİYE %d,LEVEL %d,SEVİYE %d
++%d XP,+%d XP,+%d XP
+TEKRAR OYNA,PLAY AGAIN,TEKRAR OYNA
+AD SEÇ,PICK NAME,AD SEÇ
+Deneme maçı · sıralamaya gönderilmez,Demo match · not ranked,Deneme maçı · sıralamaya gönderilmez
+Sıralamaya gönderiliyor…,Sending to ranking…,Sıralamaya gönderiliyor…
+Sıralamaya girmek için bir ad seç,Pick a name to join the ranking,Sıralamaya girmek için bir ad seç
+İnternet yok · skorun bağlantı gelince gönderilecek,No internet · your score will be sent later,İnternet yok · skorun bağlantı gelince gönderilecek
+Haftalık rekor!,Weekly record!,Haftalık rekor!
+Bu haftaki en iyin %s,Your best this week %s,Bu haftaki en iyin %s
+Bu hafta %d.,Week #%d,Bu hafta %d.
+Tüm zamanlar %d.,All time #%d,Tüm zamanlar %d.
+Gönderildi,Sent,Gönderildi
+RÖMORKÖR,TUGBOAT,RÖMORKÖR

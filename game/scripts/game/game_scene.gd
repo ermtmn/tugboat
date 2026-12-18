@@ -53,6 +53,11 @@ func _ready() -> void:
 	world.setup_match(config["class"], config["ability"], config["difficulty"], randi())
 	if config.get("autopilot", false):
 		world.bots[world.player.id] = BotAI.new(2, 99)
+	var pool := ["tr", "de", "gb", "us", "it", "fr", "es", "nl", "gr", "no", "jp", "br", "pt", "se", "dk", "pl", "ua", "ca", "au", "kr"]
+	pool.shuffle()
+	for s in world.ships:
+		s.display_name = tr(s.display_name)
+		s.flag = Profile.flag() if s.is_player else pool.pop_back()
 	_build_environment()
 	_build_arena()
 	for s in world.ships:
@@ -63,6 +68,7 @@ func _ready() -> void:
 	rope_mat = MeshUtil.mat(Color(0.85, 0.75, 0.5), 0.9)
 	_build_hud()
 	cam_focus = world.player.pos
+	Sfx.music("battle")
 	if not config.get("autopilot", false) and not fast_forward:
 		Sfx.play("horn", -4.0)
 		if Profile.matches < 3:
@@ -111,7 +117,7 @@ func _show_tip() -> void:
 		controls.highlight = ""
 		return
 	_tip_t = 0.0
-	_tip_label.text = _tips[0].text
+	_tip_label.text = tr(_tips[0].text)
 	controls.highlight = _tips[0].key
 	_tip_panel.visible = true
 	_tip_panel.modulate.a = 0.0
@@ -512,8 +518,8 @@ func _show_end() -> void:
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", -10)
 	top.add_child(tv)
-	tv.add_child(UiTheme.label("KAZANDIN!" if sc.rank == 1 else "%d. SIRA" % sc.rank, 84, UiTheme.YELLOW, true, 16))
-	tv.add_child(UiTheme.label("%s · %s" % [world.player.cls.name, SimWorld.DIFFICULTY_NAMES[world.difficulty]], 34, Color(1, 1, 1, 0.8)))
+	tv.add_child(UiTheme.label(tr("KAZANDIN!") if sc.rank == 1 else tr("%d. SIRA") % sc.rank, 84, UiTheme.YELLOW, true, 16))
+	tv.add_child(UiTheme.label("%s · %s" % [tr(world.player.cls.name), tr(SimWorld.DIFFICULTY_NAMES[world.difficulty])], 34, Color(1, 1, 1, 0.8)))
 	var rows := [
 		["Sıralama", sc.placement], ["Elemeler", sc.elims], ["Verilen hasar", sc.damage],
 		["Tehlikeye çarptırma", sc.hazard], ["Hayatta kalma", sc.survival],
@@ -533,7 +539,7 @@ func _show_end() -> void:
 	var mm := UiTheme.label("×" + str(sc.multiplier).replace(".", ","), 34, UiTheme.YELLOW, true)
 	mm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	grid.add_child(mm)
-	var tot := UiTheme.label("%d PUAN" % sc.total, 80, UiTheme.TEAL.lightened(0.3), true, 16)
+	var tot := UiTheme.label(tr("%d PUAN") % sc.total, 80, UiTheme.TEAL.lightened(0.3), true, 16)
 	tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tot)
 	var real_match: bool = not config.get("autopilot", false) and not fast_forward
@@ -573,13 +579,13 @@ func _add_xp_row(v: VBoxContainer, xr: Dictionary) -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 16)
 	v.add_child(h)
-	var lv := UiTheme.label("SEVİYE %d" % xr.before.level, 32, UiTheme.WHITE, true)
+	var lv := UiTheme.label(tr("SEVİYE %d") % xr.before.level, 32, UiTheme.WHITE, true)
 	h.add_child(lv)
 	var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(520, 30))
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.value = xr.before.frac * 100.0
 	h.add_child(bar)
-	h.add_child(UiTheme.label("+%d XP" % xr.gain, 32, UiTheme.YELLOW, true))
+	h.add_child(UiTheme.label(tr("+%d XP") % xr.gain, 32, UiTheme.YELLOW, true))
 	var tw := create_tween()
 	tw.tween_interval(0.5)
 	var ups: int = xr.after.level - xr.before.level
@@ -587,7 +593,7 @@ func _add_xp_row(v: VBoxContainer, xr: Dictionary) -> void:
 		tw.tween_property(bar, "value", 100.0, 0.6)
 		tw.tween_callback(func():
 			bar.value = 0.0
-			lv.text = "SEVİYE %d" % (xr.before.level + i + 1)
+			lv.text = tr("SEVİYE %d") % (xr.before.level + i + 1)
 			Sfx.play("levelup")
 			Sfx.haptic(40, 0.8)
 			_toast("SEVİYE ATLADIN!", UiTheme.YELLOW, 1.8))
@@ -628,14 +634,14 @@ func _show_online_result(r: Dictionary, total: int, note: Label) -> void:
 		return
 	var parts: Array[String] = []
 	if r.get("new_week", false):
-		parts.append("Haftalık rekor!")
+		parts.append(tr("Haftalık rekor!"))
 	elif int(r.get("week_best", 0)) > total:
-		parts.append("Bu haftaki en iyin %s" % LeaderboardScreen.fmt(int(r.week_best)))
+		parts.append(tr("Bu haftaki en iyin %s") % LeaderboardScreen.fmt(int(r.week_best)))
 	if int(r.get("week_rank", 0)) > 0:
-		parts.append("Bu hafta %d." % int(r.week_rank))
+		parts.append(tr("Bu hafta %d.") % int(r.week_rank))
 	if int(r.get("all_rank", 0)) > 0:
-		parts.append("Tüm zamanlar %d." % int(r.all_rank))
-	note.text = " · ".join(parts) if not parts.is_empty() else "Gönderildi"
+		parts.append(tr("Tüm zamanlar %d.") % int(r.all_rank))
+	note.text = " · ".join(parts) if not parts.is_empty() else tr("Gönderildi")
 
 # ------------------------------------------------------------------ döngü
 
@@ -693,9 +699,9 @@ func _consume_events() -> void:
 			"eliminated":
 				var s: SimBody = e.ship
 				var by: SimBody = e.by
-				var txt := "%s elendi" % s.display_name
+				var txt := tr("%s elendi") % s.display_name
 				if by != null:
-					txt = "%s, %s'i eledi" % [by.display_name, s.display_name]
+					txt = tr("%s, %s'i eledi") % [by.display_name, s.display_name]
 				_toast(txt, UiTheme.WHITE if not s.is_player else UiTheme.RED)
 				_spawn_effect(s.pos, Color(1, 0.5, 0.1), 5.0)
 				_sfx("elim", s.pos, 0.0)
@@ -848,9 +854,9 @@ func _sync_hud() -> void:
 	hp_bar.max_value = p.max_hp
 	hp_bar.value = p.hp
 	hp_fill.bg_color = UiTheme.RED.lerp(UiTheme.GREEN, clampf(p.hp / p.max_hp, 0.0, 1.0))
-	hp_label.text = "%s  ·  %d" % [p.cls.name.to_upper(), int(ceil(p.hp))] if not p.ghost else "HAYALET"
+	hp_label.text = "%s  ·  %d" % [Loc.up(tr(p.cls.name)), int(ceil(p.hp))] if not p.ghost else tr("HAYALET")
 	var left := int(maxf(0.0, SimWorld.TIME_LIMIT - (world.end_time if world.finished else world.time)))
-	info_label.text = "KALAN %d   %d:%02d" % [world.race_count(), left / 60, left % 60]
+	info_label.text = tr("KALAN %d   %d:%02d") % [world.race_count(), left / 60, left % 60]
 	if p.rope_out != null:
 		controls.rope_label = "BIRAK"
 		controls.rope_attached = true

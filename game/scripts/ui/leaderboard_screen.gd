@@ -45,7 +45,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
 	root.add_child(top)
-	var bk := UiTheme.button("<  GERİ", UiTheme.NAVY_LIGHT, 38, Vector2(220, 100))
+	var bk := IconButton.make("back", UiTheme.NAVY_LIGHT, Vector2(100, 100))
 	bk.pressed.connect(func(): back.emit())
 	top.add_child(bk)
 	var t := UiTheme.label("SIRALAMA", 72, UiTheme.YELLOW, true, 16)
@@ -60,7 +60,7 @@ func _ready() -> void:
 	top.add_child(_tab_a)
 
 	var head := _row_box(Color(0, 0, 0, 0))
-	_fill_row(head, "#", "AD", "GEMİ", "ZORLUK", "PUAN", Color(1, 1, 1, 0.55), 28)
+	_fill_row(head, "#", tr("AD"), tr("GEMİ"), tr("ZORLUK"), tr("PUAN"), Color(1, 1, 1, 0.55), 26)
 	root.add_child(head)
 
 	var card := PanelContainer.new()
@@ -188,6 +188,7 @@ func _fill_row(p: PanelContainer, rank: String, name: String, cls: String, diff:
 		var l := UiTheme.label(s[0], fs, col, s[3])
 		l.horizontal_alignment = s[2]
 		l.clip_text = true
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		if s[1] == 0:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		else:
@@ -200,7 +201,7 @@ func _add_row(rank: int, r: Dictionary) -> void:
 	var p := _row_box(bgc)
 	var col := UiTheme.NAVY if mine else UiTheme.WHITE
 	var cls_id: String = ShipClasses.ORDER[clampi(r.c, 0, 3)]
-	_fill_row(p, str(rank), r.n, ShipClasses.DATA[cls_id].name, SimWorld.DIFFICULTY_NAMES[clampi(r.d, 0, 2)], fmt(r.s), col)
+	_fill_row(p, str(rank), r.n, tr(ShipClasses.DATA[cls_id].name), tr(SimWorld.DIFFICULTY_NAMES[clampi(r.d, 0, 2)]), fmt(r.s), col)
 	if rank <= 3 and not mine:
 		var lbl: Label = p.get_child(0).get_child(0)
 		lbl.add_theme_color_override("font_color", [UiTheme.YELLOW, Color("c9d6df"), Color("e0955a")][rank - 1])
@@ -213,13 +214,13 @@ func _update_me() -> void:
 	if Online.player_name == "":
 		_me.text = "Sıralamaya girmek için bir maç bitir ve ad seç."
 	elif best <= 0:
-		_me.text = "%s · %s skorun yok" % [Online.player_name, "bu hafta" if _weekly else "henüz"]
+		_me.text = tr("%s · %s skorun yok") % [Online.player_name, tr("bu hafta") if _weekly else tr("henüz")]
 	else:
-		_me.text = "%s · en iyi skorun %s" % [Online.player_name, fmt(best)]
+		_me.text = tr("%s · en iyi skorun %s") % [Online.player_name, fmt(best)]
 		var gen := _gen
 		var rk: int = await Online.rank_of(_path(), best)
 		if gen == _gen and is_instance_valid(self) and rk > 0:
-			_me.text = "%s · %d. sıra · %s puan" % [Online.player_name, rk, fmt(best)]
+			_me.text = tr("%s · %d. sıra · %s puan") % [Online.player_name, rk, fmt(best)]
 
 func _find_me() -> void:
 	var tries := 0

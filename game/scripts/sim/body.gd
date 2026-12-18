@@ -23,6 +23,7 @@ var display_name := ""
 var is_player := false
 var is_bot := true
 var color := Color.WHITE
+var flag := ""                       ## görsel: bayrak ülke kodu
 var hp := 100.0
 var max_hp := 100.0
 var ghost := false

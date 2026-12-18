@@ -13,7 +13,7 @@ static func make(id: String, color: Color, size: Vector2, cap := "", cap_size :=
 	b.icon_id = id
 	b.caption = cap
 	b.caption_size = cap_size
-	b.custom_minimum_size = size
+	b.custom_minimum_size = size * 0.88
 	UiTheme.style_button(b, color, 30)
 	return b
 
@@ -30,12 +30,13 @@ func _draw() -> void:
 	var col := icon_color if not disabled else Color(1, 1, 1, 0.4)
 	Icons.draw(self, icon_id, ic, r, col)
 	if has_cap:
+		var cap := tr(caption)
 		var f := UiTheme.bold()
-		var fs := caption_size
-		var w := f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var fs := UiTheme.fs(caption_size)
+		var w := f.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		while w > sz.x - 16 and fs > 14:
 			fs -= 2
-			w = f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			w = f.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var pos := Vector2((sz.x - w) * 0.5, base * 0.86 + down)
-		draw_string_outline(f, pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.3))
-		draw_string(f, pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		draw_string_outline(f, pos, cap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.3))
+		draw_string(f, pos, cap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

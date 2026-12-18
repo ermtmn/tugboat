@@ -71,10 +71,10 @@ d=0.18; save("beep", tone(880,d,"sq")*env(int(SR*d),0.002,0.12), 0.45)
 d=0.5; save("go", (tone(1320,d,"sq")+0.5*tone(660,d))*env(int(SR*d),0.002,0.35), 0.5)
 d=0.5; save("levelup", np.concatenate([tone(f,0.1,"tri")*env(int(SR*0.1),0.002,0.08) for f in (784,988,1175,1568,1976)]), 0.6)
 # motor döngüsü: dizel tıkırtısı, kesintisiz döngü (1 s, 30 Hz ateşleme)
-d=1.0; tt=t(d); fire=30.0
+d=1.0; tt=t(d); fire=16.0
 pulse=np.zeros_like(tt)
 for k in range(int(fire*d)):
     s=int(k*SR/fire); L=int(SR*0.02); seg=np.exp(-np.arange(L)/SR*180); pulse[s:s+L]+=seg[:len(pulse[s:s+L])]
-x=lp(pulse*(0.7+0.3*rng.random(len(tt))),400)*3 + 0.6*np.sin(2*np.pi*60*tt) + 0.25*np.sin(2*np.pi*90*tt) + 0.15*lp(noise(d),200)
+x=lp(pulse*(0.7+0.3*rng.random(len(tt))),300)*3.5 + 0.5*np.sin(2*np.pi*48*tt) + 0.25*np.sin(2*np.pi*90*tt) + 0.15*lp(noise(d),200)
 save("engine", x, 0.6)
 print("ok", sorted(os.listdir(OUT)))

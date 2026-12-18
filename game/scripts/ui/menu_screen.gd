@@ -45,10 +45,13 @@ func _ready() -> void:
 	_build_picker(m)
 	_refresh()
 	Online.name_changed.connect(_refresh)
+	Sfx.music("menu")
 	if not Online.pending.is_empty() and Online.player_name != "":
 		Online.flush()
 	if "--picker" in OS.get_cmdline_user_args():   # geliştirme: ekran görüntüsü için
 		_show_picker(true)
+	if "--settings" in OS.get_cmdline_user_args():
+		add_child(SettingsDialog.new())
 
 # ------------------------------------------------------------------ 3D sahne
 
@@ -103,6 +106,7 @@ func _set_boat() -> void:
 		_ship_node.queue_free()
 	# lobide teknenin gerçek boyu (sınıfa göre) — 2,2 kat büyütülmüş oyun ölçüsü
 	_ship_node = ModelLib.fit(d.model, d.length * 1.8, d.width * 1.8)
+	ModelLib.dress(_ship_node, Profile.flag())
 	_ship_node.rotation.y = 2.3
 	_holder.add_child(_ship_node)
 
@@ -129,7 +133,7 @@ func _build_top(m: Dictionary) -> void:
 	var prof := Button.new()
 	UiTheme.style_button(prof, Color(0.06, 0.16, 0.27, 0.92), 30)
 	prof.position = Vector2(m.left, m.top)
-	prof.custom_minimum_size = Vector2(600, 150)
+	prof.custom_minimum_size = Vector2(540, 128)
 	prof.pressed.connect(func():
 		Sfx.tap()
 		add_child(NameDialog.new()))
@@ -142,7 +146,7 @@ func _build_top(m: Dictionary) -> void:
 	var badge := PanelContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.TEAL, 50, 6, UiTheme.TEAL.darkened(0.4)))
-	badge.custom_minimum_size = Vector2(96, 96)
+	badge.custom_minimum_size = Vector2(84, 84)
 	h.add_child(badge)
 	_level_lbl = UiTheme.label("1", 50, UiTheme.WHITE, true, 10)
 	_level_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -154,14 +158,15 @@ func _build_top(m: Dictionary) -> void:
 	h.add_child(v)
 	_profile_name = UiTheme.label("", 42, UiTheme.WHITE, true, 8)
 	_profile_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_profile_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	v.add_child(_profile_name)
-	_xp_bar = UiTheme.bar(UiTheme.YELLOW, Vector2(400, 26))
+	_xp_bar = UiTheme.bar(UiTheme.YELLOW, Vector2(360, 22))
 	v.add_child(_xp_bar)
 	_xp_lbl = UiTheme.label("", 22, Color(1, 1, 1, 0.75))
 	v.add_child(_xp_lbl)
 
 	_best_lbl = UiTheme.label("", 28, UiTheme.YELLOW, true, 8)
-	_best_lbl.position = Vector2(m.left + 14, m.top + 168)
+	_best_lbl.position = Vector2(m.left + 14, m.top + 140)
 	_lobby.add_child(_best_lbl)
 
 	# başlık (ortada üst)
@@ -209,8 +214,8 @@ func _build_bottom(m: Dictionary) -> void:
 	_boat_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_boat_btn.offset_left = m.left
 	_boat_btn.offset_bottom = -m.bottom
-	_boat_btn.offset_top = -m.bottom - 210
-	_boat_btn.offset_right = m.left + 520
+	_boat_btn.offset_top = -m.bottom - 180
+	_boat_btn.offset_right = m.left + 470
 	_boat_btn.pressed.connect(func():
 		Sfx.tap()
 		_show_picker(true))
@@ -246,8 +251,8 @@ func _build_bottom(m: Dictionary) -> void:
 	rv.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	rv.offset_right = -m.right
 	rv.offset_bottom = -m.bottom
-	rv.offset_left = -m.right - 560
-	rv.offset_top = -m.bottom - 330
+	rv.offset_left = -m.right - 500
+	rv.offset_top = -m.bottom - 290
 	rv.alignment = BoxContainer.ALIGNMENT_END
 	rv.add_theme_constant_override("separation", 14)
 	_lobby.add_child(rv)
@@ -257,7 +262,7 @@ func _build_bottom(m: Dictionary) -> void:
 	var dg := ButtonGroup.new()
 	for i in 3:
 		var b := UiTheme.toggle(["KOLAY", "ORTA", "ZOR"][i], dg, Profile.difficulty == i, 32)
-		b.custom_minimum_size = Vector2(0, 92)
+		b.custom_minimum_size = Vector2(0, 80)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var di := i
 		b.toggled.connect(func(on: bool):
@@ -267,15 +272,15 @@ func _build_bottom(m: Dictionary) -> void:
 		dh.add_child(b)
 	var play := Button.new()
 	play.text = "OYNA"
-	play.custom_minimum_size = Vector2(0, 200)
-	UiTheme.style_button(play, UiTheme.YELLOW, 96, UiTheme.NAVY)
+	play.custom_minimum_size = Vector2(0, 170)
+	UiTheme.style_button(play, UiTheme.YELLOW, 100, UiTheme.NAVY)
 	play.pressed.connect(func():
 		Sfx.play("play")
 		Sfx.haptic(30, 0.8)
 		start_requested.emit(Profile.config()))
 	rv.add_child(play)
 	# OYNA hafifçe nefes alır (dikkat çeker)
-	play.pivot_offset = Vector2(280, 100)
+	play.pivot_offset = Vector2(250, 85)
 	var tw := play.create_tween().set_loops()
 	tw.tween_property(play, "scale", Vector2(1.03, 1.03), 0.7).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(play, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
@@ -307,7 +312,7 @@ func _build_picker(m: Dictionary) -> void:
 	var colors := {ShipClasses.LIGHT: Color("c8102e"), ShipClasses.STANDARD: Color("1d3557"), ShipClasses.HEAVY: Color("23282d"), ShipClasses.SUPPORT: Color("e2571e")}
 	for id in ShipClasses.ORDER:
 		var d: Dictionary = ShipClasses.DATA[id]
-		var b := UiTheme.toggle(d.name.to_upper(), g, Profile.cls == id, 40)
+		var b := UiTheme.toggle(Loc.up(tr(d.name)), g, Profile.cls == id, 40)
 		b.custom_minimum_size = Vector2(0, 112)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var sw := ColorRect.new()
@@ -398,22 +403,22 @@ func _show_picker(on: bool) -> void:
 func _refresh() -> void:
 	var d: Dictionary = ShipClasses.DATA[Profile.cls]
 	var ab: Dictionary = ShipClasses.ABILITIES[Profile.ability]
-	_boat_lbl.text = d.name.to_upper()
-	_ab_lbl.text = ab.name
+	_boat_lbl.text = Loc.up(tr(d.name))
+	_ab_lbl.text = tr(ab.name)
 	(_ab_icon as IconSprite).icon_id = Profile.ability
 	_ab_icon.queue_redraw()
-	_cls_desc.text = d.desc
-	_ab_desc.text = "%s: %s" % [ab.name, ab.desc]
+	_cls_desc.text = tr(d.desc)
+	_ab_desc.text = "%s: %s" % [tr(ab.name), tr(ab.desc)]
 	_bars.hiz.value = d.vmax / 14.0 * 100.0
 	_bars.guc.value = d.fmax / 14.0 * 100.0
 	_bars.can.value = d.hp / 140.0 * 100.0
 	_bars.halat.value = d.rope_range / 26.0 * 100.0
 	var lv := Profile.level()
 	_level_lbl.text = str(lv.level)
-	_profile_name.text = Online.player_name if Online.player_name != "" else "Kaptan"
+	_profile_name.text = Online.player_name if Online.player_name != "" else tr("Kaptan")
 	_xp_bar.value = lv.frac * 100.0
-	_xp_lbl.text = "%d / %d XP" % [lv.into, lv.need]
-	_best_lbl.text = ("EN İYİ SKOR  %s" % LeaderboardScreen.fmt(Online.best_all)) if Online.best_all > 0 else ""
+	_xp_lbl.text = tr("%d / %d XP") % [lv.into, lv.need]
+	_best_lbl.text = (tr("EN İYİ SKOR  %s") % LeaderboardScreen.fmt(Online.best_all)) if Online.best_all > 0 else ""
 	if _ship_node == null or _ship_node.get_meta("cls", "") != Profile.cls:
 		_set_boat()
 		_ship_node.set_meta("cls", Profile.cls)

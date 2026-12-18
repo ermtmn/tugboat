@@ -19,6 +19,7 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 ## Prototipi çalıştırma
 
 - Telefonda: Codemagic'te **ios-test** derlemesini başlat → TestFlight'tan yükle (yatay oynanır).
+- Dil: Türkiye'de Türkçe, diğer ülkelerde İngilizce açılır (Ayarlar → Dil). Çeviriler `game/locale/strings.csv`.
 - Kontroller: sol yarıda dokun-sürükle = yön (joystick parmağın değdiği yerde belirir), kanca = HALAT (at/bırak), dairesel ok = SAR (basılı tut), mor düğme = yetenek, sağ üstte duraklat.
 - Bilgisayarda geliştirme: Godot 4.8 ile `game/` klasörünü aç.
 - Testler: `godot --headless --path game --script res://tests/run_tests.gd`
@@ -53,5 +54,7 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 ## Teşekkür
 
 - Römorkör modelleri: Azaleasan — Catch & Capital resmî tekne kodundan üretildi (dokular Poly Haven, CC0)
+- Bayraklar: [flag-icons](https://github.com/lipis/flag-icons) (MIT)
+- Müzik ve ses efektleri: sentezle üretildi (tools/sfx)
 - Liman, deniz, rıhtım ve arena nesneleri: Azaleasan — Catch & Capital (dokular Poly Haven, CC0)
 - Yazı tipi: Baloo 2 — SIL Open Font License

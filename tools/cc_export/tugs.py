@@ -64,7 +64,12 @@ async ([kind]) => {
   const em = g.build(); root.add(em);
   // yazıları koyu gövdede okunur yap
   const plates=[]; root.children.forEach((o)=>{ if(o.isMesh && o.material && o.material.map && o.geometry.type==='PlaneGeometry' && o!==sb.parts.flag && !o.userData.wave) plates.push(o); });
-  plates.forEach((o)=>{ const p=o.geometry.parameters, txt = p.width>2.2 ? K.text : K.no; const n=G3.textPlate(txt, p.width, p.height, { fg:'#FFFFFF', lit:true }); n.material.emissiveIntensity=0.55; n.material.depthWrite=true; n.material.alphaTest=0.4; n.material.transparent=false; n.position.copy(o.position); n.rotation.copy(o.rotation); root.remove(o); root.add(n); });
+  plates.forEach((o)=>{ const p=o.geometry.parameters;
+    if (p.width>2.2) { // ana yazı Godot'da Label3D ile (dil + Türkçe harfler) yazılır: yalnız yer işareti
+      const mk=new T.Object3D(); mk.name='NamePlate_'+(o.position.x>0?'R':'L')+'_w'+Math.round(p.width*100)+'_h'+Math.round(p.height*100);
+      mk.position.copy(o.position); mk.rotation.copy(o.rotation); root.remove(o); root.add(mk); return; }
+    const n=G3.textPlate(K.no, p.width, p.height, { fg:'#FFFFFF', lit:true }); n.material.emissiveIntensity=0.55; n.material.depthWrite=true; n.material.alphaTest=0.4; n.material.transparent=false; n.position.copy(o.position); n.rotation.copy(o.rotation); root.remove(o); root.add(n); });
+  if (sb.parts.flag) sb.parts.flag.name='FlagCloth';
   const kill=[]; root.traverse(x=>{ if(x.isLight||x.isSprite||x.isPoints||x.visible===false) kill.push(x); }); kill.forEach(x=>x.parent.remove(x));
   window.__tugs=window.__tugs||{}; window.__tugs[kind]=root;
   root.updateMatrixWorld(true);

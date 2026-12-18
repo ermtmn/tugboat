@@ -70,7 +70,7 @@ static func style_button(b: Button, color: Color, font_size := 40, text_color :=
 	b.add_theme_stylebox_override("disabled", disabled)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_font_override("font", bold())
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", fs(font_size))
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(k, text_color)
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.4))
@@ -80,7 +80,7 @@ static func style_button(b: Button, color: Color, font_size := 40, text_color :=
 static func button(text: String, color: Color, font_size := 40, min_size := Vector2(0, 110), text_color := WHITE) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = min_size
+	b.custom_minimum_size = min_size * Vector2(0.9, 0.85)
 	style_button(b, color, font_size, text_color)
 	b.pressed.connect(Sfx.tap)
 	return b
@@ -102,10 +102,16 @@ static func toggle(text: String, group: ButtonGroup, on: bool, fs: int) -> Butto
 	b.pressed.connect(func(): Sfx.play("select", -6.0))
 	return b
 
+## Mobilde şık görünüm için yazılar tasarım boyutunun %80'i (en az 22 px ≈ 10–11 pt)
+const TEXT_SCALE := 0.8
+
+static func fs(size: int) -> int:
+	return maxi(22, int(round(size * TEXT_SCALE)))
+
 static func label(text: String, size := 32, color := WHITE, is_bold := false, outline := 0) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", fs(size))
 	l.add_theme_color_override("font_color", color)
 	if is_bold:
 		l.add_theme_font_override("font", bold())
@@ -117,10 +123,10 @@ static func label(text: String, size := 32, color := WHITE, is_bold := false, ou
 static func panel(color := Color(0.06, 0.16, 0.27, 0.94), radius := 36) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := box(color, radius, 12, Color(0, 0, 0, 0.3))
-	sb.content_margin_left = 40
-	sb.content_margin_right = 40
-	sb.content_margin_top = 30
-	sb.content_margin_bottom = 36
+	sb.content_margin_left = 32
+	sb.content_margin_right = 32
+	sb.content_margin_top = 24
+	sb.content_margin_bottom = 28
 	p.add_theme_stylebox_override("panel", sb)
 	return p
 

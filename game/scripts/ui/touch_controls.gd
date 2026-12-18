@@ -131,9 +131,9 @@ func _draw() -> void:
 	_button(bs.reel.c, bs.reel.r, "reel", 1.0, bs.reel.col, reel_held, "reel")
 	_button(bs.ability.c, bs.ability.r, ability_id, ability_ready, bs.ability.col, _flash.has("ability"), "ability")
 	# kısa adlar (ilk maçlarda simgeyi öğrenmek için)
-	_text(bs.rope.c + Vector2(0, bs.rope.r + 36), rope_label, 30, Color(1, 1, 1, 0.9))
-	_text(bs.reel.c + Vector2(0, bs.reel.r + 36), "SAR", 30, Color(1, 1, 1, 0.9))
-	_text(bs.ability.c + Vector2(0, bs.ability.r + 36), ability_name.to_upper(), 28, Color(1, 1, 1, 0.9))
+	_text(bs.rope.c + Vector2(0, bs.rope.r + 36), tr(rope_label), 28, Color(1, 1, 1, 0.9))
+	_text(bs.reel.c + Vector2(0, bs.reel.r + 36), tr("SAR"), 28, Color(1, 1, 1, 0.9))
+	_text(bs.ability.c + Vector2(0, bs.ability.r + 36), Loc.up(tr(ability_name)), 26, Color(1, 1, 1, 0.9))
 
 func _button(c: Vector2, r: float, icon: String, ready: float, col: Color, pressed: bool, key: String) -> void:
 	var depth := 4.0 if pressed else 12.0

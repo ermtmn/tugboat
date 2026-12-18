@@ -130,12 +130,12 @@ func claim_name(raw: String) -> String:
 	var key := NameFilter.key(name)
 	var r := await _http(HTTPClient.METHOD_GET, _db("names/" + key.uri_encode(), "", tok))
 	if r.code != 200:
-		return "Bağlantı hatası (%d)" % r.code
+		return tr("Bağlantı hatası (%d)") % r.code
 	if r.data != null and r.data != uid:
 		return "Bu ad alınmış, başka bir ad dene"
 	r = await _http(HTTPClient.METHOD_PUT, _db("names/" + key.uri_encode(), "", tok), JSON.stringify(uid))
 	if r.code != 200:
-		return "Ad kaydedilemedi (%d)" % r.code
+		return tr("Ad kaydedilemedi (%d)") % r.code
 	var old := player_name
 	player_name = name
 	_save()
