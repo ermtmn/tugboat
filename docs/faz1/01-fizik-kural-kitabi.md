@@ -30,7 +30,7 @@ Bu belge kod içermez. Tüm sayılar **başlangıç değeridir**; Faz 2 prototip
 | Halat çekiş gücü (Fmax, kN) | 8 | 10 | 14 | 9 |
 | Sarma hızı (m/s) | 5 | 4 | 3 | 5 |
 | Halat bekleme süresi (s) | 2,0 | 2,5 | 3,0 | 1,5 |
-| Çarpışma gövdesi | 5,0 × 2,2 m | 6,0 × 2,6 m | 7,0 × 3,2 m | 6,0 × 2,4 m |
+| Çarpışma gövdesi *(v0.3: tekne modellerine göre)* | 6,8 × 2,2 m | 7,3 × 2,6 m | 9,7 × 3,2 m | 7,3 × 2,4 m |
 
 Denge hedefi: Dört sınıfın her biri, eşit beceride rakiplere karşı 1.000 BOT maçında **%22–28** kazanma oranı göstermeli. Bu aralığın dışına çıkan sınıf ayarlanır.
 

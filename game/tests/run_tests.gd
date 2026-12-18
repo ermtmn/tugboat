@@ -138,8 +138,8 @@ func t05_elimination_breaks_rope() -> void:
 func t06_cornered_overload() -> void:
 	print("F-T06 duvara sıkışmış gemi çekiliyor")
 	var w := empty_world()
-	var t := w.add_ship(ShipClasses.HEAVY, Vector2(-56, 0), 0.0, "T", false)
-	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-44, 0), PI, "A", false)
+	var t := w.add_ship(ShipClasses.HEAVY, Vector2(-54, 0), 0.0, "T", false)
+	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-40, 0), PI, "A", false)
 	w.fire_or_release(a)
 	run(w, 0.5)
 	var broke := ""
@@ -162,7 +162,7 @@ func t07_hit_cooldown() -> void:
 	print("F-T07 0,5 s içinde çok temas")
 	var w := empty_world()
 	var a := w.add_ship(ShipClasses.STANDARD, Vector2(0, 0), 0.0, "A", false)
-	var b := w.add_ship(ShipClasses.STANDARD, Vector2(5.5, 0), PI, "B", false)
+	var b := w.add_ship(ShipClasses.STANDARD, Vector2(7.6, 0), PI, "B", false)
 	a.vel = Vector2(8, 0)
 	b.vel = Vector2(-8, 0)
 	var times: Array[float] = []
@@ -183,8 +183,8 @@ func t07_hit_cooldown() -> void:
 func t08_heavy_head_on() -> void:
 	print("F-T08 iki ağır gemi kafa kafaya")
 	var w := empty_world()
-	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-3.6, 0), 0.0, "A", false)
-	var b := w.add_ship(ShipClasses.HEAVY, Vector2(3.6, 0), PI, "B", false)
+	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-4.95, 0), 0.0, "A", false)
+	var b := w.add_ship(ShipClasses.HEAVY, Vector2(4.95, 0), PI, "B", false)
 	a.vel = Vector2(8, 0)
 	b.vel = Vector2(-8, 0)
 	run(w, 0.1)

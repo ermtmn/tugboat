@@ -19,7 +19,7 @@ func setup(b: SimBody) -> void:
 	var L: float = b.cls.length
 	var W: float = b.cls.width
 	var hl := L * 0.5
-	model = ModelLib.fit(b.cls.model, L * 1.05, W * 1.15)
+	model = ModelLib.fit(b.cls.model, L * 1.05, W * 1.05)
 	add_child(model)
 	# takım rengi halkası (oyuncu: sarı ve kalın)
 	ring = MeshInstance3D.new()

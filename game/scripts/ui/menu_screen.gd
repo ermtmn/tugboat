@@ -165,7 +165,7 @@ func _refresh_class() -> void:
 	_bars.halat.value = d.rope_range / 26.0 * 100.0
 	if _ship_node != null:
 		_ship_node.queue_free()
-	_ship_node = ModelLib.fit(d.model, d.length * 1.05, d.width * 1.15)
+	_ship_node = ModelLib.fit(d.model, d.length * 1.05, d.width * 1.05)
 	_holder.add_child(_ship_node)
 
 func _build_preview() -> void:
@@ -207,7 +207,7 @@ func _build_preview() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 40
 	root.add_child(cam)
-	cam.position = Vector3(0, 11, 16)
+	cam.position = Vector3(0, 13, 19)
 	cam.look_at(Vector3(0, 0.5, -1), Vector3.UP)
 
 func _process(delta: float) -> void:
