@@ -5,9 +5,7 @@ var current: Node = null
 var last_config := {}
 
 func _ready() -> void:
-	var th := Theme.new()
-	th.default_font_size = 28
-	get_tree().root.theme = th
+	get_tree().root.theme = UiTheme.theme()
 	if OS.has_feature("movie") or "--demo" in OS.get_cmdline_user_args():
 		_start({"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1, "autopilot": true})
 	else:

@@ -11,7 +11,7 @@ var config := {"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TUR
 var world: SimWorld
 var ship_views := {}
 var object_views := {}
-var pier_views: Array[MeshInstance3D] = []
+var pier_views: Array[Node3D] = []
 var rope_views: Array[MeshInstance3D] = []
 var rope_mat: StandardMaterial3D
 var camera: Camera3D
@@ -30,6 +30,10 @@ var hp_label: Label
 var info_label: Label
 var toast_box: VBoxContainer
 var end_panel: PanelContainer
+var end_layer: Control
+var pause_layer: Control
+var hp_fill: StyleBoxFlat
+var paused := false
 var ghost_panel: PanelContainer
 var fast_forward := false
 var _end_shown := false
@@ -58,11 +62,11 @@ func _build_environment() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.36, 0.62, 0.78)
+	e.background_color = Color(0.45, 0.78, 0.92)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.82, 0.9)
-	e.ambient_light_energy = 0.4
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.ambient_light_energy = 0.7
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -86,14 +90,14 @@ func _build_arena() -> void:
 	pm.subdivide_width = 1
 	pm.subdivide_depth = 1
 	sea_mat = ShaderMaterial.new()
-	sea_mat.shader = _sea_shader()
+	sea_mat.shader = load("res://scripts/game/sea.gdshader")
 	pm.material = sea_mat
 	sea.mesh = pm
 	sea.position = Vector3(r.get_center().x, -0.05, r.get_center().y)
 	add_child(sea)
 	# rıhtım duvarları
-	var stone := MeshUtil.mat(Color(0.3, 0.29, 0.28), 0.95)
-	var top := MeshUtil.mat(Color(0.36, 0.33, 0.3), 0.95)
+	var stone := MeshUtil.mat(Color(0.55, 0.6, 0.66), 0.95)
+	var top := MeshUtil.mat(Color(0.95, 0.78, 0.25), 0.9)
 	var t := 4.0
 	for spec in [
 		[Vector3(r.size.x + 2 * t, 1.6, t), Vector3(r.get_center().x, 0.6, r.position.y - t * 0.5)],
@@ -103,21 +107,24 @@ func _build_arena() -> void:
 	]:
 		add_child(MeshUtil.box(spec[0], stone, spec[1]))
 		add_child(MeshUtil.box(Vector3(spec[0].x, 0.2, spec[0].z), top, spec[1] + Vector3(0, 0.9, 0)))
-	# kayalar
-	var rock_mat := MeshUtil.mat(Color(0.33, 0.31, 0.3), 1.0)
+	# kayalar (Kenney cargo-pile: kaya yığını)
+	var rk_i := 0
 	for rk in world.rocks:
-		var s := MeshUtil.sphere(rk.r, rock_mat, MeshUtil.v3(rk.pos, 0.2))
-		s.scale = Vector3(1.0, 0.7, 1.0)
-		add_child(s)
-		var s2 := MeshUtil.sphere(rk.r * 0.6, rock_mat, MeshUtil.v3(rk.pos + Vector2(rk.r * 0.4, -rk.r * 0.3), 0.9))
-		add_child(s2)
-	# iskeleler
-	var wood := MeshUtil.mat(Color(0.55, 0.38, 0.22), 0.9)
+		var path := "res://assets/kenney/cargo-pile-a.glb" if rk_i % 2 == 0 else "res://assets/kenney/cargo-pile-b.glb"
+		var m := ModelLib.fit(path, rk.r * 2.3, rk.r * 2.3, rk.r * 0.9)
+		m.position = MeshUtil.v3(rk.pos, -0.2)
+		m.rotation.y += rk_i * 1.3
+		add_child(m)
+		rk_i += 1
+	# iskeleler (Kenney ramp-wide: ahşap iskele)
 	for p in world.piers:
 		var rc: Rect2 = p.rect
-		var mi := MeshUtil.box(Vector3(rc.size.x, 1.0, rc.size.y), wood, MeshUtil.v3(rc.get_center(), 0.6))
-		add_child(mi)
-		pier_views.append(mi)
+		var holder := Node3D.new()
+		var m := ModelLib.fit("res://assets/kenney/ramp-wide.glb", rc.size.x * 1.4, rc.size.y, 1.2)
+		holder.add_child(m)
+		holder.position = MeshUtil.v3(rc.get_center(), -0.2)
+		add_child(holder)
+		pier_views.append(holder)
 	# nesneler
 	for b in world.bodies:
 		if b.is_ship():
@@ -125,13 +132,13 @@ func _build_arena() -> void:
 		var n := Node3D.new()
 		match b.kind:
 			SimBody.Kind.BUOY:
-				n.add_child(MeshUtil.cylinder(b.radius, 1.4, MeshUtil.mat(Color(0.9, 0.2, 0.15)), Vector3(0, 0.4, 0)))
-				n.add_child(MeshUtil.cylinder(b.radius * 1.02, 0.35, MeshUtil.mat(Color.WHITE), Vector3(0, 0.6, 0)))
+				var path := "res://assets/kenney/buoy-flag.glb" if b.id % 2 == 0 else "res://assets/kenney/buoy.glb"
+				n.add_child(ModelLib.fit(path, b.radius * 2.6, b.radius * 2.6, 1.8))
 			SimBody.Kind.BARGE:
-				var bm := MeshUtil.box(Vector3(b.half_len * 2.0 + b.radius * 2.0, 1.2, b.radius * 2.0), MeshUtil.mat(Color(0.45, 0.33, 0.25)), Vector3(0, 0.3, 0))
-				n.add_child(bm)
-				n.add_child(MeshUtil.box(Vector3(2.4, 1.2, 2.2), MeshUtil.mat(Color(0.2, 0.45, 0.7)), Vector3(-1.2, 1.4, 0)))
-				n.add_child(MeshUtil.box(Vector3(2.4, 1.2, 2.2), MeshUtil.mat(Color(0.8, 0.5, 0.15)), Vector3(1.4, 1.4, 0)))
+				var path := "res://assets/kenney/cargo-container-a.glb" if b.id % 2 == 0 else "res://assets/kenney/cargo-container-b.glb"
+				var c := ModelLib.fit(path, b.half_len * 2.0 + b.radius * 2.0, b.radius * 2.0, 2.0)
+				c.position.y = -0.6
+				n.add_child(c)
 			SimBody.Kind.MINE:
 				n.add_child(MeshUtil.sphere(b.radius, MeshUtil.mat(Color(0.15, 0.15, 0.17), 0.4), Vector3(0, 0.3, 0)))
 				var lamp := MeshUtil.sphere(0.22, MeshUtil.mat(Color(1, 0.1, 0.1), 0.3, Color(1, 0, 0)), Vector3(0, 1.05, 0))
@@ -167,26 +174,6 @@ func _build_arena() -> void:
 	hazard_disc.visible = false
 	add_child(hazard_disc)
 
-func _sea_shader() -> Shader:
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode unshaded;
-uniform float time_s = 0.0;
-varying vec3 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	vec2 p = wpos.xz;
-	float w = sin(p.x * 0.35 + time_s * 1.2) * 0.5 + sin(p.y * 0.42 - time_s * 0.9) * 0.5;
-	float w2 = sin((p.x + p.y) * 0.9 + time_s * 2.0);
-	vec3 deep = vec3(0.07, 0.32, 0.48);
-	vec3 light = vec3(0.16, 0.5, 0.62);
-	vec3 col = mix(deep, light, 0.5 + 0.25 * w);
-	col += vec3(0.08) * smoothstep(0.85, 1.0, w2) ;
-	ALBEDO = col;
-}
-"""
-	return sh
 
 func _whirl_shader() -> Shader:
 	var sh := Shader.new()
@@ -217,183 +204,234 @@ func _build_hud() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = UiTheme.theme()
 	hud.add_child(root)
+	var m := UiTheme.safe_margins(get_viewport())
 
-	var top := HBoxContainer.new()
-	top.position = Vector2(30, 24)
-	top.add_theme_constant_override("separation", 18)
-	root.add_child(top)
+	# sol üst: can kartı
+	var card := UiTheme.panel(Color(0.04, 0.14, 0.24, 0.82), 26)
+	card.position = Vector2(m.left, m.top)
+	card.custom_minimum_size = Vector2(500, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(card)
 	var pv := VBoxContainer.new()
-	top.add_child(pv)
-	hp_label = Label.new()
-	hp_label.add_theme_font_size_override("font_size", 30)
+	pv.add_theme_constant_override("separation", 4)
+	card.add_child(pv)
+	hp_label = UiTheme.label("", 32, UiTheme.WHITE, true)
 	pv.add_child(hp_label)
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(420, 34)
+	hp_bar.custom_minimum_size = Vector2(420, 30)
 	hp_bar.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.3, 0.85, 0.35)
-	hp_bar.add_theme_stylebox_override("fill", fill)
+	var bg := UiTheme.box(Color(0, 0, 0, 0.35), 15)
+	bg.content_margin_top = 0
+	bg.content_margin_bottom = 0
+	hp_fill = UiTheme.box(UiTheme.GREEN, 15)
+	hp_fill.content_margin_top = 0
+	hp_fill.content_margin_bottom = 0
+	hp_bar.add_theme_stylebox_override("background", bg)
+	hp_bar.add_theme_stylebox_override("fill", hp_fill)
 	pv.add_child(hp_bar)
 
-	info_label = Label.new()
-	info_label.add_theme_font_size_override("font_size", 40)
-	info_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	info_label.offset_top = 20
-	info_label.offset_bottom = 80
+	# üst orta: kalan gemi ve süre
+	var pill_wrap := CenterContainer.new()
+	pill_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	pill_wrap.offset_top = m.top
+	pill_wrap.offset_bottom = m.top + 100
+	pill_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(pill_wrap)
+	var pill := UiTheme.panel(Color(0.04, 0.14, 0.24, 0.82), 40)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill_wrap.add_child(pill)
+	info_label = UiTheme.label("", 40, UiTheme.WHITE, true)
 	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info_label.add_theme_constant_override("outline_size", 8)
-	info_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	info_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(info_label)
+	pill.add_child(info_label)
 
-	var menu_btn := Button.new()
-	menu_btn.text = "MENÜ"
-	menu_btn.add_theme_font_size_override("font_size", 28)
-	menu_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	menu_btn.offset_left = -190
-	menu_btn.offset_right = -30
-	menu_btn.offset_top = 24
-	menu_btn.offset_bottom = 88
-	menu_btn.pressed.connect(func(): exit_to_menu.emit())
-	root.add_child(menu_btn)
+	# sağ üst: duraklat
+	var pause_btn := UiTheme.button("II", UiTheme.NAVY_LIGHT, 44, Vector2(110, 110))
+	pause_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pause_btn.offset_left = -m.right - 110
+	pause_btn.offset_right = -m.right
+	pause_btn.offset_top = m.top
+	pause_btn.offset_bottom = m.top + 110
+	pause_btn.pressed.connect(func(): _set_paused(true))
+	root.add_child(pause_btn)
 
 	toast_box = VBoxContainer.new()
 	toast_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	toast_box.offset_top = 110
-	toast_box.offset_bottom = 420
+	toast_box.offset_top = m.top + 130
+	toast_box.offset_bottom = m.top + 460
+	toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	toast_box.add_theme_constant_override("separation", 10)
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(toast_box)
 
 	controls = TouchControls.new()
+	controls.margins = m
 	root.add_child(controls)
 	controls.ability_name = ShipClasses.ABILITIES[world.player.ability].name
 	controls.rope_pressed.connect(func(): world.fire_or_release(world.player))
 	controls.ability_pressed.connect(func(): world.use_ability(world.player))
 
+	# hayalet bilgisi
 	var gwrap := CenterContainer.new()
 	gwrap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	gwrap.offset_top = -300
-	gwrap.offset_bottom = -40
+	gwrap.offset_top = -m.bottom - 240
+	gwrap.offset_bottom = -m.bottom
 	gwrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(gwrap)
-	ghost_panel = _panel(gwrap, Vector2(900, 200))
+	ghost_panel = UiTheme.panel(Color(0.04, 0.14, 0.24, 0.9), 34)
+	gwrap.add_child(ghost_panel)
 	var gv := VBoxContainer.new()
+	gv.add_theme_constant_override("separation", 12)
 	ghost_panel.add_child(gv)
-	var gl := Label.new()
-	gl.text = "Elendin! Hayalet olarak şamandıra, mavna ve mayınlara halat atabilirsin."
-	gl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	gl.add_theme_font_size_override("font_size", 30)
+	var gl := UiTheme.label("ELENDİN! Hayalet olarak şamandıra ve mayınlara halat atabilirsin.", 30, UiTheme.WHITE, true)
 	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gv.add_child(gl)
 	var gh := HBoxContainer.new()
 	gh.alignment = BoxContainer.ALIGNMENT_CENTER
 	gh.add_theme_constant_override("separation", 20)
 	gv.add_child(gh)
-	_btn(gh, "Sonucu gör", func(): fast_forward = true)
-	_btn(gh, "Yeniden başla", func(): restart.emit())
+	var ff := UiTheme.button("SONUCU GÖR", UiTheme.TEAL, 34, Vector2(320, 96))
+	ff.pressed.connect(func(): fast_forward = true)
+	gh.add_child(ff)
+	var rs := UiTheme.button("TEKRAR", UiTheme.ORANGE, 34, Vector2(260, 96))
+	rs.pressed.connect(func(): restart.emit())
+	gh.add_child(rs)
 	ghost_panel.visible = false
 
-	var ewrap := CenterContainer.new()
-	ewrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ewrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(ewrap)
-	end_panel = _panel(ewrap, Vector2(900, 0))
-	end_panel.visible = false
+	# duraklatma
+	pause_layer = _overlay(root)
+	var pp := UiTheme.panel()
+	pause_layer.get_child(1).add_child(pp)
+	var pvb := VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 20)
+	pp.add_child(pvb)
+	var pt := UiTheme.label("DURAKLATILDI", 72, UiTheme.YELLOW, true, 16)
+	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pvb.add_child(pt)
+	for spec in [["DEVAM", UiTheme.GREEN, func(): _set_paused(false)], ["YENİDEN BAŞLA", UiTheme.ORANGE, func(): restart.emit()], ["ANA MENÜ", UiTheme.NAVY_LIGHT, func(): exit_to_menu.emit()]]:
+		var b := UiTheme.button(spec[0], spec[1], 44, Vector2(560, 120))
+		b.pressed.connect(spec[2])
+		pvb.add_child(b)
+	pause_layer.visible = false
 
-func _panel(parent: Control, sz: Vector2) -> PanelContainer:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.1, 0.18, 0.92)
-	sb.set_corner_radius_all(18)
-	sb.content_margin_left = 30
-	sb.content_margin_right = 30
-	sb.content_margin_top = 24
-	sb.content_margin_bottom = 24
-	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = sz
-	parent.add_child(p)
-	return p
+	# maç sonu
+	end_layer = _overlay(root)
+	end_panel = UiTheme.panel()
+	end_panel.custom_minimum_size = Vector2(980, 0)
+	end_layer.get_child(1).add_child(end_panel)
+	end_layer.visible = false
 
-func _btn(parent: Control, text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(280, 80)
-	b.add_theme_font_size_override("font_size", 32)
-	b.pressed.connect(cb)
-	parent.add_child(b)
-	return b
+## Karartılmış tam ekran katman + ortalayıcı
+func _overlay(root: Control) -> Control:
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.05, 0.1, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(cc)
+	return layer
 
-func _toast(text: String, col := Color.WHITE, dur := 2.5) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 34)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_constant_override("outline_size", 8)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_box.add_child(l)
-	if toast_box.get_child_count() > 4:
+func _set_paused(on: bool) -> void:
+	if world.finished:
+		return
+	paused = on
+	pause_layer.visible = on
+	controls.release_all()
+	controls.enabled = not on
+
+func _toast(text: String, col := UiTheme.WHITE, dur := 2.2) -> void:
+	var wrap := CenterContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var p := UiTheme.panel(Color(0.04, 0.14, 0.24, 0.85), 30)
+	var sb: StyleBoxFlat = p.get_theme_stylebox("panel")
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 12
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(p)
+	var l := UiTheme.label(text, 34, col, true)
+	p.add_child(l)
+	toast_box.add_child(wrap)
+	if toast_box.get_child_count() > 3:
 		toast_box.get_child(0).queue_free()
+	wrap.scale = Vector2(0.8, 0.8)
 	var tw := create_tween()
+	tw.tween_property(wrap, "scale", Vector2.ONE, 0.12)
 	tw.tween_interval(dur)
-	tw.tween_property(l, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(l.queue_free)
+	tw.tween_property(wrap, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(wrap.queue_free)
 
 func _show_end() -> void:
 	_end_shown = true
 	ghost_panel.visible = false
+	pause_layer.visible = false
 	controls.enabled = false
 	var sc := world.compute_score(world.player)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 6)
 	end_panel.add_child(v)
-	var t := Label.new()
-	t.text = "KAZANDIN!" if sc.rank == 1 else "%d. oldun" % sc.rank
-	t.add_theme_font_size_override("font_size", 72)
-	t.add_theme_color_override("font_color", Color(1, 0.8, 0.3) if sc.rank == 1 else Color.WHITE)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 30)
+	v.add_child(top)
+	var medal := PanelContainer.new()
+	var mc: Color = [UiTheme.YELLOW, Color("c9d6df"), Color("e0955a")][sc.rank - 1] if sc.rank <= 3 else UiTheme.NAVY_LIGHT
+	var msb := UiTheme.box(mc, 80, 10, mc.darkened(0.4))
+	medal.add_theme_stylebox_override("panel", msb)
+	medal.custom_minimum_size = Vector2(160, 160)
+	var ml := UiTheme.label(str(sc.rank), 90, UiTheme.NAVY if sc.rank <= 3 else UiTheme.WHITE, true)
+	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ml.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	medal.add_child(ml)
+	top.add_child(medal)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", -10)
+	top.add_child(tv)
+	tv.add_child(UiTheme.label("KAZANDIN!" if sc.rank == 1 else "%d. SIRA" % sc.rank, 84, UiTheme.YELLOW, true, 16))
+	tv.add_child(UiTheme.label("%s · %s" % [world.player.cls.name, SimWorld.DIFFICULTY_NAMES[world.difficulty]], 34, Color(1, 1, 1, 0.8)))
 	var rows := [
 		["Sıralama", sc.placement], ["Elemeler", sc.elims], ["Verilen hasar", sc.damage],
 		["Tehlikeye çarptırma", sc.hazard], ["Hayatta kalma", sc.survival],
 	]
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("v_separation", 0)
+	v.add_child(grid)
 	for r in rows:
-		var h := HBoxContainer.new()
-		var a := Label.new()
-		a.text = r[0]
+		var a := UiTheme.label(r[0], 34)
 		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		a.add_theme_font_size_override("font_size", 32)
-		var b := Label.new()
-		b.text = str(r[1])
-		b.add_theme_font_size_override("font_size", 32)
-		h.add_child(a)
-		h.add_child(b)
-		v.add_child(h)
-	var m := Label.new()
-	m.text = "Zorluk (%s) ×%s" % [SimWorld.DIFFICULTY_NAMES[world.difficulty], str(sc.multiplier).replace(".", ",")]
-	m.add_theme_font_size_override("font_size", 28)
-	m.modulate = Color(1, 1, 1, 0.7)
-	v.add_child(m)
-	var tot := Label.new()
-	tot.text = "PUAN: %d" % sc.total
-	tot.add_theme_font_size_override("font_size", 60)
-	tot.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0))
+		grid.add_child(a)
+		var b := UiTheme.label("+%d" % r[1], 34, UiTheme.WHITE, true)
+		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(b)
+	grid.add_child(UiTheme.label("Zorluk çarpanı", 34))
+	var mm := UiTheme.label("×" + str(sc.multiplier).replace(".", ","), 34, UiTheme.YELLOW, true)
+	mm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	grid.add_child(mm)
+	var tot := UiTheme.label("%d PUAN" % sc.total, 88, UiTheme.TEAL.lightened(0.3), true, 16)
 	tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tot)
-	var note := Label.new()
-	note.text = "Online sıralama listesi sonraki adımda eklenecek."
-	note.add_theme_font_size_override("font_size", 24)
-	note.modulate = Color(1, 1, 1, 0.55)
+	var note := UiTheme.label("Online sıralama yakında", 26, Color(1, 1, 1, 0.55))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 	var h2 := HBoxContainer.new()
 	h2.alignment = BoxContainer.ALIGNMENT_CENTER
 	h2.add_theme_constant_override("separation", 24)
 	v.add_child(h2)
-	_btn(h2, "Tekrar oyna", func(): restart.emit())
-	_btn(h2, "Menü", func(): exit_to_menu.emit())
-	end_panel.visible = true
+	var again := UiTheme.button("TEKRAR OYNA", UiTheme.ORANGE, 44, Vector2(420, 120))
+	again.pressed.connect(func(): restart.emit())
+	h2.add_child(again)
+	var home := UiTheme.button("ANA MENÜ", UiTheme.NAVY_LIGHT, 44, Vector2(360, 120))
+	home.pressed.connect(func(): exit_to_menu.emit())
+	h2.add_child(home)
+	end_layer.visible = true
+	end_panel.scale = Vector2(0.85, 0.85)
+	end_panel.pivot_offset = end_panel.size * 0.5
+	create_tween().tween_property(end_panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 
 # ------------------------------------------------------------------ döngü
 
@@ -405,9 +443,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E, KEY_K:
 				world.use_ability(world.player)
 			KEY_ESCAPE:
-				exit_to_menu.emit()
+				_set_paused(not paused)
 
 func _physics_process(_delta: float) -> void:
+	if paused:
+		return
 	var p := world.player
 	if config.get("autopilot", false):
 		for i in (8 if fast_forward and not world.finished else 1):
@@ -431,28 +471,32 @@ func _physics_process(_delta: float) -> void:
 func _consume_events() -> void:
 	for e in world.events:
 		match e.type:
+			"hit":
+				if e.ship == world.player and e.amount >= 3.0:
+					Input.vibrate_handheld(clampi(int(e.amount * 4.0), 30, 120))
 			"eliminated":
 				var s: SimBody = e.ship
 				var by: SimBody = e.by
 				var txt := "%s elendi" % s.display_name
 				if by != null:
 					txt = "%s, %s'i eledi" % [by.display_name, s.display_name]
-				_toast(txt, Color(1, 0.6, 0.4) if not s.is_player else Color(1, 0.3, 0.3))
+				_toast(txt, UiTheme.WHITE if not s.is_player else UiTheme.RED)
 				_spawn_effect(s.pos, Color(1, 0.5, 0.1), 5.0)
 				if s.is_player:
 					ghost_panel.visible = not world.finished
+					Input.vibrate_handheld(250)
 			"hazard_warning":
-				_toast("GİRDAP GELİYOR!", Color(1, 0.35, 0.3), 2.0)
+				_toast("GİRDAP GELİYOR!", UiTheme.YELLOW, 2.0)
 			"mine":
 				_spawn_effect(e.pos, Color(1, 0.6, 0.1), SimWorld.MINE_RADIUS)
 			"collision":
 				if e.speed > 5.0:
 					_spawn_effect(e.pos, Color(1, 1, 0.8), 1.5)
 			"pier_broken":
-				_toast("İskele kırıldı!", Color(0.9, 0.8, 0.6))
+				_toast("İskele kırıldı!")
 			"rope_broken":
 				if e.ship == world.player and e.reason == "asiri_yuk":
-					_toast("Halat koptu: aşırı yük", Color(1, 0.8, 0.5), 1.5)
+					_toast("Halat koptu!", UiTheme.ORANGE, 1.2)
 	world.events.clear()
 
 func _spawn_effect(p: Vector2, col: Color, radius: float) -> void:
@@ -553,9 +597,10 @@ func _sync_hud() -> void:
 	var p := world.player
 	hp_bar.max_value = p.max_hp
 	hp_bar.value = p.hp
-	hp_label.text = "%s · %s · Can %d" % [p.display_name, p.cls.name, int(ceil(p.hp))]
+	hp_fill.bg_color = UiTheme.RED.lerp(UiTheme.GREEN, clampf(p.hp / p.max_hp, 0.0, 1.0))
+	hp_label.text = "%s  ·  %d" % [p.cls.name.to_upper(), int(ceil(p.hp))] if not p.ghost else "HAYALET"
 	var left := int(maxf(0.0, SimWorld.TIME_LIMIT - (world.end_time if world.finished else world.time)))
-	info_label.text = "Kalan %d/8 · %d:%02d" % [world.race_count(), left / 60, left % 60]
+	info_label.text = "KALAN %d   %d:%02d" % [world.race_count(), left / 60, left % 60]
 	if p.rope_out != null:
 		controls.rope_label = "BIRAK"
 		controls.rope_ready = 1.0
@@ -563,4 +608,4 @@ func _sync_hud() -> void:
 		controls.rope_label = "HALAT"
 		controls.rope_ready = 1.0 - p.rope_cd / maxf(p.cls.rope_cd, 0.01)
 	var ab: Dictionary = ShipClasses.ABILITIES[p.ability]
-	controls.ability_ready = 1.0 - p.ability_cd / ab.cooldown
+	controls.ability_ready = 1.0 - p.ability_cd / ab.cooldown if not p.ghost else 0.0

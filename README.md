@@ -19,7 +19,8 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 ## Prototipi çalıştırma
 
 - Tarayıcıda: https://ermtmn.github.io/tugboat/
-- Kontroller — dokunmatik: sol yarıda sürükle = yön, HALAT (at/bırak), SAR (basılı tut), yetenek düğmesi. Klavye: WASD/oklar, Boşluk = halat, Shift = sar, E = yetenek, Esc = menü.
+- Oyun yalnız mobil içindir (yatay). Web adresi yalnız test içindir; telefonda açıp yan çevirerek dene.
+- Kontroller: sol yarıda sürükle = yön, HALAT (at/bırak), SAR (basılı tut), yetenek düğmesi, sağ üstte duraklat.
 - Testler: `godot --headless --path game --script res://tests/run_tests.gd`
 
 ## Belgeler
@@ -48,3 +49,8 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 
 ---
 © Azaleasan
+
+## Teşekkür
+
+- 3D modeller: [Kenney](https://kenney.nl) — Watercraft Kit (CC0)
+- Yazı tipi: Baloo 2 — SIL Open Font License

@@ -3,8 +3,8 @@ extends Node3D
 ## Bir römorkörün 2.5D görüntüsü.
 
 var body: SimBody
-var hull_mat: StandardMaterial3D
-var cabin_mat: StandardMaterial3D
+var model: Node3D
+var ring: MeshInstance3D
 var shield: MeshInstance3D
 var wake: MeshInstance3D
 var label: Label3D
@@ -18,33 +18,23 @@ func setup(b: SimBody) -> void:
 	body = b
 	var L: float = b.cls.length
 	var W: float = b.cls.width
-	hull_mat = MeshUtil.mat(b.color, 0.5)
-	cabin_mat = MeshUtil.mat(Color(0.95, 0.95, 0.92), 0.6)
-	var dark := MeshUtil.mat(Color(0.12, 0.12, 0.14), 0.9)
 	var hl := L * 0.5
-	var hw := W * 0.5
-	# gövde: kıç düz, baş sivri
-	var poly := PackedVector2Array([
-		Vector2(-hl, -hw), Vector2(hl - W * 0.6, -hw), Vector2(hl, 0.0),
-		Vector2(hl - W * 0.6, hw), Vector2(-hl, hw),
-	])
-	var hull := MeshInstance3D.new()
-	hull.mesh = MeshUtil.extrude(poly, -0.4, 0.8, hull_mat)
-	add_child(hull)
-	# usturmaça (lastik) bandı
-	var band := MeshInstance3D.new()
-	var bpoly := PackedVector2Array()
-	for p in poly:
-		bpoly.append(p * 1.06)
-	band.mesh = MeshUtil.extrude(bpoly, 0.25, 0.55, dark)
-	add_child(band)
-	# kabin, baca, direk
-	add_child(MeshUtil.box(Vector3(L * 0.32, 1.2, W * 0.62), cabin_mat, Vector3(-L * 0.05, 1.4, 0)))
-	add_child(MeshUtil.box(Vector3(L * 0.34, 0.12, W * 0.7), dark, Vector3(-L * 0.05, 2.05, 0)))
-	add_child(MeshUtil.cylinder(W * 0.16, 1.4, MeshUtil.mat(b.color.darkened(0.2)), Vector3(-L * 0.28, 1.6, 0)))
-	add_child(MeshUtil.cylinder(W * 0.17, 0.3, dark, Vector3(-L * 0.28, 2.35, 0)))
-	# pencereler
-	add_child(MeshUtil.box(Vector3(0.05, 0.35, W * 0.5), MeshUtil.mat(Color(0.2, 0.35, 0.5), 0.2), Vector3(L * 0.11 + 0.02, 1.6, 0)))
+	model = ModelLib.fit(b.cls.model, L * 1.05, W * 1.15)
+	add_child(model)
+	# takım rengi halkası (oyuncu: sarı ve kalın)
+	ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = L * 0.55
+	tm.outer_radius = L * 0.55 + (0.45 if b.is_player else 0.25)
+	tm.rings = 32
+	tm.ring_segments = 6
+	var rm := MeshUtil.mat(UiTheme.YELLOW if b.is_player else b.color, 0.5, (UiTheme.YELLOW if b.is_player else b.color) * 0.6)
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tm.material = rm
+	ring.mesh = tm
+	ring.scale = Vector3(1.0, 0.3, W / L * 1.7)
+	ring.position.y = 0.05
+	add_child(ring)
 	# iz (köpük)
 	wake = MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -64,8 +54,9 @@ func setup(b: SimBody) -> void:
 	label.text = b.display_name + (" · BOT" if b.is_bot else "")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.font_size = 72
-	label.pixel_size = 0.02
+	label.font = UiTheme.bold()
+	label.font_size = 64
+	label.pixel_size = 0.017
 	label.outline_size = 12
 	label.modulate = Color(1, 1, 0.6) if b.is_player else Color.WHITE
 	label.position = Vector3(0, 5.6, 0)
@@ -73,6 +64,7 @@ func setup(b: SimBody) -> void:
 	tag = Label3D.new()
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
+	tag.font = UiTheme.bold()
 	tag.font_size = 56
 	tag.pixel_size = 0.018
 	tag.outline_size = 10
@@ -139,7 +131,8 @@ func sync(time: float, delta: float) -> void:
 		alpha = 0.3 if not b.is_player else 0.55
 	elif b.spawn_protect > 0.0:
 		alpha = 0.55 + 0.45 * (0.5 + 0.5 * sin(time * 20.0))
-	_set_alpha(alpha)
+	ModelLib.set_fade(model, alpha)
+	ring.visible = not b.ghost
 	var t := ""
 	if b.ghost:
 		t = "HAYALET"
@@ -153,10 +146,3 @@ func sync(time: float, delta: float) -> void:
 	hp_back.visible = not b.ghost
 	hp_fill.visible = not b.ghost
 
-func _set_alpha(a: float) -> void:
-	for m in [hull_mat, cabin_mat]:
-		if a < 0.999:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		else:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		m.albedo_color.a = a

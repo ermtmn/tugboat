@@ -1,0 +1,125 @@
+class_name UiTheme
+## Mobil oyun arayüz stili: kalın yuvarlak yazı (Baloo 2), tıknaz renkli düğmeler.
+
+const ORANGE := Color("ff8a1f")
+const TEAL := Color("1fb5c4")
+const YELLOW := Color("ffd23f")
+const NAVY := Color("0f2a44")
+const NAVY_LIGHT := Color("1d4568")
+const RED := Color("ff4d4d")
+const GREEN := Color("4cd964")
+const PURPLE := Color("8c5cff")
+const WHITE := Color("fffaf0")
+
+static var _font: FontVariation
+static var _bold: FontVariation
+static var _theme: Theme
+
+static func font() -> Font:
+	if _font == null:
+		var base: FontFile = load("res://assets/fonts/Baloo2.ttf")
+		_font = FontVariation.new()
+		_font.base_font = base
+		_font.variation_opentype = {"wght": 600}
+		_bold = FontVariation.new()
+		_bold.base_font = base
+		_bold.variation_opentype = {"wght": 800}
+	return _font
+
+static func bold() -> Font:
+	font()
+	return _bold
+
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	t.default_font = font()
+	t.default_font_size = 32
+	t.set_color("font_color", "Label", WHITE)
+	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.45))
+	t.set_constant("outline_size", "Label", 0)
+	_theme = t
+	return t
+
+static func box(color: Color, radius := 24, shadow := 0, shadow_color := Color(0, 0, 0, 0.25)) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	if shadow > 0:
+		sb.border_width_bottom = shadow
+		sb.border_color = shadow_color
+	sb.content_margin_left = 24
+	sb.content_margin_right = 24
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
+	sb.anti_aliasing = true
+	return sb
+
+## Tıknaz mobil düğme: alt kenarda koyu "kalınlık", basınca çöker.
+static func style_button(b: Button, color: Color, font_size := 40, text_color := WHITE) -> void:
+	var normal := box(color, 28, 10, color.darkened(0.35))
+	var hover := box(color.lightened(0.08), 28, 10, color.darkened(0.35))
+	var pressed := box(color.darkened(0.08), 28, 3, color.darkened(0.35))
+	pressed.content_margin_top = 19
+	var disabled := box(color.darkened(0.5), 28, 6, Color(0, 0, 0, 0.3))
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("hover_pressed", pressed)
+	b.add_theme_stylebox_override("disabled", disabled)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_font_override("font", bold())
+	b.add_theme_font_size_override("font_size", font_size)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, text_color)
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.4))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.25))
+	b.add_theme_constant_override("outline_size", 6 if text_color == WHITE else 0)
+
+static func button(text: String, color: Color, font_size := 40, min_size := Vector2(0, 110), text_color := WHITE) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = min_size
+	style_button(b, color, font_size, text_color)
+	return b
+
+static func label(text: String, size := 32, color := WHITE, is_bold := false, outline := 0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if is_bold:
+		l.add_theme_font_override("font", bold())
+	if outline > 0:
+		l.add_theme_constant_override("outline_size", outline)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
+	return l
+
+static func panel(color := Color(0.06, 0.16, 0.27, 0.94), radius := 36) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := box(color, radius, 12, Color(0, 0, 0, 0.3))
+	sb.content_margin_left = 40
+	sb.content_margin_right = 40
+	sb.content_margin_top = 30
+	sb.content_margin_bottom = 36
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+## Telefon çentiği/yuvarlak köşeler için güvenli alan payı (viewport birimlerinde)
+static func safe_margins(vp: Viewport) -> Dictionary:
+	var m := {"left": 40.0, "right": 40.0, "top": 24.0, "bottom": 24.0}
+	if not OS.has_feature("mobile"):
+		return m
+	var screen := DisplayServer.screen_get_size()
+	var safe := DisplayServer.get_display_safe_area()
+	if screen.x <= 0 or safe.size.x <= 0:
+		return m
+	var vs := vp.get_visible_rect().size
+	var kx := vs.x / float(screen.x)
+	var ky := vs.y / float(screen.y)
+	m.left = maxf(m.left, safe.position.x * kx + 16.0)
+	m.top = maxf(m.top, safe.position.y * ky + 8.0)
+	m.right = maxf(m.right, (screen.x - safe.end.x) * kx + 16.0)
+	m.bottom = maxf(m.bottom, (screen.y - safe.end.y) * ky + 8.0)
+	return m

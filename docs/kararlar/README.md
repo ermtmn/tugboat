@@ -21,3 +21,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 | [0015](0015-fizik-baslangic-degerleri.md) | Fizik başlangıç değerleri ve sınıf adları | Kabul |
 | [0016](0016-tek-kisilik-online-siralama.md) | Kapsam değişikliği: tek kişilik oyun + online sıralama | Kabul |
 | [0017](0017-siralama-firebase.md) | Online sıralama: Firebase (ücretsiz plan) | Kabul |
+| [0018](0018-yalniz-mobil-ve-hazir-modeller.md) | Yalnız mobil; hazır 3D modeller (Kenney, CC0) | Kabul |
