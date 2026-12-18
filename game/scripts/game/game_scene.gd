@@ -309,6 +309,7 @@ func _build_arena() -> void:
 	# Catch & Capital büyük limanı: rıhtım, mendirekler, fenerler, iskele, liman yapıları
 	var harbor: Node3D = load("res://assets/harbor/harbor.glb").instantiate()
 	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
+	ModelLib.strip_signs(harbor)
 	CCMaterials.apply(harbor)
 	add_child(harbor)
 	# liman ağzında yüzer bariyer (arena sınırı)

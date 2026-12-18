@@ -94,6 +94,7 @@ func _build_scene() -> void:
 	root.add_child(sea)
 	var harbor: Node3D = load("res://assets/harbor/harbor.glb").instantiate()
 	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
+	ModelLib.strip_signs(harbor)
 	CCMaterials.apply(harbor)
 	root.add_child(harbor)
 	_holder = Node3D.new()
@@ -252,23 +253,6 @@ func _build_top(m: Dictionary) -> void:
 	_best_lbl.position = Vector2(m.left + 18, m.top + 106)
 	_lobby.add_child(_best_lbl)
 
-	# başlık: tek satır, küçük, harf aralıklı
-	var title := Label.new()
-	title.text = "TUGBOAT  ARENA"
-	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	title.add_theme_font_override("font", UiTheme.bold())
-	title.add_theme_font_size_override("font_size", UiTheme.fs(54))
-	title.add_theme_constant_override("outline_size", 10)
-	title.add_theme_color_override("font_outline_color", Color(0, 0.06, 0.12, 0.55))
-	title.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	title.offset_top = m.top + 18
-	title.offset_left = -400
-	title.offset_right = 400
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lobby.add_child(title)
-
 	# sağ üst: yalnız simgeli yuvarlak cam düğmeler
 	var tr_box := HBoxContainer.new()
 	tr_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -351,7 +335,7 @@ func _build_bottom(m: Dictionary) -> void:
 	_boat_btn.offset_left = m.left
 	_boat_btn.offset_bottom = -m.bottom
 	_boat_btn.offset_top = -m.bottom - 140
-	_boat_btn.offset_right = m.left + 400
+	_boat_btn.offset_right = m.left + 470
 	_boat_btn.pressed.connect(func():
 		Sfx.tap()
 		_show_picker(true))
@@ -359,9 +343,27 @@ func _build_bottom(m: Dictionary) -> void:
 	var bv := VBoxContainer.new()
 	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bv.add_theme_constant_override("separation", 0)
-	bv.position = Vector2(26, 14)
+	bv.position = Vector2(104, 14)
 	_boat_btn.add_child(bv)
-	bv.add_child(UiTheme.label("RÖMORKÖRÜN", 24, Color(1, 1, 1, 0.55), true))
+	# solda tekne simgesi (sarı yuvarlak içinde): "dokun ve römorkörünü seç"
+	var bi := PanelContainer.new()
+	bi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bisb := UiTheme.box(UiTheme.YELLOW, 32)
+	bisb.content_margin_left = 0
+	bisb.content_margin_right = 0
+	bisb.content_margin_top = 0
+	bisb.content_margin_bottom = 0
+	bi.add_theme_stylebox_override("panel", bisb)
+	bi.position = Vector2(22, 38)
+	bi.size = Vector2(64, 64)
+	bi.custom_minimum_size = Vector2(64, 64)
+	_boat_btn.add_child(bi)
+	var bis := IconSprite.new()
+	bis.icon_id = "boat"
+	bis.color = UiTheme.NAVY
+	bis.custom_minimum_size = Vector2(64, 64)
+	bi.add_child(bis)
+	bv.add_child(UiTheme.label("RÖMORKÖR SEÇ", 26, UiTheme.YELLOW, true))
 	_boat_lbl = UiTheme.label("", 46, UiTheme.WHITE, true)
 	bv.add_child(_boat_lbl)
 	var ah := HBoxContainer.new()
@@ -380,7 +382,7 @@ func _build_bottom(m: Dictionary) -> void:
 	chg.custom_minimum_size = Vector2(30, 30)
 	chg.size = Vector2(30, 30)
 	chg.pivot_offset = Vector2(15, 15)
-	chg.position = Vector2(400 - 56, 55)
+	chg.position = Vector2(470 - 56, 55)
 	chg.color = Color(1, 1, 1, 0.6)
 	_boat_btn.add_child(chg)
 

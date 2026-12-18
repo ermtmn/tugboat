@@ -37,6 +37,18 @@ static func _aabb(n: Node) -> AABB:
 			box = box.merge(a)
 	return box
 
+## Liman modelindeki yazılı tabelaları (BALIK HALİ, AKARYAKIT …) kaldırır:
+## dokulu, kalınlığı sıfır düz levhalar.
+static func strip_signs(root: Node) -> void:
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var sz := mi.get_aabb().size
+		if minf(sz.x, minf(sz.y, sz.z)) > 0.001:
+			continue
+		var m := mi.get_active_material(0)
+		if m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null:
+			mi.queue_free()
+
 ## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.
 ## Modeldeki "NamePlate_*_w###_h##" yer işaretleri ve "FlagCloth" örtüsü kullanılır.
 static func dress(root: Node, country: String) -> void:
