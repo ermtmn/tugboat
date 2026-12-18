@@ -30,10 +30,10 @@ workflows:
       - name: Godot ve dışa aktarma şablonlarını indir
         script: |
           set -e
-          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          curl -sSL -o godot.zip "$BASE/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          dl() { for B in "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; do curl -fsSL -o "$1" "$B/$2" && return 0; echo "İndirilemedi: $B/$2"; done; return 1; }
+          dl godot.zip "Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
           unzip -q godot.zip -d "$HOME/godot"
-          curl -sSL -o templates.tpz "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          dl templates.tpz "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           TPL="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$TPL"
           unzip -q templates.tpz -d "$HOME/tpl"
