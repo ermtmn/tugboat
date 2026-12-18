@@ -25,7 +25,21 @@ workflows:
         GODOT_VERSION: "4.8"
         BUNDLE_ID: "com.azaleasan.tugboatarena"
         APP_STORE_APPLE_ID: 6847103531 # App Store Connect → Tugboat Arena → App Information → Apple ID
-    # Codemagic arayüzünden "Start new build" ile elle başlatılır.
+    # GitHub'da main dalına oyun değişikliği gönderilince kendiliğinden başlar.
+    # Yalnız belge değişikliklerinde çalışmaz; bir commit'te derleme istenmiyorsa mesaja [skip ci] eklenir.
+    # Elle başlatmak için Codemagic'te "Start new build" de kullanılabilir.
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        includes:
+          - "game/**"
+          - "codemagic.yaml"
     scripts:
       - name: Godot ve dışa aktarma şablonlarını indir
         script: |
