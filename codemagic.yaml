@@ -31,14 +31,17 @@ workflows:
         script: |
           set -e
           dl() { for B in "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; do curl -fsSL -o "$1" "$B/$2" && return 0; echo "İndirilemedi: $B/$2"; done; return 1; }
-          dl godot.zip "Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          dl godot.zip "Godot_v${GODOT_VERSION}-stable_macos.arm64.zip" # 4.8+: universal yok, M2 = arm64
           unzip -q godot.zip -d "$HOME/godot"
           dl templates.tpz "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           TPL="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$TPL"
           unzip -q templates.tpz -d "$HOME/tpl"
           mv "$HOME/tpl/templates/"* "$TPL/"
-          echo "GODOT=$HOME/godot/Godot.app/Contents/MacOS/Godot" >> $CM_ENV
+          GODOT_BIN=$(find "$HOME/godot" -path "*Contents/MacOS/Godot*" -type f | head -1)
+          echo "Godot: $GODOT_BIN"
+          "$GODOT_BIN" --version
+          echo "GODOT=$GODOT_BIN" >> $CM_ENV
 
       - name: Takım kimliği ve derleme numarası
         script: |
