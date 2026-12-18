@@ -21,6 +21,7 @@ func _init() -> void:
 	t13_determinism()
 	t_full_match_smoke()
 	t_score()
+	t_online_helpers()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -306,3 +307,27 @@ func t14_balance(matches: int) -> void:
 		var share := float(plays[c]) / float(matches * 8)
 		var win_rate := float(wins[c]) / float(matches)
 		print("  %s: kazanma %.0f%%, kadro payı %.0f%%, oran %.2f" % [c, win_rate * 100.0, share * 100.0, win_rate / maxf(share, 0.001)])
+
+## Sıralama yardımcıları: ISO hafta kimliği ve ad filtresi (ağ gerektirmez)
+func t_online_helpers() -> void:
+	var OnlineScript = load("res://scripts/online/online.gd")
+	var u := func(y, mo, d, h, mi): return float(Time.get_unix_time_from_datetime_dict({"year": y, "month": mo, "day": d, "hour": h, "minute": mi, "second": 0}))
+	var ok: bool = OnlineScript.week_id(u.call(2026, 12, 18, 12, 0)) == "2026-W51" \
+		and OnlineScript.week_id(u.call(2026, 12, 20, 23, 59)) == "2026-W51" \
+		and OnlineScript.week_id(u.call(2026, 12, 21, 0, 0)) == "2026-W52" \
+		and OnlineScript.week_id(u.call(2027, 1, 1, 9, 0)) == "2026-W53" \
+		and OnlineScript.week_id(u.call(2027, 1, 4, 0, 0)) == "2027-W01"
+	check(ok, "SIR-01 hafta kimliği pazartesi 00:00 UTC (03:00 İstanbul) değişir")
+	var good := ["Kaptan Ali", "Işık", "İsmail", "Reis_34", "Çakır-Deniz", "Ocak", "Gökhan"]
+	var bad := ["ab", "Bu ad on altıdan uzun", "a/b", "sikko", "Orospu1", "FUCK you", "mal", "Admin"]
+	var all_ok := true
+	for n in good:
+		if NameFilter.check(n) != "":
+			all_ok = false
+			print("   uygun sayılmadı: ", n, " → ", NameFilter.check(n))
+	for n in bad:
+		if NameFilter.check(n) == "":
+			all_ok = false
+			print("   engellenmedi: ", n)
+	all_ok = all_ok and NameFilter.key("  Çakır  Deniz ") == "çakır deniz" and NameFilter.clean("İsmail") == "Ismail"
+	check(all_ok, "SIR-02 ad filtresi ve anahtar")

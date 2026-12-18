@@ -8,6 +8,8 @@ func _ready() -> void:
 	get_tree().root.theme = UiTheme.theme()
 	if OS.has_feature("movie") or "--demo" in OS.get_cmdline_user_args():
 		_start({"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1, "autopilot": true})
+	elif "--leaderboard" in OS.get_cmdline_user_args():
+		show_leaderboard()
 	else:
 		show_menu()
 	# Geliştirme: --shot <dosya> <kare> ekran görüntüsü alır ve çıkar
@@ -32,13 +34,20 @@ func _swap(n: Node) -> void:
 func show_menu() -> void:
 	var m := MenuScreen.new()
 	m.start_requested.connect(_start)
+	m.leaderboard_requested.connect(show_leaderboard)
 	_swap(m)
+
+func show_leaderboard() -> void:
+	var l := LeaderboardScreen.new()
+	l.back.connect(show_menu)
+	_swap(l)
 
 func _start(cfg: Dictionary) -> void:
 	last_config = cfg
 	var g := GameScene.new()
 	g.config = cfg
 	g.exit_to_menu.connect(show_menu)
+	g.open_leaderboard.connect(show_leaderboard)
 	g.restart.connect(func(): _start(last_config))
 	if "--ff" in OS.get_cmdline_user_args():
 		g.fast_forward = true

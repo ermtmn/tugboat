@@ -1,0 +1,7 @@
+class_name FirebaseConfig
+## Firebase projesi "tugboat-61151" (ücretsiz Spark planı).
+## Web anahtarı gizli değildir; yalnız projeyi tanıtır. Veriyi firebase/database.rules.json korur.
+
+const API_KEY := "AIzaSyBCs1AttCaZ9mQdAZTD-j-qg4XfhNjbn8k"
+const PROJECT_ID := "tugboat-61151"
+const DB_URL := "https://tugboat-61151-default-rtdb.europe-west1.firebasedatabase.app"

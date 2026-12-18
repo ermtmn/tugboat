@@ -106,6 +106,22 @@ names/{ad-küçük-harf}: uid        (aynı adı iki kişi alamaz)
 - Kişisel veri yok: yalnız oyuncunun seçtiği ad ve anonim kimlik.
 - Gizlilik politikası (azaleasan.com) sıralama adının herkese açık olduğunu belirtir.
 
+### 7.1 Uygulanan yapı (Faz 3, 18 Aralık 2026)
+
+Firebase projesi `tugboat-61151`, veritabanı europe-west1. Kurallar: [`firebase/database.rules.json`](../../firebase/database.rules.json) (konsolda Realtime Database → Rules'a yapıştırılır).
+
+```
+lb/all/{uid}            n: ad, s: puan, c: sınıf (0–3), d: zorluk (0–2), t: sunucu zamanı, m: {e: eleme, sec: süre}
+lb/wk/{2026-W51}/{uid}  aynı alanlar (hafta pazartesi 00:00 UTC = 03:00 İstanbul başlar)
+names/{ad küçük harf}   uid
+```
+
+- Yazma yalnız kendi kaydına; puan yalnız artabilir ve iki artış arasında en az 60 s olmalı; puan 0–10.000; alanlar sabit.
+- Kayıttaki ad, `names` altında o oyuncuya ait olmak zorunda (aynı adı iki kişi kullanamaz).
+- İstemci: `game/scripts/online/online.gd` (autoload `Online`), ad filtresi `name_filter.gd`, ekranlar `leaderboard_screen.gd`, `name_dialog.gd`.
+- Gönderilemeyen skor cihazda bekletilir, menü açılınca yeniden denenir.
+- İsim bildirme (⚑) ve App Check sonraki adımda.
+
 ## 8. Yaş ve güvenlik
 - Sohbet olmadığı için çocuk güvenliği büyük ölçüde sadeleşir: oyuncular yalnız birbirinin **adını** ve puanını görür.
 - 12+ hedefi ve yaş grubu kuralı ([ADR-0007](../kararlar/0007-hedef-yas-12.md), [ADR-0014](../kararlar/0014-yas-grubu.md)) reklam kişiselleştirmesi ve satın alma onayı için geçerli kalır.

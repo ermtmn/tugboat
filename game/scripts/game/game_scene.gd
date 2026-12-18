@@ -4,6 +4,7 @@ extends Node3D
 
 signal exit_to_menu
 signal restart
+signal open_leaderboard
 
 const DT := 1.0 / 60.0
 
@@ -447,8 +448,9 @@ func _show_end() -> void:
 	var tot := UiTheme.label("%d PUAN" % sc.total, 88, UiTheme.TEAL.lightened(0.3), true, 16)
 	tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tot)
-	var note := UiTheme.label("Online sıralama yakında", 26, Color(1, 1, 1, 0.55))
+	var note := UiTheme.label("", 32, Color(1, 1, 1, 0.8), true)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.custom_minimum_size = Vector2(0, 50)
 	v.add_child(note)
 	var h2 := HBoxContainer.new()
 	h2.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -460,10 +462,61 @@ func _show_end() -> void:
 	var home := UiTheme.button("ANA MENÜ", UiTheme.NAVY_LIGHT, 44, Vector2(360, 120))
 	home.pressed.connect(func(): exit_to_menu.emit())
 	h2.add_child(home)
+	var lbb := UiTheme.button("SIRALAMA", UiTheme.TEAL, 40, Vector2(300, 120))
+	lbb.pressed.connect(func(): open_leaderboard.emit())
+	h2.add_child(lbb)
 	end_layer.visible = true
 	end_panel.scale = Vector2(0.85, 0.85)
 	end_panel.pivot_offset = end_panel.size * 0.5
 	create_tween().tween_property(end_panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
+	if config.get("autopilot", false) or fast_forward:
+		note.text = "Deneme maçı · sıralamaya gönderilmez"
+	else:
+		_submit_online(sc, note, lbb)
+
+## Skoru online sıralamaya gönderir; ad yoksa önce ad sorar.
+func _submit_online(sc: Dictionary, note: Label, lb_button: Button) -> void:
+	note.text = "Sıralamaya gönderiliyor…"
+	var cls_i := ShipClasses.ORDER.find(config.get("class", ShipClasses.STANDARD))
+	var r: Dictionary = await Online.submit(int(sc.total), maxi(cls_i, 0), world.difficulty,
+		world.player.stat_elims, int(minf(world.time, 300.0)))
+	if not is_instance_valid(note):
+		return
+	if r.get("need_name", false):
+		note.text = "Sıralamaya girmek için bir ad seç"
+		lb_button.text = "AD SEÇ"
+		for c in lb_button.pressed.get_connections():
+			lb_button.pressed.disconnect(c.callable)
+		lb_button.pressed.connect(func():
+			var d := NameDialog.new()
+			end_layer.add_child(d)
+			var ok: bool = await d.done
+			if ok and is_instance_valid(note):
+				lb_button.text = "SIRALAMA"
+				for c2 in lb_button.pressed.get_connections():
+					lb_button.pressed.disconnect(c2.callable)
+				lb_button.pressed.connect(func(): open_leaderboard.emit())
+				note.text = "Sıralamaya gönderiliyor…"
+				_show_online_result(await Online.flush(), int(sc.total), note))
+		return
+	_show_online_result(r, int(sc.total), note)
+
+func _show_online_result(r: Dictionary, total: int, note: Label) -> void:
+	if not is_instance_valid(note):
+		return
+	if r.get("offline", false):
+		note.text = "İnternet yok · skorun bağlantı gelince gönderilecek"
+		return
+	var parts: Array[String] = []
+	if r.get("new_week", false):
+		parts.append("Haftalık rekor!")
+	elif int(r.get("week_best", 0)) > total:
+		parts.append("Bu haftaki en iyin %s" % LeaderboardScreen.fmt(int(r.week_best)))
+	if int(r.get("week_rank", 0)) > 0:
+		parts.append("Bu hafta %d." % int(r.week_rank))
+	if int(r.get("all_rank", 0)) > 0:
+		parts.append("Tüm zamanlar %d." % int(r.all_rank))
+	note.text = " · ".join(parts) if not parts.is_empty() else "Gönderildi"
 
 # ------------------------------------------------------------------ döngü
 

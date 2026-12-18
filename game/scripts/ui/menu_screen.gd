@@ -3,6 +3,7 @@ extends Control
 ## Mobil ana ekran: solda dönen gemi önizlemesi ve sınıf seçimi, sağda yetenek, zorluk ve OYNA.
 
 signal start_requested(config: Dictionary)
+signal leaderboard_requested
 
 var config := {"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1}
 
@@ -130,9 +131,12 @@ func _ready() -> void:
 	var play := UiTheme.button("OYNA", UiTheme.ORANGE, 76, Vector2(0, 160))
 	play.pressed.connect(func(): start_requested.emit(config.duplicate()))
 	rv.add_child(play)
-	var lb := UiTheme.button("SIRALAMA · yakında", UiTheme.TEAL, 32, Vector2(0, 90))
-	lb.disabled = true
+	var lb := UiTheme.button("SIRALAMA", UiTheme.TEAL, 40, Vector2(0, 100))
+	lb.pressed.connect(func(): leaderboard_requested.emit())
 	rv.add_child(lb)
+	# çevrimdışı oynanmış maçın skoru varsa arka planda gönder
+	if not Online.pending.is_empty() and Online.player_name != "":
+		Online.flush()
 	_refresh_class()
 
 func _choice(text: String, group: ButtonGroup, on: bool, fs: int) -> Button:
