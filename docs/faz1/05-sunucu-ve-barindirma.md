@@ -29,6 +29,8 @@ Bileşenler: HTTP çatısı (Fastify), PostgreSQL erişimi için şema/göç ara
 
 ## 3. Barındırma sağlayıcısı
 
+> **Karar ([ADR-0012](../kararlar/0012-barindirma-asamali.md)):** Faz 2'de sunucu yok. Faz 3'te önce Oracle Cloud ücretsiz katmanı (2 OCPU / 12 GB ARM) denenir, olmazsa Hetzner CX33. Aşağıdaki Hetzner planı yayın içindir.
+
 Ölçüt: Türkiye'ye yakın Avrupa veri merkezi, düşük maliyet, sabit fiyat, bol trafik.
 
 **Öneri: Hetzner Cloud, Almanya (Nürnberg veya Falkenstein).** İstanbul'dan gecikme tipik olarak 40–60 ms (Faz 3'te ölçülecek).

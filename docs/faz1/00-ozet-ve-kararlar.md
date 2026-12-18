@@ -14,7 +14,11 @@ Faz 1 kapısı (EK B): **"Ağ, fizik ve veri sahipliği onayı."**
 | 04 | [Sesli sohbet](04-sesli-sohbet.md) | LiveKit / Vivox / kendi çözüm karşılaştırması, maliyet, öneri |
 | 05 | [Sunucu ve barındırma](05-sunucu-ve-barindirma.md) | API dili, GS süreç modeli, Hetzner, kurulum, aylık maliyet |
 
-## Karar bekleyen sorular
+## Kararlar (18 Aralık 2026) — Faz 1 kapısı onaylandı
+
+Tümü onaylandı; K3 değiştirildi: ilk etap ücretsiz ([ADR-0012](../kararlar/0012-barindirma-asamali.md)). Kayıtlar: ADR-0010 … ADR-0015.
+
+### Önerilen ve onaylanan maddeler
 
 | # | Soru | Öneri |
 |---|---|---|
