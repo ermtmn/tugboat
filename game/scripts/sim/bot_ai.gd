@@ -1,0 +1,197 @@
+class_name BotAI
+extends RefCounted
+## Rakip gemi yapay zekâsı. Zorluk: 0 Kolay, 1 Orta, 2 Zor.
+## İnsan üstü değildir: düşünme aralığı, nişan hatası ve dikkat payı zorlukla değişir (R-A08-01).
+
+const PARAMS := [
+	{"think": 0.6, "aim_deg": 25.0, "rope": 0.25, "ability": 0.25, "hazard": 0.5, "lead": 0.0, "power": 0.75},
+	{"think": 0.35, "aim_deg": 12.0, "rope": 0.55, "ability": 0.5, "hazard": 0.85, "lead": 0.5, "power": 0.9},
+	{"think": 0.18, "aim_deg": 4.0, "rope": 0.85, "ability": 0.8, "hazard": 1.0, "lead": 1.0, "power": 1.0},
+]
+
+var p: Dictionary
+var rng := RandomNumberGenerator.new()
+var think_t := 0.0
+var target: SimBody = null
+var desired := Vector2.ZERO
+var hold_time := 5.0
+var retreat_t := 0.0
+
+func _init(diff: int, seed_: int) -> void:
+	p = PARAMS[clampi(diff, 0, 2)]
+	rng.seed = seed_
+	think_t = rng.randf_range(0.0, p.think)
+
+func update(w: SimWorld, s: SimBody, dt: float) -> void:
+	think_t -= dt
+	retreat_t -= dt
+	if think_t <= 0.0:
+		think_t = p.think * rng.randf_range(0.8, 1.2)
+		_think(w, s)
+	s.input_dir = desired
+
+func _think(w: SimWorld, s: SimBody) -> void:
+	var avoid := _avoidance(w, s)
+	if target == null or not target.in_race() or rng.randf() < 0.08:
+		target = _pick_target(w, s)
+	s.reel = false
+	if target == null:
+		desired = avoid.normalized() * p.power
+		return
+
+	var rope := s.rope_out
+	var move := Vector2.ZERO
+	var power: float = p.power
+
+	if rope != null and rope.state == SimRope.State.ATTACHED:
+		var t := rope.target
+		var dist_t := s.pos.distance_to(t.pos)
+		if rope.age > hold_time or s.hp < s.max_hp * 0.2:
+			w.fire_or_release(s)
+		elif t.is_ship():
+			var danger := _danger_point(w, t)
+			if danger != Vector2.INF and t.pos.distance_to(danger) < 18.0:
+				# hedefi tehlikeye sürükle: tehlikenin ötesine doğru git
+				var beyond := danger + (danger - t.pos).normalized() * 6.0
+				move = (beyond - s.pos).normalized()
+				s.reel = dist_t > 6.0
+				power = 1.0
+			else:
+				# halatla kendini hedefe çek ve tam hızla çarp
+				s.reel = true
+				move = (t.pos - s.pos).normalized()
+				power = 1.0
+				if dist_t < 6.0:
+					w.fire_or_release(s)
+		else:
+			# mayını/nesneyi rakibe savur
+			move = (target.pos - s.pos).normalized()
+			s.reel = true
+	elif retreat_t > 0.0 and s.pos.distance_to(target.pos) < 14.0:
+		# hız kazanmak için geri çekil, sonra yeniden hücum et
+		# hızı korumak için hedefin çevresinde yay çiz
+		var away := (s.pos - target.pos).normalized()
+		var tangent := away.orthogonal() * (1.0 if (s.id % 2) == 0 else -1.0)
+		if tangent.dot(s.forward()) < 0.0:
+			tangent = -tangent
+		move = (tangent + away * 0.6).normalized()
+		power = 1.0
+	else:
+		var to := target.pos - s.pos
+		var dist := to.length()
+		var lead_t: float = p.lead * dist / maxf(s.vel.length(), 4.0)
+		var aim := (target.pos + target.vel * lead_t) - s.pos
+		move = aim.normalized().rotated(deg_to_rad(rng.randf_range(-p.aim_deg, p.aim_deg)))
+		var closing := (s.vel - target.vel).dot(to.normalized()) if dist > 0.01 else 0.0
+		if dist < 6.5 and closing < 3.0:
+			retreat_t = rng.randf_range(1.8, 2.6) if p.think < 0.5 else rng.randf_range(0.6, 1.2)
+		var dp := _danger_point(w, target)
+		var near_danger := dp != Vector2.INF and target.pos.distance_to(dp) < 12.0
+		if rope == null and s.rope_cd <= 0.0 and dist < s.cls.rope_range * 0.9 and ((dist > 12.0 and rng.randf() < 0.5) or near_danger) and rng.randf() < p.rope:
+			var pick := w.select_target(s)
+			if pick != null and (pick == target or (pick.is_ship() and pick.in_race()) or _mine_near_enemy(w, pick, s)):
+				w.fire_or_release(s)
+				hold_time = rng.randf_range(3.0, 6.0)
+	_maybe_ability(w, s)
+
+	var aw := 1.6
+	if target != null and s.pos.distance_to(target.pos) < 12.0:
+		aw = 0.8
+	var dir := move + avoid * aw
+	desired = dir.normalized() * power if dir.length() > 0.01 else Vector2.ZERO
+
+func _pick_target(w: SimWorld, s: SimBody) -> SimBody:
+	var options: Array = []
+	for o in w.ships:
+		if o == s or not o.in_race():
+			continue
+		var score := s.pos.distance_to(o.pos) + o.hp * 0.15
+		options.append([score, o])
+	if options.is_empty():
+		return null
+	options.sort_custom(func(a, b): return a[0] < b[0])
+	var k := mini(options.size(), 3 if p.think > 0.5 else 2)
+	return options[rng.randi_range(0, k - 1)][1]
+
+## Hedefi sürüklemeye değer tehlike: etkin/yaklaşan girdap ya da mayın. Yoksa INF.
+## (Duvara sürüklemek mümkün değil; duvara karşı hedef ezilir.)
+func _danger_point(w: SimWorld, t: SimBody) -> Vector2:
+	if w.hazard.state != "idle" and t.pos.distance_to(w.hazard.pos) < 35.0:
+		return w.hazard.pos
+	var best := Vector2.INF
+	var best_d := INF
+	for b in w.bodies:
+		if b.alive and b.kind == SimBody.Kind.MINE:
+			var d := t.pos.distance_to(b.pos)
+			if d < best_d and d < 20.0:
+				best_d = d
+				best = b.pos
+	return best
+
+func _mine_near_enemy(w: SimWorld, pick: SimBody, s: SimBody) -> bool:
+	if pick.kind != SimBody.Kind.MINE:
+		return false
+	for o in w.ships:
+		if o != s and o.in_race() and o.pos.distance_to(pick.pos) < 10.0:
+			return true
+	return false
+
+func _avoidance(w: SimWorld, s: SimBody) -> Vector2:
+	var v := Vector2.ZERO
+	if w.hazard.state != "idle" and rng.randf() < p.hazard:
+		var d: Vector2 = s.pos - w.hazard.pos
+		var lim: float = w.hazard.r * 2.2
+		if d.length() < lim:
+			v += d.normalized() * (lim - d.length()) / lim * 3.0
+	var r := SimWorld.ARENA
+	var m := 8.0
+	if s.pos.x < r.position.x + m:
+		v.x += 1.0
+	elif s.pos.x > r.end.x - m:
+		v.x -= 1.0
+	if s.pos.y < r.position.y + m:
+		v.y += 1.0
+	elif s.pos.y > r.end.y - m:
+		v.y -= 1.0
+	for b in w.bodies:
+		if b.alive and b.kind == SimBody.Kind.MINE:
+			var d := s.pos - b.pos
+			if d.length() < 8.0:
+				v += d.normalized() * (8.0 - d.length()) / 8.0 * 1.5
+	for rk in w.rocks:
+		var d: Vector2 = s.pos - rk.pos
+		var lim: float = rk.r + 5.0
+		if d.length() < lim:
+			v += d.normalized() * (lim - d.length()) / lim
+	return v
+
+func _maybe_ability(w: SimWorld, s: SimBody) -> void:
+	if s.ability_cd > 0.0 or rng.randf() > p.ability * 0.5:
+		return
+	var roped_by_enemy := false
+	for r in w.ropes:
+		if r.target == s and r.owner.is_ship():
+			roped_by_enemy = true
+	var dist := s.pos.distance_to(target.pos) if target != null else INF
+	var use := false
+	match s.ability:
+		ShipClasses.ABILITY_TURBO:
+			use = dist > 8.0 and dist < 22.0 and s.rope_out == null
+		ShipClasses.ABILITY_SHIELD:
+			for o in w.ships:
+				if o != s and o.in_race() and o.pos.distance_to(s.pos) < 9.0 and (o.vel - s.vel).length() > 6.0:
+					use = true
+		ShipClasses.ABILITY_ANCHOR:
+			use = roped_by_enemy
+		ShipClasses.ABILITY_CUTTER:
+			use = roped_by_enemy and (s.hp < s.max_hp * 0.7 or w.hazard.state == "active")
+		ShipClasses.ABILITY_FOG:
+			use = roped_by_enemy or _rope_incoming(w, s)
+	if use:
+		w.use_ability(s)
+
+func _rope_incoming(w: SimWorld, s: SimBody) -> bool:
+	for r in w.ropes:
+		if r.target == s and r.state == SimRope.State.FLYING:
+			return true
+	return false

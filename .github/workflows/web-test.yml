@@ -36,6 +36,12 @@ jobs:
           mkdir -p "$TPL"
           unzip -q templates.tpz -d "$HOME/tpl"
           mv "$HOME/tpl/templates/"* "$TPL/"
+      - name: Fizik testleri
+        run: |
+          "$HOME/godot/godot" --headless --path game --import || true
+          "$HOME/godot/godot" --headless --path game --script res://tests/run_tests.gd 2>&1 | tee test.log
+          if grep -q "SCRIPT ERROR\|Parse Error\|BAŞARISIZ" test.log; then exit 1; fi
+          grep -q "SONUÇ:" test.log
       - name: Web'e dışa aktar
         run: |
           mkdir -p game/build/web

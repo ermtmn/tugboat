@@ -1,6 +1,6 @@
 # Faz 1 — Fizik Kural Kitabı
 
-Tugboat Arena V1.0 · Sürüm 0.1 (taslak) · 18 Aralık 2026
+Tugboat Arena V1.0 · Sürüm 0.2 · 18 Aralık 2026 (prototip uygulandı: `game/scripts/sim/`, testler: `game/tests/run_tests.gd`)
 İlgili gereksinimler: R-A02-01..05, R-A03-01..07, R-A04-01, R-A05-03
 
 Bu belge kod içermez. Tüm sayılar **başlangıç değeridir**; Faz 2 prototipinde oynanarak ayarlanır, değişiklikler bu belgede sürüm numarasıyla kaydedilir.
@@ -85,7 +85,7 @@ stateDiagram-v2
 - **Atış:** Kanca 60 m/s hızla gider, en uzun 0,4 s sürer. Yoldaki engel kancayı durdurur.
 - **Bağlı:** Halat boyu (L) bağlanma anındaki mesafedir (en az 4 m). Halat gevşekken kuvvet yoktur.
 - **Gergin:** Mesafe L'yi aşınca iki uca kuvvet uygulanır (§4.3).
-- **Sarma:** Sarma düğmesi basılı tutulurken L, sınıfın sarma hızıyla kısalır (en az 4 m). Oyunun temel "çekme" hareketi budur.
+- **Sarma:** Sarma düğmesi basılı tutulurken L, sınıfın sarma hızıyla kısalır (en az 4 m). Oyunun temel "çekme" hareketi budur. *(v0.2)* Halat zaten 0,3 m'den fazla gerginse vinç durur; böylece sarma tek başına halatı koparmaz.
 - **Bırakma:** Oyuncu istediği an bırakır. Halat en çok 10 s bağlı kalır, sonra kendiliğinden bırakılır.
 
 ### 4.3 Halat kuvveti
@@ -95,7 +95,7 @@ stateDiagram-v2
 
 ### 4.4 Kopma koşulları
 Halat şu durumlarda kopar:
-1. Gerilim 0,75 saniye boyunca kesintisiz Fmax'ta kaldıysa (aşırı yük).
+1. *(v0.2)* Yay kuvveti talebi 0,75 saniye boyunca kesintisiz **Fmax'ın 1,5 katını** aştıysa (aşırı yük: hedef, çekenden güçlü kaçıyor ya da gemi sıkışmış).
 2. Mesafe, menzilin 1,6 katını aştıysa.
 3. Halat çizgisi 1 saniyeden uzun süre sabit bir engelden geçtiyse.
 4. Bağlı olunan gemi elendiyse ya da halat kesici kullandıysa.
@@ -161,6 +161,8 @@ Ayrıntılı yetenek matrisi Faz 4'te (A04) yazılacak. Burada yalnız fiziğe d
 
 ## 10. Sınır durumları ve kabul testleri
 
+Otomatik testler her `game/` değişikliğinde GitHub Actions'ta çalışır; biri kalırsa web sürümü güncellenmez. F-T14 (denge) uzun sürdüğü için elle çalıştırılır: `--balance`.
+
 | Test | Senaryo | Beklenen |
 |---|---|---|
 | F-T01 | Hedef duvarın tam arkasında, menzil içinde | Hedef seçilmez (R-A03-02) |
@@ -170,7 +172,7 @@ Ayrıntılı yetenek matrisi Faz 4'te (A04) yazılacak. Burada yalnız fiziğe d
 | F-T05 | Halatlı gemi tam o tick'te eleniyor | Halat aynı tick'te kopar; hayalete halat kalmaz |
 | F-T06 | Gemi köşeye sıkışmış, iki taraftan çekiliyor | Duvar içine girmez; 0,75 s aşırı yükte halat kopar |
 | F-T07 | İki gemi 0,5 s içinde 5 kez temas ediyor | Tek hasar uygulanır |
-| F-T08 | Tam hızda kafa kafaya iki Ağır gemi | Her biri `4 × 13 × 2 × 0,5 × 0,5 = 26` HP alır (çift burun) |
+| F-T08 | Tam hızda kafa kafaya iki Ağır gemi | Her biri `4 × 13 × 2 × 0,5 × 0,5 = 26` HP alır (çift burun; ölçülen 25,6) |
 | F-T09 | Sis açıkken halat atılıyor | Sisli gemi aday listesinde yok |
 | F-T10 | Halat atılırken hedef sise giriyor | Atış iptal, bekleme başlar |
 | F-T11 | Çapa açıkken 3 rakip çekiyor | Gemi 2 s boyunca 0,5 m'den fazla yer değiştirmez |

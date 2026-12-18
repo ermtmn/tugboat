@@ -1,0 +1,47 @@
+extends Node
+## Menü ile maç arasında geçiş.
+
+var current: Node = null
+var last_config := {}
+
+func _ready() -> void:
+	var th := Theme.new()
+	th.default_font_size = 28
+	get_tree().root.theme = th
+	if OS.has_feature("movie") or "--demo" in OS.get_cmdline_user_args():
+		_start({"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1, "autopilot": true})
+	else:
+		show_menu()
+	# Geliştirme: --shot <dosya> <kare> ekran görüntüsü alır ve çıkar
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--shot")
+	if i >= 0 and i + 2 < args.size():
+		_shoot(args[i + 1], int(args[i + 2]))
+
+func _shoot(path: String, frames: int) -> void:
+	for k in frames:
+		await get_tree().process_frame
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
+	get_tree().quit()
+
+func _swap(n: Node) -> void:
+	if current != null:
+		current.queue_free()
+	current = n
+	add_child(n)
+
+func show_menu() -> void:
+	var m := MenuScreen.new()
+	m.start_requested.connect(_start)
+	_swap(m)
+
+func _start(cfg: Dictionary) -> void:
+	last_config = cfg
+	var g := GameScene.new()
+	g.config = cfg
+	g.exit_to_menu.connect(show_menu)
+	g.restart.connect(func(): _start(last_config))
+	if "--ff" in OS.get_cmdline_user_args():
+		g.fast_forward = true
+	_swap(g)

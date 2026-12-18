@@ -1,0 +1,96 @@
+class_name SimBody
+extends RefCounted
+## Denizdeki her nesne: gemi, şamandıra, mavna, mayın.
+## Şekil: kapsül (ekseni gemi yönünde, yarı uzunluk half_len, yarıçap radius). half_len = 0 ise çember.
+
+enum Kind { SHIP, BUOY, BARGE, MINE }
+
+var id: int = 0
+var kind: int = Kind.SHIP
+var pos := Vector2.ZERO
+var vel := Vector2.ZERO
+var heading := 0.0
+var mass := 1.0
+var radius := 1.0
+var half_len := 0.0
+var alive := true
+var pullable := false
+
+# --- Gemi alanları ---
+var class_id := ""
+var cls: Dictionary = {}
+var display_name := ""
+var is_player := false
+var is_bot := true
+var color := Color.WHITE
+var hp := 100.0
+var max_hp := 100.0
+var ghost := false
+var input_dir := Vector2.ZERO        ## hedef yön × güç (uzunluk 0..1)
+var reel := false
+var rope_out: SimRope = null
+var rope_cd := 0.0
+var ability := ""
+var ability_cd := 0.0
+var ability_t := 0.0                 ## etkin yeteneğin kalan süresi
+var untargetable_t := 0.0            ## halat kesici sonrası
+var spawn_protect := 0.0
+var elim_rank := 0                   ## 0 = hâlâ yarışta; 8 = ilk elenen
+var elim_time := 0.0
+var last_hitter: SimBody = null
+var last_hit_time := -99.0
+
+# --- İstatistik (puan için) ---
+var stat_damage := 0.0
+var stat_elims := 0
+var stat_hazard_assists := 0
+var stat_ropes := 0
+
+func is_ship() -> bool:
+	return kind == Kind.SHIP
+
+func forward() -> Vector2:
+	return Vector2.from_angle(heading)
+
+func seg_a() -> Vector2:
+	return pos - forward() * half_len
+
+func seg_b() -> Vector2:
+	return pos + forward() * half_len
+
+func ability_active(id_: String) -> bool:
+	return ability == id_ and ability_t > 0.0
+
+func anchored() -> bool:
+	return ability_active(ShipClasses.ABILITY_ANCHOR)
+
+func inv_mass() -> float:
+	if anchored() or mass <= 0.0:
+		return 0.0
+	return 1.0 / mass
+
+func vmax() -> float:
+	var v: float = cls.get("vmax", 0.0)
+	if ability_active(ShipClasses.ABILITY_TURBO):
+		v *= 1.6
+	return v
+
+func accel() -> float:
+	var a: float = cls.get("accel", 0.0)
+	if ability_active(ShipClasses.ABILITY_TURBO):
+		a *= 1.6
+	return a
+
+func targetable() -> bool:
+	if not alive or ghost:
+		return false
+	if kind == Kind.SHIP:
+		if spawn_protect > 0.0 or untargetable_t > 0.0:
+			return false
+		if ability_active(ShipClasses.ABILITY_FOG):
+			return false
+		return true
+	return pullable
+
+func in_race() -> bool:
+	return kind == Kind.SHIP and alive and not ghost

@@ -1,0 +1,691 @@
+class_name SimWorld
+extends RefCounted
+## Maç simülasyonu: hareket, halat, çarpışma, hasar, girdap, mayın, eleme.
+## Görüntüden bağımsızdır; testler bunu doğrudan çalıştırır.
+## Kurallar: docs/faz1/01-fizik-kural-kitabi.md
+
+const ARENA := Rect2(-60.0, -34.0, 120.0, 68.0)
+const INCOMING_CAP := 20.0        ## kN, bir gövdeye gelen toplam halat kuvveti (§4.5)
+const MAX_SPEED_FACTOR := 2.0     ## §3.6
+const LAT_KEEP_PER_SEC := 0.15    ## yan kayma her saniye %85 azalır
+const RESTITUTION := 0.3
+const HIT_COOLDOWN := 0.5
+const SPAWN_PROTECT := 2.0
+const OVERLOAD_RATIO := 1.5       ## yay kuvveti talebi Fmax'ın 1,5 katını 0,75 s aşarsa kopar (v0.2)
+const MISS_COOLDOWN := 1.0
+const TIME_LIMIT := 240.0
+const PLACEMENT_POINTS := [1000, 700, 500, 350, 200, 150, 100, 50]
+const DIFFICULTY_MULT := [0.5, 1.0, 1.6]
+const DIFFICULTY_NAMES := ["Kolay", "Orta", "Zor"]
+const BOT_NAMES := ["Poyraz", "Lodos", "Karayel", "Yıldız", "Mehtap", "Fırtına", "Kuzey"]
+const SHIP_COLORS := [
+	Color(0.95, 0.45, 0.15), Color(0.25, 0.6, 0.95), Color(0.3, 0.8, 0.4), Color(0.85, 0.3, 0.75),
+	Color(0.95, 0.85, 0.2), Color(0.2, 0.85, 0.85), Color(0.6, 0.45, 0.95), Color(0.9, 0.3, 0.3),
+]
+
+const HAZARD_RADIUS := 9.0
+const HAZARD_WARN := 3.0
+const HAZARD_ACTIVE := 7.0
+const HAZARD_DPS := 12.0
+const MINE_RADIUS := 6.0
+const MINE_DAMAGE := 30.0
+
+var bodies: Array[SimBody] = []
+var ships: Array[SimBody] = []
+var ropes: Array[SimRope] = []
+var rocks: Array[Dictionary] = []     ## {pos: Vector2, r: float}
+var piers: Array[Dictionary] = []     ## {rect: Rect2, hp: float, alive: bool}
+var events: Array[Dictionary] = []    ## görüntü katmanı tüketir
+var rng := RandomNumberGenerator.new()
+var time := 0.0
+var difficulty := 1
+var player: SimBody = null
+var bots := {}                        ## ship.id -> BotAI
+var finished := false
+var end_time := 0.0
+var winner: SimBody = null
+
+var hazard_enabled := true
+var hazard := {"state": "idle", "t": 8.0, "pos": Vector2.ZERO, "r": HAZARD_RADIUS}
+
+var _next_id := 1
+var _hit_times := {}
+var _assist_times := {}
+
+# ------------------------------------------------------------------ kurulum
+
+func setup_match(player_class: String, player_ability: String, diff: int, seed_: int, player_is_bot := false) -> void:
+	rng.seed = seed_
+	difficulty = diff
+	_build_default_arena()
+	var n := 8
+	var classes: Array = ShipClasses.ORDER
+	for i in n:
+		var ang := PI * 0.5 + TAU * float(i) / float(n)
+		var p := Vector2(cos(ang) * 45.0, sin(ang) * 24.0)
+		var head := (-p).angle()
+		var s: SimBody
+		if i == 0 and not player_is_bot:
+			s = add_ship(player_class, p, head, "Sen", true)
+			s.ability = player_ability
+		else:
+			var cid: String = classes[rng.randi_range(0, classes.size() - 1)]
+			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false)
+			s.ability = ShipClasses.ABILITY_ORDER[rng.randi_range(0, ShipClasses.ABILITY_ORDER.size() - 1)]
+			bots[s.id] = BotAI.new(diff, rng.randi())
+		s.color = SHIP_COLORS[i % SHIP_COLORS.size()]
+		s.spawn_protect = SPAWN_PROTECT
+
+func _build_default_arena() -> void:
+	rocks = [
+		{"pos": Vector2(-28, -10), "r": 3.5}, {"pos": Vector2(28, 10), "r": 3.5},
+		{"pos": Vector2(-10, 14), "r": 2.5}, {"pos": Vector2(12, -15), "r": 2.5},
+	]
+	piers = [
+		{"rect": Rect2(-21.5, -34.0, 3.0, 10.0), "hp": 60.0, "alive": true},
+		{"rect": Rect2(18.5, 24.0, 3.0, 10.0), "hp": 60.0, "alive": true},
+	]
+	for p in [Vector2(-15, -2), Vector2(15, 2), Vector2(0, -8), Vector2(0, 8), Vector2(-38, -26), Vector2(38, 26)]:
+		add_object(SimBody.Kind.BUOY, p)
+	add_object(SimBody.Kind.BARGE, Vector2(-22, -22))
+	add_object(SimBody.Kind.BARGE, Vector2(22, 22))
+	for p in [Vector2(-36, 6), Vector2(36, -6), Vector2(-14, -28), Vector2(14, 28), Vector2(-52, -28), Vector2(52, 28)]:
+		add_object(SimBody.Kind.MINE, p)
+
+func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool) -> SimBody:
+	var s := SimBody.new()
+	s.id = _next_id
+	_next_id += 1
+	s.kind = SimBody.Kind.SHIP
+	s.class_id = class_id
+	s.cls = ShipClasses.get_class_data(class_id)
+	s.pos = p
+	s.heading = head
+	s.mass = s.cls.mass
+	s.radius = s.cls.width * 0.5
+	s.half_len = (s.cls.length - s.cls.width) * 0.5
+	s.hp = s.cls.hp
+	s.max_hp = s.cls.hp
+	s.display_name = name_
+	s.is_player = is_player_
+	s.is_bot = not is_player_
+	s.ability = ShipClasses.ABILITY_TURBO
+	bodies.append(s)
+	ships.append(s)
+	if is_player_:
+		player = s
+	return s
+
+func add_object(kind: int, p: Vector2, head := 0.0) -> SimBody:
+	var b := SimBody.new()
+	b.id = _next_id
+	_next_id += 1
+	b.kind = kind
+	b.pos = p
+	b.heading = head
+	b.pullable = true
+	match kind:
+		SimBody.Kind.BUOY:
+			b.mass = 0.3
+			b.radius = 0.8
+		SimBody.Kind.BARGE:
+			b.mass = 3.0
+			b.radius = 1.5
+			b.half_len = 2.5
+		SimBody.Kind.MINE:
+			b.mass = 0.5
+			b.radius = 0.8
+	bodies.append(b)
+	return b
+
+# ------------------------------------------------------------------ oyuncu işlemleri
+
+func fire_or_release(s: SimBody) -> void:
+	if not s.alive:
+		return
+	if s.rope_out != null:
+		_break_rope(s.rope_out, "birakildi")
+		return
+	if s.rope_cd > 0.0:
+		return
+	var t := select_target(s)
+	if t == null:
+		s.rope_cd = MISS_COOLDOWN
+		_emit({"type": "rope_miss", "ship": s})
+		return
+	var r := SimRope.new()
+	r.owner = s
+	r.target = t
+	r.fmax = s.cls.fmax * (0.5 if s.ghost else 1.0)
+	r.fly_total = minf(s.pos.distance_to(t.pos) / SimRope.HOOK_SPEED, SimRope.MAX_FLY)
+	s.rope_out = r
+	ropes.append(r)
+	_emit({"type": "rope_fired", "ship": s, "target": t})
+
+func use_ability(s: SimBody) -> void:
+	if not s.alive or s.ghost or s.ability_cd > 0.0 or s.ability == "":
+		return
+	var a: Dictionary = ShipClasses.ABILITIES[s.ability]
+	s.ability_cd = a.cooldown
+	s.ability_t = a.duration
+	match s.ability:
+		ShipClasses.ABILITY_ANCHOR:
+			s.vel = Vector2.ZERO
+		ShipClasses.ABILITY_CUTTER:
+			for r in ropes.duplicate():
+				if r.owner == s or r.target == s:
+					_break_rope(r, "kesici")
+			s.untargetable_t = 1.0
+			s.ability_t = 0.0
+	_emit({"type": "ability", "ship": s, "ability": s.ability})
+
+## §4.1 akıllı hedef seçimi
+func select_target(s: SimBody) -> SimBody:
+	var rng_: float = s.cls.rope_range
+	for cone_deg in [60.0, 120.0]:
+		var best: SimBody = null
+		var best_key := []
+		for b in bodies:
+			if b == s or not b.targetable():
+				continue
+			if s.ghost and b.is_ship():
+				continue
+			var d := s.pos.distance_to(b.pos)
+			if d > rng_:
+				continue
+			var ang := absf(Geom.angle_diff(s.heading, (b.pos - s.pos).angle()))
+			if ang > deg_to_rad(cone_deg):
+				continue
+			if not line_of_sight(s.pos, b.pos):
+				continue
+			var score := 0.6 * d / rng_ + 0.4 * ang / deg_to_rad(60.0)
+			var key := [snappedf(score, 0.0001), 0 if b.is_ship() else 1, b.hp if b.is_ship() else 0.0, b.id]
+			if best == null or _key_less(key, best_key):
+				best = b
+				best_key = key
+		if best != null:
+			return best
+	return null
+
+func _key_less(a: Array, b: Array) -> bool:
+	for i in a.size():
+		if a[i] < b[i]:
+			return true
+		if a[i] > b[i]:
+			return false
+	return false
+
+func line_of_sight(a: Vector2, b: Vector2) -> bool:
+	for r in rocks:
+		if Geom.segment_hits_circle(a, b, r.pos, r.r):
+			return false
+	for p in piers:
+		if p.alive and Geom.segment_hits_rect(a, b, p.rect):
+			return false
+	return true
+
+# ------------------------------------------------------------------ adım
+
+func step(dt: float) -> void:
+	time += dt
+	_update_timers(dt)
+	for s in ships:
+		if s.alive and bots.has(s.id) and not s.ghost:
+			bots[s.id].update(self, s, dt)
+	_apply_controls(dt)
+	_update_ropes(dt)
+	if hazard_enabled:
+		_update_hazard(dt)
+	_integrate(dt)
+	_collide_bodies()
+	_collide_static()
+	_check_end()
+
+func _update_timers(dt: float) -> void:
+	for s in ships:
+		if not s.alive:
+			continue
+		s.rope_cd = maxf(0.0, s.rope_cd - dt)
+		s.ability_cd = maxf(0.0, s.ability_cd - dt)
+		s.ability_t = maxf(0.0, s.ability_t - dt)
+		s.untargetable_t = maxf(0.0, s.untargetable_t - dt)
+		s.spawn_protect = maxf(0.0, s.spawn_protect - dt)
+
+func _apply_controls(dt: float) -> void:
+	for s in bodies:
+		if not s.alive:
+			continue
+		if not s.is_ship():
+			var keep := 0.5 if s.kind == SimBody.Kind.BARGE else 0.35
+			s.vel *= pow(keep, dt)
+			continue
+		if s.anchored():
+			s.vel = Vector2.ZERO
+			continue
+		var power := clampf(s.input_dir.length(), 0.0, 1.0)
+		var vmax := s.vmax()
+		var acc := s.accel()
+		var speed := s.vel.length()
+		if power > 0.05:
+			var diff := Geom.angle_diff(s.heading, s.input_dir.angle())
+			var turn := deg_to_rad(s.cls.turn) * (0.35 + 0.65 * minf(1.0, speed / vmax))
+			s.heading = wrapf(s.heading + clampf(diff, -turn * dt, turn * dt), -PI, PI)
+			var thrust := power * acc
+			if absf(diff) > PI * 0.5:
+				thrust *= 0.5
+			s.vel += s.forward() * thrust * dt
+		var fwd := s.forward()
+		var side := fwd.orthogonal()
+		var vf := s.vel.dot(fwd)
+		var vl := s.vel.dot(side)
+		vf -= (acc / vmax) * vf * dt
+		if power <= 0.05:
+			vf -= signf(vf) * minf(absf(vf), 1.5 * dt)
+		vl *= pow(LAT_KEEP_PER_SEC, dt)
+		s.vel = fwd * vf + side * vl
+
+func _update_ropes(dt: float) -> void:
+	var forces := {}       ## body.id -> Vector2 (kN)
+	var incoming := {}     ## body.id -> toplam gelen kuvvet büyüklüğü
+	var pending := []      ## [rope, n, F]
+	for r: SimRope in ropes.duplicate():
+		var o := r.owner
+		var t := r.target
+		if not o.alive or not t.alive or (t.is_ship() and t.ghost):
+			_break_rope(r, "eleme")
+			continue
+		if r.state == SimRope.State.FLYING:
+			r.fly_t += dt
+			if not t.targetable() or not line_of_sight(o.pos, t.pos):
+				_break_rope(r, "iptal")
+				continue
+			if r.fly_t >= r.fly_total:
+				r.state = SimRope.State.ATTACHED
+				r.length = maxf(SimRope.MIN_LENGTH, o.pos.distance_to(t.pos))
+				o.stat_ropes += 1
+				_emit({"type": "rope_attached", "ship": o, "target": t})
+			continue
+		r.age += dt
+		if r.age >= SimRope.MAX_AGE:
+			_break_rope(r, "sure")
+			continue
+		var d := t.pos - o.pos
+		var dist := d.length()
+		if dist > o.cls.rope_range * SimRope.RANGE_BREAK_FACTOR:
+			_break_rope(r, "mesafe")
+			continue
+		if line_of_sight(o.pos, t.pos):
+			r.blocked_t = 0.0
+		else:
+			r.blocked_t += dt
+			if r.blocked_t > SimRope.BLOCKED_BREAK:
+				_break_rope(r, "engel")
+				continue
+		# sarma: vinç yalnız halat aşırı gergin değilken çeker
+		if o.reel and dist - r.length < 0.3:
+			r.length = maxf(SimRope.MIN_LENGTH, r.length - o.cls.reel * dt)
+		r.tension = 0.0
+		if dist > r.length and dist > 0.001:
+			var n := d / dist
+			var relv := (t.vel - o.vel).dot(n)
+			var demand := SimRope.SPRING_K * (dist - r.length) + SimRope.DAMPING * relv
+			if demand >= r.fmax * OVERLOAD_RATIO:
+				r.overload_t += dt
+				if r.overload_t >= SimRope.OVERLOAD_BREAK:
+					_break_rope(r, "asiri_yuk")
+					continue
+			else:
+				r.overload_t = 0.0
+			var f := clampf(demand, 0.0, r.fmax)
+			r.tension = f
+			if f > 0.0:
+				pending.append([r, n, f])
+				incoming[t.id] = incoming.get(t.id, 0.0) + f
+		else:
+			r.overload_t = 0.0
+	for item in pending:
+		var r: SimRope = item[0]
+		var n: Vector2 = item[1]
+		var f: float = item[2]
+		var total: float = incoming[r.target.id]
+		if total > INCOMING_CAP:
+			f *= INCOMING_CAP / total
+			r.tension = f
+		forces[r.target.id] = forces.get(r.target.id, Vector2.ZERO) - n * f
+		forces[r.owner.id] = forces.get(r.owner.id, Vector2.ZERO) + n * f
+	for b in bodies:
+		if forces.has(b.id):
+			b.vel += forces[b.id] * b.inv_mass() * dt
+
+func _break_rope(r: SimRope, reason: String) -> void:
+	if not ropes.has(r):
+		return
+	ropes.erase(r)
+	if r.owner.rope_out == r:
+		r.owner.rope_out = null
+	r.owner.rope_cd = r.owner.cls.rope_cd
+	_emit({"type": "rope_broken", "ship": r.owner, "target": r.target, "reason": reason})
+
+func _update_hazard(dt: float) -> void:
+	hazard.t -= dt
+	match hazard.state:
+		"idle":
+			if hazard.t <= 0.0:
+				hazard.pos = _pick_hazard_pos()
+				hazard.state = "warn"
+				hazard.t = HAZARD_WARN
+				_emit({"type": "hazard_warning", "pos": hazard.pos})
+		"warn":
+			if hazard.t <= 0.0:
+				hazard.state = "active"
+				hazard.t = HAZARD_ACTIVE
+				_emit({"type": "hazard_active", "pos": hazard.pos})
+		"active":
+			var c: Vector2 = hazard.pos
+			var rad: float = hazard.r
+			for b in bodies:
+				if not b.alive or b.ghost or b.anchored() or b.kind == SimBody.Kind.MINE:
+					continue
+				var d := c - b.pos
+				var dist := d.length()
+				if dist < rad * 1.8 and dist > 0.01:
+					var n := d / dist
+					var pull := 2.0 + 5.0 * (1.0 - dist / (rad * 1.8))
+					b.vel += (n * pull + n.orthogonal() * 3.0) * dt
+				if b.is_ship() and dist < rad:
+					apply_damage(b, HAZARD_DPS * dt, null, "girdap")
+			if hazard.t <= 0.0:
+				hazard.state = "idle"
+				hazard.t = rng.randf_range(9.0, 14.0)
+				_emit({"type": "hazard_end"})
+
+func _pick_hazard_pos() -> Vector2:
+	for i in 20:
+		var p := Vector2(rng.randf_range(-40, 40), rng.randf_range(-20, 20))
+		var ok := true
+		for r in rocks:
+			if p.distance_to(r.pos) < HAZARD_RADIUS + r.r:
+				ok = false
+		if ok:
+			return p
+	return Vector2.ZERO
+
+func _integrate(dt: float) -> void:
+	for b in bodies:
+		if not b.alive:
+			continue
+		if b.anchored():
+			b.vel = Vector2.ZERO
+			continue
+		if b.is_ship():
+			var cap := b.vmax() * MAX_SPEED_FACTOR
+			if b.vel.length() > cap:
+				b.vel = b.vel.normalized() * cap
+		b.pos += b.vel * dt
+
+# ------------------------------------------------------------------ çarpışma
+
+func _collide_bodies() -> void:
+	var n_b := bodies.size()
+	for i in n_b:
+		var a := bodies[i]
+		if not a.alive or a.ghost:
+			continue
+		for j in range(i + 1, n_b):
+			var b := bodies[j]
+			if not b.alive or b.ghost:
+				continue
+			if a.kind == SimBody.Kind.MINE and b.kind == SimBody.Kind.MINE:
+				continue
+			var cp := Geom.closest_points_segments(a.seg_a(), a.seg_b(), b.seg_a(), b.seg_b())
+			var pa: Vector2 = cp[0]
+			var pb: Vector2 = cp[1]
+			var delta := pb - pa
+			var dist := delta.length()
+			var rsum := a.radius + b.radius
+			if dist >= rsum:
+				continue
+			if a.kind == SimBody.Kind.MINE or b.kind == SimBody.Kind.MINE:
+				_explode_mine(a if a.kind == SimBody.Kind.MINE else b)
+				continue
+			var n := delta / dist if dist > 0.0001 else (b.pos - a.pos).normalized()
+			if n == Vector2.ZERO:
+				n = Vector2.RIGHT
+			var ia := a.inv_mass()
+			var ib := b.inv_mass()
+			if ia + ib <= 0.0:
+				continue
+			var pen := rsum - dist
+			a.pos -= n * pen * ia / (ia + ib)
+			b.pos += n * pen * ib / (ia + ib)
+			var relv := (b.vel - a.vel).dot(n)
+			if relv >= 0.0:
+				continue
+			var jimp := -(1.0 + RESTITUTION) * relv / (ia + ib)
+			a.vel -= n * jimp * ia
+			b.vel += n * jimp * ib
+			var impact := -relv
+			_collision_damage(a, b, impact, pa + n * a.radius, n)
+
+## §5 gemi–gemi ve gemi–nesne hasarı
+func _collision_damage(a: SimBody, b: SimBody, v: float, contact: Vector2, n: Vector2) -> void:
+	if v <= 3.0 or (not a.is_ship() and not b.is_ship()):
+		return
+	var key := "%d_%d" % [a.id, b.id]
+	if time - _hit_times.get(key, -99.0) < HIT_COOLDOWN:
+		return
+	_hit_times[key] = time
+	var base := 4.0 * (v - 3.0) * 2.0
+	if a.is_ship():
+		var dmg := base * b.mass / (a.mass + b.mass)
+		if _is_bow(a, contact):
+			dmg *= 0.5
+		apply_damage(a, dmg, _damage_source(b), "carpisma", _source_scale(b))
+	if b.is_ship():
+		var contact_b := contact + n * 0.0
+		var dmg_b := base * a.mass / (a.mass + b.mass)
+		if _is_bow(b, contact_b):
+			dmg_b *= 0.5
+		apply_damage(b, dmg_b, _damage_source(a), "carpisma", _source_scale(a))
+	_emit({"type": "collision", "a": a, "b": b, "speed": v, "pos": contact})
+
+func _is_bow(s: SimBody, contact: Vector2) -> bool:
+	var to := contact - s.pos
+	if to.length() < 0.01:
+		return false
+	return absf(Geom.angle_diff(s.heading, to.angle())) <= deg_to_rad(30.0)
+
+## Nesne çarptıysa hasar, onu halatla çeken gemiye yazılır
+func _damage_source(b: SimBody) -> SimBody:
+	if b.is_ship():
+		return b
+	for r in ropes:
+		if r.target == b and r.state == SimRope.State.ATTACHED:
+			return r.owner
+	return null
+
+func _source_scale(b: SimBody) -> float:
+	var src := _damage_source(b)
+	if src != null and not b.is_ship() and src.ghost:
+		return 0.5
+	return 1.0
+
+func _collide_static() -> void:
+	for b in bodies:
+		if not b.alive or b.anchored():
+			continue
+		var worst := 0.0
+		var pts := [b.seg_a(), b.seg_b()]
+		# arena duvarları
+		for p in pts:
+			var corr := Vector2.ZERO
+			if p.x - b.radius < ARENA.position.x:
+				corr.x = ARENA.position.x - (p.x - b.radius)
+			elif p.x + b.radius > ARENA.end.x:
+				corr.x = ARENA.end.x - (p.x + b.radius)
+			if p.y - b.radius < ARENA.position.y:
+				corr.y = ARENA.position.y - (p.y - b.radius)
+			elif p.y + b.radius > ARENA.end.y:
+				corr.y = ARENA.end.y - (p.y + b.radius)
+			if corr != Vector2.ZERO:
+				b.pos += corr
+				worst = maxf(worst, _bounce(b, corr.normalized()))
+		# kayalar
+		for r in rocks:
+			var q := Geom.closest_point_on_segment(r.pos, b.seg_a(), b.seg_b())
+			var d: Vector2 = q - r.pos
+			var dist := d.length()
+			var rs: float = b.radius + r.r
+			if dist < rs:
+				var n := d / dist if dist > 0.001 else Vector2.RIGHT
+				b.pos += n * (rs - dist)
+				worst = maxf(worst, _bounce(b, n))
+		# iskeleler
+		for pier in piers:
+			if not pier.alive:
+				continue
+			var best_d := INF
+			var best_q := Vector2.ZERO
+			var best_p := Vector2.ZERO
+			for k in 5:
+				var p: Vector2 = b.seg_a().lerp(b.seg_b(), float(k) / 4.0)
+				var q := Geom.closest_point_on_rect(p, pier.rect)
+				var dd := p.distance_to(q)
+				if dd < best_d:
+					best_d = dd
+					best_q = q
+					best_p = p
+			if best_d < b.radius:
+				var n: Vector2 = (best_p - best_q).normalized() if best_d > 0.001 else (b.pos - pier.rect.get_center()).normalized()
+				b.pos += n * (b.radius - best_d)
+				var imp := _bounce(b, n)
+				worst = maxf(worst, imp)
+				if imp > 3.0:
+					pier.hp -= 8.0 * (imp - 3.0) * b.mass
+					if pier.hp <= 0.0:
+						pier.alive = false
+						_emit({"type": "pier_broken", "rect": pier.rect})
+		if b.is_ship() and worst > 4.0:
+			apply_damage(b, 2.0 * (worst - 4.0), null, "duvar")
+
+func _bounce(b: SimBody, n: Vector2) -> float:
+	var vn := b.vel.dot(n)
+	if vn < 0.0:
+		b.vel -= n * vn * (1.0 + RESTITUTION)
+		return -vn
+	return 0.0
+
+func _explode_mine(m: SimBody) -> void:
+	if not m.alive:
+		return
+	m.alive = false
+	var src := _damage_source(m)
+	for r in ropes.duplicate():
+		if r.target == m or r.owner == m:
+			_break_rope(r, "eleme")
+	for b in bodies:
+		if not b.alive or b == m or b.ghost or b.kind == SimBody.Kind.MINE:
+			continue
+		var d := b.pos - m.pos
+		var dist := d.length()
+		if dist < MINE_RADIUS:
+			var n := d / dist if dist > 0.01 else Vector2.RIGHT
+			b.vel += n * 12.0 * (1.0 - dist / MINE_RADIUS) * b.inv_mass() * minf(b.mass, 1.5)
+			if b.is_ship():
+				apply_damage(b, MINE_DAMAGE, src, "mayin")
+	_emit({"type": "mine", "pos": m.pos})
+
+# ------------------------------------------------------------------ hasar ve eleme
+
+func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scale := 1.0) -> void:
+	if not t.in_race() or amount <= 0.0 or t.spawn_protect > 0.0:
+		return
+	if kind == "carpisma" and t.ability_active(ShipClasses.ABILITY_SHIELD):
+		amount *= 0.3
+	amount *= scale
+	if source == t:
+		source = null
+	if source == null and kind != "carpisma":
+		# çevre hasarı: hedefi halatla çeken gemiye yazılır (§ puan: tehlikeye çarptırma)
+		for r in ropes:
+			if r.target == t and r.state == SimRope.State.ATTACHED and r.owner.is_ship():
+				source = r.owner
+				var akey := "%d_%d" % [source.id, t.id]
+				if time - _assist_times.get(akey, -99.0) > 3.0:
+					_assist_times[akey] = time
+					source.stat_hazard_assists += 1
+				break
+	if source != null and source.is_ship():
+		source.stat_damage += minf(amount, t.hp)
+		t.last_hitter = source
+		t.last_hit_time = time
+	t.hp -= amount
+	if kind != "girdap" or amount >= 1.0:
+		_emit({"type": "hit", "ship": t, "amount": amount, "kind": kind, "source": source})
+	if t.hp <= 0.0:
+		_eliminate(t)
+
+func _eliminate(t: SimBody) -> void:
+	t.hp = 0.0
+	t.elim_rank = race_count()
+	t.elim_time = time
+	var killer: SimBody = null
+	if t.last_hitter != null and t.last_hitter != t and time - t.last_hit_time < 4.0:
+		killer = t.last_hitter
+		killer.stat_elims += 1
+	for r in ropes.duplicate():
+		if r.owner == t or r.target == t:
+			_break_rope(r, "eleme")
+	if t.is_player:
+		t.ghost = true
+	else:
+		t.alive = false
+	_emit({"type": "eliminated", "ship": t, "by": killer, "rank": t.elim_rank})
+
+func race_count() -> int:
+	var c := 0
+	for s in ships:
+		if s.in_race():
+			c += 1
+	return c
+
+func _check_end() -> void:
+	if finished:
+		return
+	var alive_ships: Array[SimBody] = []
+	for s in ships:
+		if s.in_race():
+			alive_ships.append(s)
+	if alive_ships.size() <= 1 or time >= TIME_LIMIT:
+		finished = true
+		end_time = time
+		alive_ships.sort_custom(func(x: SimBody, y: SimBody) -> bool: return x.hp > y.hp)
+		for i in alive_ships.size():
+			alive_ships[i].elim_rank = i + 1
+			alive_ships[i].elim_time = time
+		winner = alive_ships[0] if alive_ships.size() > 0 else null
+		_emit({"type": "match_end", "winner": winner})
+
+## docs/faz1/06 §3 puan sistemi
+func compute_score(s: SimBody) -> Dictionary:
+	var rank := s.elim_rank if s.elim_rank > 0 else race_count()
+	var placement: int = PLACEMENT_POINTS[clampi(rank - 1, 0, 7)]
+	var survive := minf(300.0, s.elim_time if s.elim_rank > 0 else time)
+	var raw := placement + s.stat_elims * 150 + int(s.stat_damage * 2.0) + s.stat_hazard_assists * 100 + int(survive)
+	var mult: float = DIFFICULTY_MULT[difficulty]
+	return {
+		"rank": rank,
+		"placement": placement,
+		"elims": s.stat_elims * 150,
+		"damage": int(s.stat_damage * 2.0),
+		"hazard": s.stat_hazard_assists * 100,
+		"survival": int(survive),
+		"multiplier": mult,
+		"total": int(round(raw * mult)),
+	}
+
+func _emit(e: Dictionary) -> void:
+	e["time"] = time
+	events.append(e)
+	if events.size() > 200:
+		events = events.slice(events.size() - 200)

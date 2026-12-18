@@ -2,7 +2,7 @@
 
 Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıralama listesiyle.
 
-> **Durum:** Faz 1 onaylandı, kapsam tek kişiliğe çevrildi (ADR-0016) → Faz 2 çekirdek oyun prototipi. `game/` altında yalnız derleme testi için boş Godot projesi var.
+> **Durum:** Faz 2 — çekirdek oyun prototipi oynanabilir: 4 gemi sınıfı, 5 yetenek, halat, çarpışma, girdap, mayınlar, 3 zorlukta 7 bot, puan ekranı. Online sıralama sonraki adım.
 > Web test: https://ermtmn.github.io/tugboat/
 
 ## Kısa özet (V1 kapsamı)
@@ -15,6 +15,12 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 - **Ekonomi:** ücretsiz; reklam + kozmetik (iOS/Android); pay-to-win yok
 - **Kimlik:** com.azaleasan.tugboatarena · **Yaş:** 12+
 - **Diğer:** maç tekrarı, erişilebilirlik, 12 dil, analitik; internetsiz oynanabilir
+
+## Prototipi çalıştırma
+
+- Tarayıcıda: https://ermtmn.github.io/tugboat/
+- Kontroller — dokunmatik: sol yarıda sürükle = yön, HALAT (at/bırak), SAR (basılı tut), yetenek düğmesi. Klavye: WASD/oklar, Boşluk = halat, Shift = sar, E = yetenek, Esc = menü.
+- Testler: `godot --headless --path game --script res://tests/run_tests.gd`
 
 ## Belgeler
 
