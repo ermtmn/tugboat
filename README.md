@@ -53,5 +53,5 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 ## Teşekkür
 
 - Tekne modelleri: Azaleasan — Catch & Capital (dokular Poly Haven, CC0)
-- Arena nesneleri: [Kenney](https://kenney.nl) — Watercraft Kit (CC0)
+- Liman, deniz, rıhtım ve arena nesneleri: Azaleasan — Catch & Capital (dokular Poly Haven, CC0)
 - Yazı tipi: Baloo 2 — SIL Open Font License

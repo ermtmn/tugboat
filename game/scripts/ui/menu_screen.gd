@@ -179,27 +179,17 @@ func _build_preview() -> void:
 	svc.add_child(vp)
 	var root := Node3D.new()
 	vp.add_child(root)
+	Ocean.setup(2.0, 0.6, true)
 	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.45, 0.78, 0.92)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.8, 0.88, 0.95)
-	e.ambient_light_energy = 0.7
-	env.environment = e
+	env.environment = GameScene.make_environment()
 	root.add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, -30, 0)
-	sun.light_energy = 0.9
+	sun.rotation_degrees = Vector3(-38, 150, 0)
+	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	root.add_child(sun)
-	var sea := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(200, 200)
-	_sea_mat = ShaderMaterial.new()
-	_sea_mat.shader = load("res://scripts/game/sea.gdshader")
-	pm.material = _sea_mat
-	sea.mesh = pm
+	var sea := GameScene.make_ocean(Vector2(160, 160), Vector2i(120, 120))
+	_sea_mat = sea.mesh.material
 	root.add_child(sea)
 	_holder = Node3D.new()
 	_holder.position = Vector3(-5.6, 0, -2.6)
@@ -212,9 +202,12 @@ func _build_preview() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	Ocean.time = _t
 	if _holder != null:
-		_holder.rotation.y += delta * 0.5
-		_holder.position.y = sin(_t * 1.6) * 0.08
-		_holder.rotation.z = sin(_t * 1.2) * 0.03
+		_holder.rotation.y += delta * 0.35
+		_holder.position.y = Ocean.height(_holder.position.x, _holder.position.z)
+		var tl := Ocean.tilt(_holder.position.x, _holder.position.z, 0.0, 7.0, 2.6)
+		_holder.rotation.z = tl.x
+		_holder.rotation.x = -tl.y
 	if _sea_mat != null:
-		_sea_mat.set_shader_parameter("time_s", _t)
+		_sea_mat.set_shader_parameter("uT", _t)

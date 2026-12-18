@@ -33,7 +33,8 @@ func setup(b: SimBody) -> void:
 	tm.material = rm
 	ring.mesh = tm
 	ring.scale = Vector3(1.0, 0.3, W / L * 1.7)
-	ring.position.y = 0.05
+	ring.position.y = 0.25
+	ring.visible = b.is_player
 	add_child(ring)
 	# iz (köpük)
 	wake = MeshInstance3D.new()
@@ -43,6 +44,7 @@ func setup(b: SimBody) -> void:
 	qm.material = MeshUtil.mat(Color(1, 1, 1, 0.3), 1.0)
 	wake.mesh = qm
 	wake.position = Vector3(-hl - 0.5, 0.02, 0)
+	wake.visible = false
 	add_child(wake)
 	# kalkan
 	shield = MeshUtil.sphere(L * 0.62, MeshUtil.mat(Color(0.4, 0.8, 1.0, 0.25), 0.1, Color(0.2, 0.5, 0.8)))
@@ -114,12 +116,17 @@ func sync(time: float, delta: float) -> void:
 		if sink_t > 2.5:
 			visible = false
 		return
-	position = MeshUtil.v3(b.pos, sin(time * 1.7 + b.id) * 0.08)
-	rotation = Vector3(sin(time * 1.3 + b.id) * 0.02, -b.heading, sin(time * 1.1 + b.id * 2) * 0.03)
-	var speed := b.vel.length()
-	wake.scale = Vector3(1, 1, 1)
-	wake.mesh.size = Vector2(b.cls.width * 0.8, clampf(speed * 0.45, 0.1, 5.0))
-	wake.position.x = -b.cls.length * 0.5 - wake.mesh.size.y * 0.5
+	var L: float = b.cls.length
+	var W: float = b.cls.width
+	position = MeshUtil.v3(b.pos, Ocean.height(b.pos.x, b.pos.y) * 0.8)
+	var tl := Ocean.tilt(b.pos.x, b.pos.y, b.heading, L, W)
+	# hızlanınca baş kalkar, dönüşte dışa yatar
+	var fwd := b.vel.dot(b.forward())
+	var lat := b.vel.dot(b.forward().orthogonal())
+	rotation_order = EULER_ORDER_YXZ
+	rotation = Vector3(0, -b.heading, 0)
+	rotation.z = tl.x * 0.8 + clampf(fwd, 0.0, 14.0) * 0.006
+	rotation.x = -tl.y * 0.8 + clampf(lat, -4.0, 4.0) * 0.025
 	var frac := clampf(b.hp / b.max_hp, 0.0, 1.0)
 	hp_fill.scale = Vector3(maxf(frac, 0.001), 1, 1)
 	hp_fill_mat.albedo_color = Color(0.9, 0.25, 0.2).lerp(Color(0.3, 0.9, 0.3), frac)
@@ -132,7 +139,7 @@ func sync(time: float, delta: float) -> void:
 	elif b.spawn_protect > 0.0:
 		alpha = 0.55 + 0.45 * (0.5 + 0.5 * sin(time * 20.0))
 	ModelLib.set_fade(model, alpha)
-	ring.visible = not b.ghost
+	ring.visible = b.is_player and not b.ghost
 	var t := ""
 	if b.ghost:
 		t = "HAYALET"

@@ -21,5 +21,6 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 | [0015](0015-fizik-baslangic-degerleri.md) | Fizik başlangıç değerleri ve sınıf adları | Kabul |
 | [0016](0016-tek-kisilik-online-siralama.md) | Kapsam değişikliği: tek kişilik oyun + online sıralama | Kabul |
 | [0017](0017-siralama-firebase.md) | Online sıralama: Firebase (ücretsiz plan) | Kabul |
-| [0018](0018-yalniz-mobil-ve-hazir-modeller.md) | Yalnız mobil; hazır 3D modeller (Kenney, CC0) | Kabul |
+| [0018](0018-yalniz-mobil-ve-hazir-modeller.md) | Yalnız mobil; hazır 3D modeller (Kenney, CC0) | Kısmen yerine geçti (0019, 0020) |
 | [0019](0019-tekne-modelleri-catch-and-capital.md) | Tekne modelleri Catch & Capital'dan | Kabul |
+| [0020](0020-liman-ve-deniz-catch-and-capital.md) | Liman, deniz ve rıhtım Catch & Capital'dan | Kabul |

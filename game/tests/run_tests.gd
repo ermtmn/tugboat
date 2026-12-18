@@ -138,8 +138,8 @@ func t05_elimination_breaks_rope() -> void:
 func t06_cornered_overload() -> void:
 	print("F-T06 duvara sıkışmış gemi çekiliyor")
 	var w := empty_world()
-	var t := w.add_ship(ShipClasses.HEAVY, Vector2(-54, 0), 0.0, "T", false)
-	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-40, 0), PI, "A", false)
+	var t := w.add_ship(ShipClasses.HEAVY, Vector2(-50, 0), 0.0, "T", false)
+	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-36, 0), PI, "A", false)
 	w.fire_or_release(a)
 	run(w, 0.5)
 	var broke := ""

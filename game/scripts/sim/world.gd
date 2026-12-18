@@ -4,7 +4,9 @@ extends RefCounted
 ## Görüntüden bağımsızdır; testler bunu doğrudan çalıştırır.
 ## Kurallar: docs/faz1/01-fizik-kural-kitabi.md
 
-const ARENA := Rect2(-60.0, -34.0, 120.0, 68.0)
+## Catch & Capital büyük liman havuzu: rıhtım (üst), iki mendirek (yanlar), dış mendirek + şamandıralı bariyer (alt)
+const ARENA := Rect2(-55.5, -27.25, 111.0, 54.5)
+const HARBOR_Z_OFFSET := -21.25   ## liman modelinde z = sim y + 21,25
 const INCOMING_CAP := 20.0        ## kN, bir gövdeye gelen toplam halat kuvveti (§4.5)
 const MAX_SPEED_FACTOR := 2.0     ## §3.6
 const LAT_KEEP_PER_SEC := 0.15    ## yan kayma her saniye %85 azalır
@@ -62,7 +64,7 @@ func setup_match(player_class: String, player_ability: String, diff: int, seed_:
 	var classes: Array = ShipClasses.ORDER
 	for i in n:
 		var ang := PI * 0.5 + TAU * float(i) / float(n)
-		var p := Vector2(cos(ang) * 45.0, sin(ang) * 24.0)
+		var p := Vector2(cos(ang) * 38.0, sin(ang) * 18.0)
 		var head := (-p).angle()
 		var s: SimBody
 		if i == 0 and not player_is_bot:
@@ -77,19 +79,19 @@ func setup_match(player_class: String, player_ability: String, diff: int, seed_:
 		s.spawn_protect = SPAWN_PROTECT
 
 func _build_default_arena() -> void:
+	# havuzdaki kayalık adacıklar
 	rocks = [
-		{"pos": Vector2(-28, -10), "r": 3.5}, {"pos": Vector2(28, 10), "r": 3.5},
-		{"pos": Vector2(-10, 14), "r": 2.5}, {"pos": Vector2(12, -15), "r": 2.5},
+		{"pos": Vector2(-20, 4), "r": 2.0}, {"pos": Vector2(19, -4), "r": 2.0},
 	]
+	# rıhtımdan havuza uzanan beton iskele (kırılmaz)
 	piers = [
-		{"rect": Rect2(-21.5, -34.0, 3.0, 10.0), "hp": 60.0, "alive": true},
-		{"rect": Rect2(18.5, 24.0, 3.0, 10.0), "hp": 60.0, "alive": true},
+		{"rect": Rect2(45.4, -27.25, 3.2, 28.0), "hp": INF, "alive": true},
 	]
-	for p in [Vector2(-15, -2), Vector2(15, 2), Vector2(0, -8), Vector2(0, 8), Vector2(-38, -26), Vector2(38, 26)]:
+	for p in [Vector2(-12, -6), Vector2(12, 6), Vector2(-40, -18), Vector2(36, 18), Vector2(-6, 21), Vector2(6, -21)]:
 		add_object(SimBody.Kind.BUOY, p)
-	add_object(SimBody.Kind.BARGE, Vector2(-22, -22))
-	add_object(SimBody.Kind.BARGE, Vector2(22, 22))
-	for p in [Vector2(-36, 6), Vector2(36, -6), Vector2(-14, -28), Vector2(14, 28), Vector2(-52, -28), Vector2(52, 28)]:
+	add_object(SimBody.Kind.BARGE, Vector2(-22, -20), 0.3)
+	add_object(SimBody.Kind.BARGE, Vector2(24, 20), -0.4)
+	for p in [Vector2(-32, 6), Vector2(32, -6), Vector2(-12, -23), Vector2(12, 23), Vector2(-50, -23), Vector2(51, 23)]:
 		add_object(SimBody.Kind.MINE, p)
 
 func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool) -> SimBody:
@@ -129,9 +131,10 @@ func add_object(kind: int, p: Vector2, head := 0.0) -> SimBody:
 			b.mass = 0.3
 			b.radius = 0.8
 		SimBody.Kind.BARGE:
-			b.mass = 3.0
-			b.radius = 1.5
-			b.half_len = 2.5
+			# terk edilmiş ahşap sandal (C&C p_rowboat)
+			b.mass = 1.2
+			b.radius = 0.9
+			b.half_len = 2.1
 		SimBody.Kind.MINE:
 			b.mass = 0.5
 			b.radius = 0.8
@@ -401,7 +404,7 @@ func _update_hazard(dt: float) -> void:
 
 func _pick_hazard_pos() -> Vector2:
 	for i in 20:
-		var p := Vector2(rng.randf_range(-40, 40), rng.randf_range(-20, 20))
+		var p := Vector2(rng.randf_range(-38, 38), rng.randf_range(-15, 15))
 		var ok := true
 		for r in rocks:
 			if p.distance_to(r.pos) < HAZARD_RADIUS + r.r:

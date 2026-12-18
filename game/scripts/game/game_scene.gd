@@ -59,72 +59,106 @@ func _ready() -> void:
 # ------------------------------------------------------------------ sahne
 
 func _build_environment() -> void:
+	Ocean.setup(2.0, 0.6, true)
 	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.45, 0.78, 0.92)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.75, 0.82, 0.9)
-	e.ambient_light_energy = 0.7
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.environment = e
+	env.environment = make_environment()
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 0.85
+	sun.rotation_degrees = Vector3(-42, 155, 0)
+	sun.light_color = Color(1.0, 0.96, 0.9)
+	sun.light_energy = 1.25
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 120.0
+	sun.directional_shadow_max_distance = 140.0
 	add_child(sun)
 	camera = Camera3D.new()
-	camera.fov = 48.0
-	camera.far = 400.0
+	camera.fov = 46.0
+	camera.far = 1500.0
 	add_child(camera)
 	camera.current = true
 
+## Gökyüzü, sis ve ton eşleme (C&C: ACES, öğle ışığı, hafif pus)
+static func make_environment() -> Environment:
+	var e := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.32, 0.52, 0.78)
+	sm.sky_horizon_color = Color(0.72, 0.82, 0.9)
+	sm.ground_horizon_color = Color(0.72, 0.82, 0.9)
+	sm.ground_bottom_color = Color(0.2, 0.3, 0.35)
+	sm.sun_angle_max = 20.0
+	sky.sky_material = sm
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.9
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = 1.05
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.72, 0.8, 0.88)
+	e.fog_density = 0.0016
+	e.fog_sky_affect = 0.0
+	return e
+
+## Deniz yüzeyi (C&C okyanus shader'ı)
+static func make_ocean(size: Vector2, subdiv: Vector2i) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = size
+	pm.subdivide_width = subdiv.x
+	pm.subdivide_depth = subdiv.y
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/game/cc_ocean.gdshader")
+	Ocean.apply(mat)
+	pm.material = mat
+	mi.mesh = pm
+	mi.extra_cull_margin = 4.0
+	return mi
+
 func _build_arena() -> void:
 	var r := SimWorld.ARENA
-	# deniz
-	var sea := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(r.size.x + 120.0, r.size.y + 120.0)
-	pm.subdivide_width = 1
-	pm.subdivide_depth = 1
-	sea_mat = ShaderMaterial.new()
-	sea_mat.shader = load("res://scripts/game/sea.gdshader")
-	pm.material = sea_mat
-	sea.mesh = pm
-	sea.position = Vector3(r.get_center().x, -0.05, r.get_center().y)
+	# deniz: yakında sık ızgara, uzakta seyrek düz su
+	var sea := make_ocean(Vector2(r.size.x + 90.0, r.size.y + 90.0), Vector2i(150, 90))
+	sea.position = Vector3(r.get_center().x, 0.0, r.get_center().y)
+	sea_mat = sea.mesh.material
 	add_child(sea)
-	# rıhtım duvarları
-	var stone := MeshUtil.mat(Color(0.55, 0.6, 0.66), 0.95)
-	var top := MeshUtil.mat(Color(0.95, 0.78, 0.25), 0.9)
-	var t := 4.0
-	for spec in [
-		[Vector3(r.size.x + 2 * t, 1.6, t), Vector3(r.get_center().x, 0.6, r.position.y - t * 0.5)],
-		[Vector3(r.size.x + 2 * t, 1.6, t), Vector3(r.get_center().x, 0.6, r.end.y + t * 0.5)],
-		[Vector3(t, 1.6, r.size.y), Vector3(r.position.x - t * 0.5, 0.6, r.get_center().y)],
-		[Vector3(t, 1.6, r.size.y), Vector3(r.end.x + t * 0.5, 0.6, r.get_center().y)],
-	]:
-		add_child(MeshUtil.box(spec[0], stone, spec[1]))
-		add_child(MeshUtil.box(Vector3(spec[0].x, 0.2, spec[0].z), top, spec[1] + Vector3(0, 0.9, 0)))
-	# kayalar (Kenney cargo-pile: kaya yığını)
+	var far := MeshInstance3D.new()
+	var fm := PlaneMesh.new()
+	fm.size = Vector2(3000, 3000)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.05, 0.25, 0.34)
+	fmat.roughness = 0.2
+	fm.material = fmat
+	far.mesh = fm
+	far.position.y = -0.6
+	add_child(far)
+	# Catch & Capital büyük limanı: rıhtım, mendirekler, fenerler, iskele, liman yapıları
+	var harbor: Node3D = load("res://assets/harbor/harbor.glb").instantiate()
+	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
+	CCMaterials.apply(harbor)
+	add_child(harbor)
+	# liman ağzında yüzer bariyer (arena sınırı)
+	var rope_mat := MeshUtil.mat(Color(0.95, 0.75, 0.15), 0.6)
+	var x0 := r.position.x
+	var x1 := 12.3
+	var y := r.end.y + 0.3
+	var rope := MeshUtil.box(Vector3(x1 - x0, 0.12, 0.12), rope_mat, Vector3((x0 + x1) * 0.5, 0.15, y))
+	add_child(rope)
+	var float_mat := MeshUtil.mat(Color(0.95, 0.35, 0.1), 0.5)
+	var fx := x0 + 1.5
+	while fx < x1:
+		var fl := MeshUtil.sphere(0.35, float_mat, Vector3(fx, 0.12, y))
+		fl.scale = Vector3(1.0, 0.7, 1.0)
+		add_child(fl)
+		fx += 3.0
+	# kayalık adacıklar
 	var rk_i := 0
 	for rk in world.rocks:
-		var path := "res://assets/kenney/cargo-pile-a.glb" if rk_i % 2 == 0 else "res://assets/kenney/cargo-pile-b.glb"
-		var m := ModelLib.fit(path, rk.r * 2.3, rk.r * 2.3, rk.r * 0.9)
-		m.position = MeshUtil.v3(rk.pos, -0.2)
-		m.rotation.y += rk_i * 1.3
+		var m := ModelLib.fit("res://assets/props/coast_rocks_05.glb", rk.r * 2.4, rk.r * 2.4, rk.r * 0.9)
+		m.position = MeshUtil.v3(rk.pos, -0.5)
+		m.rotation.y += rk_i * 1.9
 		add_child(m)
 		rk_i += 1
-	# iskeleler (Kenney ramp-wide: ahşap iskele)
-	for p in world.piers:
-		var rc: Rect2 = p.rect
-		var holder := Node3D.new()
-		var m := ModelLib.fit("res://assets/kenney/ramp-wide.glb", rc.size.x * 1.4, rc.size.y, 1.2)
-		holder.add_child(m)
-		holder.position = MeshUtil.v3(rc.get_center(), -0.2)
-		add_child(holder)
-		pier_views.append(holder)
 	# nesneler
 	for b in world.bodies:
 		if b.is_ship():
@@ -132,22 +166,21 @@ func _build_arena() -> void:
 		var n := Node3D.new()
 		match b.kind:
 			SimBody.Kind.BUOY:
-				var path := "res://assets/kenney/buoy-flag.glb" if b.id % 2 == 0 else "res://assets/kenney/buoy.glb"
-				n.add_child(ModelLib.fit(path, b.radius * 2.6, b.radius * 2.6, 1.8))
+				var bm := ModelLib.fit("res://assets/props/lateral_sea_marker.glb", b.radius * 1.7, b.radius * 1.7)
+				bm.position.y = -0.3
+				n.add_child(bm)
 			SimBody.Kind.BARGE:
-				var path := "res://assets/kenney/cargo-container-a.glb" if b.id % 2 == 0 else "res://assets/kenney/cargo-container-b.glb"
-				var c := ModelLib.fit(path, b.half_len * 2.0 + b.radius * 2.0, b.radius * 2.0, 2.0)
-				c.position.y = -0.6
-				n.add_child(c)
+				var rb := ModelLib.fit("res://assets/props/p_rowboat.glb", b.half_len * 2.0 + b.radius * 2.0, b.radius * 2.0, -1.0, false)
+				n.add_child(rb)
 			SimBody.Kind.MINE:
-				n.add_child(MeshUtil.sphere(b.radius, MeshUtil.mat(Color(0.15, 0.15, 0.17), 0.4), Vector3(0, 0.3, 0)))
-				var lamp := MeshUtil.sphere(0.22, MeshUtil.mat(Color(1, 0.1, 0.1), 0.3, Color(1, 0, 0)), Vector3(0, 1.05, 0))
+				n.add_child(MeshUtil.sphere(b.radius, MeshUtil.mat(Color(0.12, 0.12, 0.13), 0.35), Vector3(0, 0.15, 0)))
+				var lamp := MeshUtil.sphere(0.18, MeshUtil.mat(Color(1, 0.1, 0.1), 0.3, Color(1, 0, 0)), Vector3(0, 0.95, 0))
 				lamp.name = "Lamp"
 				n.add_child(lamp)
 				for k in 6:
-					var spike := MeshUtil.cylinder(0.08, 0.5, MeshUtil.mat(Color(0.3, 0.3, 0.32)))
+					var spike := MeshUtil.cylinder(0.07, 0.45, MeshUtil.mat(Color(0.25, 0.25, 0.27), 0.4))
 					var ang := TAU * k / 6.0
-					spike.position = Vector3(cos(ang) * b.radius, 0.3, sin(ang) * b.radius)
+					spike.position = Vector3(cos(ang) * b.radius, 0.15, sin(ang) * b.radius)
 					spike.rotation = Vector3(0, -ang, PI * 0.5)
 					n.add_child(spike)
 		add_child(n)
@@ -173,7 +206,6 @@ func _build_arena() -> void:
 	hazard_disc.mesh = dm
 	hazard_disc.visible = false
 	add_child(hazard_disc)
-
 
 func _whirl_shader() -> Shader:
 	var sh := Shader.new()
@@ -508,7 +540,16 @@ func _spawn_effect(p: Vector2, col: Color, radius: float) -> void:
 
 func _process(delta: float) -> void:
 	var t := world.time
-	sea_mat.set_shader_parameter("time_s", t)
+	Ocean.time = t
+	sea_mat.set_shader_parameter("uT", t)
+	var boats: Array[Vector4] = []
+	for s in world.ships:
+		if s.alive and not s.ghost and boats.size() < 8:
+			boats.append(Vector4(s.pos.x, s.pos.y, s.heading, s.vel.length()))
+	while boats.size() < 8:
+		boats.append(Vector4.ZERO)
+	sea_mat.set_shader_parameter("uBoats", boats)
+	sea_mat.set_shader_parameter("uBN", 8)
 	hazard_mat.set_shader_parameter("time_s", t)
 	for id in ship_views:
 		ship_views[id].sync(t, delta)
@@ -517,12 +558,10 @@ func _process(delta: float) -> void:
 			continue
 		var n: Node3D = object_views[b.id]
 		n.visible = b.alive
-		n.position = MeshUtil.v3(b.pos, sin(t * 2.0 + b.id) * 0.06)
+		n.position = MeshUtil.v3(b.pos, Ocean.height(b.pos.x, b.pos.y))
 		n.rotation.y = -b.heading
 		if b.kind == SimBody.Kind.MINE:
 			n.get_node("Lamp").visible = fmod(t, 1.0) < 0.5
-	for i in world.piers.size():
-		pier_views[i].visible = world.piers[i].alive
 	_sync_ropes()
 	_sync_hazard(t)
 	_sync_effects(delta)
@@ -586,12 +625,12 @@ func _sync_effects(delta: float) -> void:
 func _sync_camera(delta: float) -> void:
 	var p := world.player
 	var target := p.pos + p.vel * 0.4
-	target.x = clampf(target.x, -32.0, 32.0)
-	target.y = clampf(target.y, -14.0, 16.0)
+	target.x = clampf(target.x, -30.0, 30.0)
+	target.y = clampf(target.y, -10.0, 14.0)
 	cam_focus = cam_focus.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 	var f := MeshUtil.v3(cam_focus)
-	camera.position = f + Vector3(0, 46, 30)
-	camera.look_at(f, Vector3.UP)
+	camera.position = f + Vector3(0, 36, 30)
+	camera.look_at(f + Vector3(0, 0, -2), Vector3.UP)
 
 func _sync_hud() -> void:
 	var p := world.player

@@ -13,4 +13,4 @@ Catch & Capital'ın prosedürel tekne kodu tarayıcıda çalıştırılıp tekne
 
 ## Sonuçlar
 - Tekne başına ~13–28 bin üçgen, ~40–55 parça. Mobil performans gerçek cihazda ölçülecek; gerekirse parçalar birleştirilir.
-- Arena nesneleri (şamandıra, konteyner, kaya, iskele) şimdilik Kenney'den; tekne stiline uyması için ileride değiştirilebilir.
+- Arena nesneleri de artık C&C'den (bkz. ADR-0020).
