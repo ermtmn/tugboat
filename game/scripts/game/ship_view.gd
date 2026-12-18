@@ -6,6 +6,10 @@ var body: SimBody
 var model: Node3D
 var ring: MeshInstance3D
 var shield: MeshInstance3D
+var jet: Node3D
+const JET_N := 46
+var _jet_t := 0.0
+var _spray_t := 0.0
 var wake: MeshInstance3D
 var label: Label3D
 var hp_back: MeshInstance3D
@@ -52,6 +56,26 @@ func setup(b: SimBody) -> void:
 	shield.scale = Vector3(1.0, 0.45, W / L * 1.6)
 	shield.visible = false
 	add_child(shield)
+	# su topu: köprü üstündeki yangın monitöründen ileri doğru kavisli su jeti
+	jet = Node3D.new()
+	jet.position = Vector3(L * 0.12, 2.4, 0)
+	jet.visible = false
+	add_child(jet)
+	var jm := StandardMaterial3D.new()
+	jm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	jm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	jm.albedo_color = Color(0.92, 0.97, 1.0, 0.55)
+	for i in JET_N:
+		var sp := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		sm.radial_segments = 8
+		sm.rings = 4
+		sm.material = jm
+		sp.mesh = sm
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		jet.add_child(sp)
 	# ad ve can çubuğu
 	label = Label3D.new()
 	label.text = b.display_name + (" · " + tr("BOT") if b.is_bot else "")
@@ -132,6 +156,21 @@ func sync(time: float, delta: float) -> void:
 	hp_fill.scale = Vector3(maxf(frac, 0.001), 1, 1)
 	hp_fill_mat.albedo_color = Color(0.9, 0.25, 0.2).lerp(Color(0.3, 0.9, 0.3), frac)
 	shield.visible = b.ability_active(ShipClasses.ABILITY_SHIELD)
+	var spraying := b.ability_active(ShipClasses.ABILITY_WATER) and b.in_race()
+	jet.visible = spraying
+	if spraying:
+		_jet_t += delta
+		# damlalar balistik yolda akar: x = v·t, y = 0,3·v·t − g·t²/2
+		for i in JET_N:
+			var k := fmod(float(i) / JET_N + _jet_t * 1.6, 1.0)
+			var tt := k * 0.85
+			var sp: MeshInstance3D = jet.get_child(i)
+			sp.position = Vector3(21.0 * tt, 6.0 * tt - 4.9 * tt * tt, sin(i * 7.1 + _jet_t * 9.0) * 0.2 * k * k)
+			sp.scale = Vector3.ONE * lerpf(0.42, 1.5, k * k) / scale.x
+		_spray_t -= delta
+		if _spray_t <= 0.0:
+			_spray_t = 0.45
+			Sfx.play("spray", -4.0 if b.is_player else -12.0, randf_range(0.95, 1.05), 0.0)
 	var alpha := 1.0
 	if b.ghost:
 		alpha = 0.35
@@ -146,8 +185,8 @@ func sync(time: float, delta: float) -> void:
 		t = tr("HAYALET")
 	elif b.anchored():
 		t = tr("ÇAPA")
-	elif b.ability_active(ShipClasses.ABILITY_TURBO):
-		t = tr("TURBO")
+	elif b.ability_active(ShipClasses.ABILITY_WATER):
+		t = tr("SU TOPU")
 	elif b.ability_active(ShipClasses.ABILITY_FOG):
 		t = tr("SİS")
 	tag.text = t

@@ -35,17 +35,17 @@ const DATA := {
 	},
 }
 
-const ABILITY_TURBO := "turbo"
+const ABILITY_WATER := "su"          ## yangın söndürme monitörü (FiFi) ile su topu
 const ABILITY_SHIELD := "kalkan"
 const ABILITY_ANCHOR := "capa"
 const ABILITY_CUTTER := "kesici"
 const ABILITY_FOG := "sis"
 
-const ABILITY_ORDER := [ABILITY_TURBO, ABILITY_SHIELD, ABILITY_ANCHOR, ABILITY_CUTTER, ABILITY_FOG]
+const ABILITY_ORDER := [ABILITY_WATER, ABILITY_SHIELD, ABILITY_ANCHOR, ABILITY_CUTTER, ABILITY_FOG]
 
 ## §7: süre (s), bekleme (s)
 const ABILITIES := {
-	ABILITY_TURBO: {"name": "Turbo", "duration": 2.5, "cooldown": 12.0, "desc": "Hız ve ivme +%60"},
+	ABILITY_WATER: {"name": "Su topu", "duration": 2.5, "cooldown": 9.0, "desc": "Önündeki tekneleri güçlü su jetiyle iter"},
 	ABILITY_SHIELD: {"name": "Usturmaça", "duration": 3.0, "cooldown": 15.0, "desc": "Çarpışma hasarı −%70"},
 	ABILITY_ANCHOR: {"name": "Çapa", "duration": 2.0, "cooldown": 14.0, "desc": "Yerinden oynamaz"},
 	ABILITY_CUTTER: {"name": "Halat kesici", "duration": 1.0, "cooldown": 10.0, "desc": "Halatları keser"},

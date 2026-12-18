@@ -22,6 +22,8 @@ func _init() -> void:
 	t_full_match_smoke()
 	t_score()
 	t_online_helpers()
+	t15_reef_sinks()
+	t16_water_cannon()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -249,7 +251,7 @@ func t13_determinism() -> void:
 
 func _match_hash(seed_: int, seconds: float) -> String:
 	var w := SimWorld.new()
-	w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_TURBO, 1, seed_, true)
+	w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_WATER, 1, seed_, true)
 	run(w, seconds)
 	var s := ""
 	for b in w.ships:
@@ -275,7 +277,7 @@ func t_full_match_smoke() -> void:
 func t_score() -> void:
 	print("Puan hesabı")
 	var w := SimWorld.new()
-	w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_TURBO, 2, 1, false)
+	w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_WATER, 2, 1, false)
 	var p := w.player
 	p.elim_rank = 1
 	p.elim_time = 120.0
@@ -295,7 +297,7 @@ func t14_balance(matches: int) -> void:
 		plays[c] = 0
 	for m in matches:
 		var w := SimWorld.new()
-		w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_TURBO, 1, 1000 + m, true)
+		w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_WATER, 1, 1000 + m, true)
 		while not w.finished:
 			w.step(DT)
 		for s in w.ships:
@@ -331,3 +333,37 @@ func t_online_helpers() -> void:
 			print("   engellenmedi: ", n)
 	all_ok = all_ok and NameFilter.key("  Çakır  Deniz ") == "çakır deniz" and NameFilter.clean("İsmail") == "Ismail"
 	check(all_ok, "SIR-02 ad filtresi ve anahtar")
+
+func t15_reef_sinks() -> void:
+	print("F-T15 kayalığa itilen gemi batar, iten puanı alır")
+	var w := empty_world()
+	w.rocks = [{"pos": Vector2(10, 0), "r": 2.0}]
+	var t := w.add_ship(ShipClasses.LIGHT, Vector2(4, 0), 0.0, "T", false)
+	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-4, 0), 0.0, "A", false)
+	t.spawn_protect = 0.0
+	a.spawn_protect = 0.0
+	var sank := false
+	for k in int(5.0 / DT):
+		a.input_dir = Vector2.RIGHT
+		w.step(DT)
+		if not t.in_race():
+			sank = true
+			break
+	check(sank, "kayalığa değen gemi battı")
+	check(a.stat_elims >= 1 or t.last_hitter == a, "batma iten gemiye yazıldı")
+
+func t16_water_cannon() -> void:
+	print("F-T16 su topu önündeki gemiyi iter")
+	var w := empty_world()
+	var a := w.add_ship(ShipClasses.STANDARD, Vector2(0, 0), 0.0, "A", false)
+	var t := w.add_ship(ShipClasses.STANDARD, Vector2(10, 1), 0.0, "T", false)
+	var side := w.add_ship(ShipClasses.STANDARD, Vector2(0, 12), 0.0, "S", false)
+	for b in [a, t, side]:
+		b.spawn_protect = 0.0
+	a.ability = ShipClasses.ABILITY_WATER
+	w.use_ability(a)
+	var x0 := t.pos.x
+	var s0 := side.pos
+	run(w, 2.0)
+	check(t.pos.x - x0 > 3.0, "öndeki gemi itildi (%.1f m)" % (t.pos.x - x0))
+	check(side.pos.distance_to(s0) < 0.5, "yandaki gemi etkilenmedi")

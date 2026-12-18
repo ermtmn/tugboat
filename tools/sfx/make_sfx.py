@@ -77,4 +77,7 @@ for k in range(int(fire*d)):
     s=int(k*SR/fire); L=int(SR*0.02); seg=np.exp(-np.arange(L)/SR*180); pulse[s:s+L]+=seg[:len(pulse[s:s+L])]
 x=lp(pulse*(0.7+0.3*rng.random(len(tt))),300)*3.5 + 0.5*np.sin(2*np.pi*48*tt) + 0.25*np.sin(2*np.pi*90*tt) + 0.15*lp(noise(d),200)
 save("engine", x, 0.6)
+# su topu: basınçlı su hışırtısı (0,5 s, art arda çalınır)
+d=0.55; x=bp(noise(d),900,6000)*(0.8+0.2*np.sin(np.linspace(0,40,int(SR*d))))*env(int(SR*d),0.03,0.45)
+save("spray", x, 0.55)
 print("ok", sorted(os.listdir(OUT)))

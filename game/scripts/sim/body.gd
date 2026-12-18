@@ -71,16 +71,10 @@ func inv_mass() -> float:
 	return 1.0 / mass
 
 func vmax() -> float:
-	var v: float = cls.get("vmax", 0.0)
-	if ability_active(ShipClasses.ABILITY_TURBO):
-		v *= 1.6
-	return v
+	return cls.get("vmax", 0.0)
 
 func accel() -> float:
-	var a: float = cls.get("accel", 0.0)
-	if ability_active(ShipClasses.ABILITY_TURBO):
-		a *= 1.6
-	return a
+	return cls.get("accel", 0.0)
 
 func targetable() -> bool:
 	if not alive or ghost:

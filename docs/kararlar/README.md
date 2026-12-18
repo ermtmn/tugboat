@@ -27,3 +27,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 | [0021](0021-tum-siniflar-romorkor.md) | Bütün sınıflar römorkör (C&C tarzı) | Kabul |
 | [0022](0022-mobil-oyun-tarzi-ve-testflight.md) | Mobil oyun tarzı arayüz; test TestFlight'ta, web yok | Kabul |
 | [0023](0023-dil-bayrak-muzik.md) | İki dil (TR/EN), ülke bayrağı, müzik | Kabul |
+| [0024](0024-kayaliklar-ve-su-topu.md) | Kayalıklar batırır; Turbo yerine Su topu | Kabul |

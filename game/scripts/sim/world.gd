@@ -58,6 +58,22 @@ var _assist_times := {}
 
 ## Eğitim maçı: 3 yavaş, saldırmayan bot; oyuncu az hasar alır ve batmaz (ilk maç kazanılsın)
 var tutorial := false
+var _reef_sinks: Array[SimBody] = []
+
+## Liman içi kayalıklar: [merkez, yarıçap]. Başlangıç noktalarından (elips 38×18) uzak tutulur.
+const REEFS := [
+	# batı kıyısı (mendirek dibi)
+	[Vector2(-50, -2), 2.4], [Vector2(-52, 3), 1.8], [Vector2(-49.5, 8), 1.6],
+	# doğu, iskele ucunun güneyi
+	[Vector2(50, 10), 2.2], [Vector2(52.5, 14), 1.6],
+	# rıhtım önü sığlıkları
+	[Vector2(-29, -24.5), 1.8], [Vector2(-25.5, -25.5), 1.3], [Vector2(18, -25), 1.7],
+	# liman ağzı (güney) kayalıkları
+	[Vector2(-38, 25), 2.0], [Vector2(-34.5, 26), 1.4], [Vector2(36, 25), 1.8], [Vector2(0, 26), 1.5],
+]
+const WATER_RANGE := 18.0
+const WATER_HALF_ANGLE := 24.0
+const WATER_FORCE := 30.0
 
 func setup_match(player_class: String, player_ability: String, diff: int, seed_: int, player_is_bot := false) -> void:
 	rng.seed = seed_
@@ -82,10 +98,10 @@ func setup_match(player_class: String, player_ability: String, diff: int, seed_:
 		s.spawn_protect = SPAWN_PROTECT
 
 func _build_default_arena() -> void:
-	# havuzdaki kayalık adacıklar
-	rocks = [
-		{"pos": Vector2(-20, 4), "r": 2.0}, {"pos": Vector2(19, -4), "r": 2.0},
-	]
+	# kayalıklar: değen tekne batar (römorkörle itip ya da halatla sürükleyip rakibi buraya çarptır)
+	rocks = []
+	for c in REEFS:
+		rocks.append({"pos": c[0], "r": c[1]})
 	# rıhtımdan havuza uzanan beton iskele (kırılmaz)
 	piers = [
 		{"rect": Rect2(45.4, -27.25, 3.2, 28.0), "hp": INF, "alive": true},
@@ -114,7 +130,7 @@ func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_playe
 	s.display_name = name_
 	s.is_player = is_player_
 	s.is_bot = not is_player_
-	s.ability = ShipClasses.ABILITY_TURBO
+	s.ability = ShipClasses.ABILITY_WATER
 	bodies.append(s)
 	ships.append(s)
 	if is_player_:
@@ -242,10 +258,46 @@ func step(dt: float) -> void:
 	_update_ropes(dt)
 	if hazard_enabled:
 		_update_hazard(dt)
+	_water_jets(dt)
 	_integrate(dt)
 	_collide_bodies()
 	_collide_static()
+	_sink_on_reefs()
 	_check_end()
+
+## Kayalığa değen gemi batar. Batıranın puanı: son çarpan ya da halatla sürükleyen.
+func _sink_on_reefs() -> void:
+	for b in _reef_sinks:
+		if not b.in_race():
+			continue
+		var src: SimBody = b.last_hitter if b.last_hitter != null and time - b.last_hit_time < 5.0 else null
+		_emit({"type": "reef", "ship": b, "pos": b.pos})
+		apply_damage(b, b.hp + 1.0, src, "kaya")
+	_reef_sinks.clear()
+
+## Su topu (FiFi monitörü): önündeki konide kalan cisimleri jet yönünde iter, atan hafifçe geri teper.
+func _water_jets(dt: float) -> void:
+	for s in ships:
+		if not s.in_race() or not s.ability_active(ShipClasses.ABILITY_WATER):
+			continue
+		var fwd := s.forward()
+		var cos_lim := cos(deg_to_rad(WATER_HALF_ANGLE))
+		for o in bodies:
+			if o == s or not o.alive or o.ghost or o.kind == SimBody.Kind.MINE or o.inv_mass() <= 0.0:
+				continue
+			var d := o.pos - s.pos
+			var dist := d.length()
+			if dist < 0.5 or dist > WATER_RANGE:
+				continue
+			var dir := d / dist
+			if fwd.dot(dir) < cos_lim:
+				continue
+			var push := (fwd + dir).normalized() * WATER_FORCE * (1.0 - 0.5 * dist / WATER_RANGE)
+			o.vel += push * o.inv_mass() * dt
+			if o.is_ship():
+				o.last_hitter = s
+				o.last_hit_time = time
+		s.vel -= fwd * 2.5 * dt
 
 func _update_timers(dt: float) -> void:
 	for s in ships:
@@ -464,6 +516,14 @@ func _collide_bodies() -> void:
 			var pen := rsum - dist
 			a.pos -= n * pen * ia / (ia + ib)
 			b.pos += n * pen * ib / (ia + ib)
+			# itme: kendi yönünde ilerleyen gemi diğerini itiyor sayılır (kayalığa itince puan)
+			if a.is_ship() and b.is_ship():
+				if a.vel.dot(n) > 0.5 and a.vel.dot(n) > -b.vel.dot(n):
+					b.last_hitter = a
+					b.last_hit_time = time
+				elif b.vel.dot(-n) > 0.5:
+					a.last_hitter = b
+					a.last_hit_time = time
 			var relv := (b.vel - a.vel).dot(n)
 			if relv >= 0.0:
 				continue
@@ -536,7 +596,7 @@ func _collide_static() -> void:
 			if corr != Vector2.ZERO:
 				b.pos += corr
 				worst = maxf(worst, _bounce(b, corr.normalized()))
-		# kayalar
+		# kayalar: gemi değerse batar (eğitimde oyuncu ve başlangıç korumasındakiler seker)
 		for r in rocks:
 			var q := Geom.closest_point_on_segment(r.pos, b.seg_a(), b.seg_b())
 			var d: Vector2 = q - r.pos
@@ -546,6 +606,8 @@ func _collide_static() -> void:
 				var n := d / dist if dist > 0.001 else Vector2.RIGHT
 				b.pos += n * (rs - dist)
 				worst = maxf(worst, _bounce(b, n))
+				if b.is_ship() and b.in_race() and b.spawn_protect <= 0.0 and not (tutorial and b.is_player):
+					_reef_sinks.append(b)
 		# iskeleler
 		for pier in piers:
 			if not pier.alive:

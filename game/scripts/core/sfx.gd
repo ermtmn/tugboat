@@ -2,7 +2,7 @@ extends Node
 ## Ses efektleri ve titreşim (autoload "Sfx"). Dosyalar tools/sfx/make_sfx.py ile üretilir.
 
 const NAMES := ["click", "select", "play", "rope_throw", "rope_hit", "rope_snap", "reel", "crash", "bump", "splash",
-	"boom", "ability", "horn", "elim", "win", "lose", "beep", "go", "levelup", "engine"]
+	"boom", "ability", "spray", "horn", "elim", "win", "lose", "beep", "go", "levelup", "engine"]
 
 var _streams := {}
 var _pool: Array[AudioStreamPlayer] = []

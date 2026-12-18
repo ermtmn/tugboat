@@ -35,6 +35,17 @@ static func _draw_one(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 			var nrm := Vector2.from_angle(a)
 			ci.draw_colored_polygon(PackedVector2Array([tip + tang * s * 0.38, tip + nrm * s * 0.3 - tang * s * 0.05, tip - nrm * s * 0.3 - tang * s * 0.05]), col)
 			ci.draw_circle(c, s * 0.2, col)
+		"su", "water":
+			# su damlası + jet çizgileri
+			var drop := []
+			for k in 17:
+				var a := PI * 0.5 + (k / 16.0 - 0.5) * PI * 1.5
+				drop.append([0.18 + cos(a) * 0.5, 0.25 + sin(a) * 0.5])
+			drop.push_front([0.18, -0.95])
+			ci.draw_colored_polygon(_p(c, s, drop), col)
+			for k in 3:
+				var y := -0.45 + k * 0.4
+				ci.draw_line(c + Vector2(-0.95, y) * s, c + Vector2(-0.5, y) * s, col, w * 0.6, true)
 		"turbo", "lightning":
 			ci.draw_colored_polygon(_p(c, s, [[0.2, -1.0], [-0.6, 0.15], [-0.05, 0.15], [-0.25, 1.0], [0.6, -0.2], [0.05, -0.2], [0.35, -1.0]]), col)
 		"kalkan", "shield":

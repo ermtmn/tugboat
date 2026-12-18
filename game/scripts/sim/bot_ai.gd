@@ -129,6 +129,11 @@ func _danger_point(w: SimWorld, t: SimBody) -> Vector2:
 			if d < best_d and d < 20.0:
 				best_d = d
 				best = b.pos
+	for rk in w.rocks:   # kayalık: değen batar — en iyi hedef
+		var d2: float = t.pos.distance_to(rk.pos) - rk.r
+		if d2 < best_d + 4.0 and d2 < 22.0:
+			best_d = d2
+			best = rk.pos
 	return best
 
 func _mine_near_enemy(w: SimWorld, pick: SimBody, s: SimBody) -> bool:
@@ -163,9 +168,15 @@ func _avoidance(w: SimWorld, s: SimBody) -> Vector2:
 				v += d.normalized() * (8.0 - d.length()) / 8.0 * 1.5
 	for rk in w.rocks:
 		var d: Vector2 = s.pos - rk.pos
-		var lim: float = rk.r + 5.0
+		var lim: float = rk.r + 8.0
 		if d.length() < lim:
-			v += d.normalized() * (lim - d.length()) / lim
+			v += d.normalized() * (lim - d.length()) / lim * 3.0
+		# ileriye bak: gidiş yönünde kayalık varsa yana kaç
+		var ahead := s.pos + s.vel * 1.2
+		var da: Vector2 = ahead - rk.pos
+		if da.length() < rk.r + 4.0:
+			var side := s.vel.orthogonal().normalized()
+			v += side * signf(side.dot(-d) if side.dot(-d) != 0.0 else 1.0) * -2.0
 	return v
 
 func _maybe_ability(w: SimWorld, s: SimBody) -> void:
@@ -178,8 +189,9 @@ func _maybe_ability(w: SimWorld, s: SimBody) -> void:
 	var dist := s.pos.distance_to(target.pos) if target != null else INF
 	var use := false
 	match s.ability:
-		ShipClasses.ABILITY_TURBO:
-			use = dist > 8.0 and dist < 22.0 and s.rope_out == null
+		ShipClasses.ABILITY_WATER:
+			if target != null and dist < 15.0:
+				use = s.forward().dot((target.pos - s.pos).normalized()) > 0.9
 		ShipClasses.ABILITY_SHIELD:
 			for o in w.ships:
 				if o != s and o.in_race() and o.pos.distance_to(s.pos) < 9.0 and (o.vel - s.vel).length() > 6.0:

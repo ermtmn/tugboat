@@ -8,7 +8,7 @@ signal open_leaderboard
 
 const DT := 1.0 / 60.0
 
-var config := {"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1}
+var config := {"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_WATER, "difficulty": 1}
 var world: SimWorld
 var ship_views := {}
 var object_views := {}
@@ -103,7 +103,7 @@ func _start_tips() -> void:
 		{"text": "HALAT düğmesine bas: kanca rakibe takılır", "key": "rope", "step": "rope"},
 		{"text": "SAR'a basılı tut: halatı sar, rakibi kendine çek", "key": "reel", "step": "reel"},
 		{"text": "Rakibi işaretli kayaya ya da mayına sürükle!", "key": "joy", "step": "hazard"},
-		{"text": "Mor düğme yeteneğin. Şimdi bir kez dene!", "key": "ability", "step": "ability"},
+		{"text": "Mor düğmeye bas: rakibe su sık, onu it!", "key": "ability", "step": "ability"},
 		{"text": "Harika! Kalan rakipleri de aynı şekilde ele", "key": "", "step": "finish"},
 	]
 	_tip_panel = PanelContainer.new()
@@ -333,6 +333,21 @@ func _build_arena() -> void:
 		m.position = MeshUtil.v3(rk.pos, -0.5)
 		m.rotation.y += rk_i * 1.9
 		add_child(m)
+		# kayalık çevresinde köpük ve sığ su: tehlike uzaktan okunsun
+		var foam := MeshInstance3D.new()
+		var fd := CylinderMesh.new()
+		fd.top_radius = rk.r + 1.6
+		fd.bottom_radius = rk.r + 1.6
+		fd.height = 0.02
+		fd.radial_segments = 28
+		var fmm := StandardMaterial3D.new()
+		fmm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fmm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fmm.albedo_color = Color(0.85, 0.95, 0.95, 0.35)
+		fd.material = fmm
+		foam.mesh = fd
+		foam.position = MeshUtil.v3(rk.pos, 0.18)
+		add_child(foam)
 		rk_i += 1
 	# nesneler
 	for b in world.bodies:
@@ -745,12 +760,19 @@ func _physics_process(_delta: float) -> void:
 		return
 	var p := world.player
 	_dbg_f += 1
+	if "--watershot" in OS.get_cmdline_user_args() and _dbg_f > 20:
+		p.ability = ShipClasses.ABILITY_WATER
+		p.ability_t = 1.0
 	if _dbg_f == 20 and "--ropeshot" in OS.get_cmdline_user_args():   # geliştirme: halat görüntüsü
 		var t: SimBody = world.ships[1]
 		p.pos = t.pos + Vector2(-11, 3)
 		p.spawn_protect = 0.0
 		t.spawn_protect = 0.0
-		world.fire_or_release(p)
+		if "--watershot" in OS.get_cmdline_user_args():
+			p.heading = (t.pos - p.pos).angle()
+			world.use_ability(p)
+		else:
+			world.fire_or_release(p)
 	if config.get("autopilot", false):
 		for i in (8 if fast_forward and not world.finished else 1):
 			world.step(DT)
@@ -805,6 +827,13 @@ func _consume_events() -> void:
 			"hazard_warning":
 				_toast("GİRDAP GELİYOR!", UiTheme.YELLOW, 2.0)
 				Sfx.play("beep", -4.0)
+			"reef":
+				_spawn_effect(e.pos, Color(0.9, 0.95, 1.0), 4.0)
+				_sfx("crash", e.pos, 0.0)
+				_sfx("splash", e.pos, 0.0)
+				if e.ship == world.player:
+					Sfx.haptic(300, 1.0)
+					_shake = 1.0
 			"mine":
 				_spawn_effect(e.pos, Color(1, 0.6, 0.1), SimWorld.MINE_RADIUS)
 				_sfx("boom", e.pos, 0.0)

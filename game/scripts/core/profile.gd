@@ -12,7 +12,7 @@ var music := true
 var lang := ""                 # "" = cihaza göre (Türkiye → tr, diğer → en)
 var country := ""              # "" = cihaz bölgesi; bayrak için
 var cls := ShipClasses.STANDARD
-var ability := ShipClasses.ABILITY_TURBO
+var ability := ShipClasses.ABILITY_WATER
 var difficulty := 1
 var xp := 0
 var matches := 0
@@ -38,7 +38,7 @@ func _ready() -> void:
 	if not ShipClasses.DATA.has(cls):
 		cls = ShipClasses.STANDARD
 	if not ShipClasses.ABILITIES.has(ability):
-		ability = ShipClasses.ABILITY_TURBO
+		ability = ShipClasses.ABILITY_WATER
 	Loc.apply(lang)
 	if "--en" in OS.get_cmdline_user_args():   # geliştirme: İngilizce ekran görüntüsü
 		Loc.apply("en")
