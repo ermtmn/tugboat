@@ -1,0 +1,112 @@
+class_name Icons
+## Vektör simgeler (yazı yerine simge: Apple HIG "Use symbols that communicate the actions").
+## draw(ci, id, merkez, yarıçap, renk). Bütün şekiller -1..1 biriminde çizilir.
+
+static func draw(ci: CanvasItem, id: String, c: Vector2, s: float, col: Color, shadow := true) -> void:
+	if shadow:
+		_draw_one(ci, id, c + Vector2(0, s * 0.08), s, Color(0, 0, 0, 0.28 * col.a))
+	_draw_one(ci, id, c, s, col)
+
+static func _p(c: Vector2, s: float, pts: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(c + Vector2(p[0], p[1]) * s)
+	return out
+
+static func _draw_one(ci: CanvasItem, id: String, c: Vector2, s: float, col: Color) -> void:
+	var w := maxf(2.0, s * 0.16)
+	match id:
+		"rope":
+			# halat kancası: üstte göz, gövde, kıvrık uç ve tırnak
+			ci.draw_arc(c + Vector2(0.1, -0.72) * s, s * 0.2, 0, TAU, 20, col, w * 0.8, true)
+			ci.draw_line(c + Vector2(0.1, -0.52) * s, c + Vector2(0.1, 0.3) * s, col, w * 1.1, true)
+			ci.draw_arc(c + Vector2(-0.22, 0.3) * s, s * 0.32, 0.0, PI * 1.05, 24, col, w * 1.1, true)
+			ci.draw_colored_polygon(_p(c, s, [[-0.62, 0.0], [-0.38, 0.12], [-0.6, 0.36]]), col)
+		"release":
+			ci.draw_arc(c + Vector2(0.22, -0.22) * s, s * 0.52, 0.5, TAU - 0.4, 40, col, w, true)
+			ci.draw_line(c + Vector2(-0.3, 0.3) * s, c + Vector2(-0.85, 0.85) * s, col, w, true)
+			ci.draw_line(c + Vector2(-0.95, -0.2) * s, c + Vector2(-0.45, -0.7) * s, col, w * 0.7, true)
+			ci.draw_line(c + Vector2(0.2, 0.95) * s, c + Vector2(0.7, 0.45) * s, col, w * 0.7, true)
+		"reel":
+			ci.draw_arc(c, s * 0.62, -PI * 0.75, PI * 0.9, 40, col, w, true)
+			var a := PI * 0.9
+			var tip := c + Vector2.from_angle(a) * s * 0.62
+			var tang := Vector2.from_angle(a + PI * 0.5)
+			var nrm := Vector2.from_angle(a)
+			ci.draw_colored_polygon(PackedVector2Array([tip + tang * s * 0.38, tip + nrm * s * 0.3 - tang * s * 0.05, tip - nrm * s * 0.3 - tang * s * 0.05]), col)
+			ci.draw_circle(c, s * 0.2, col)
+		"turbo", "lightning":
+			ci.draw_colored_polygon(_p(c, s, [[0.2, -1.0], [-0.6, 0.15], [-0.05, 0.15], [-0.25, 1.0], [0.6, -0.2], [0.05, -0.2], [0.35, -1.0]]), col)
+		"kalkan", "shield":
+			var pts := [[0.0, -0.95], [0.75, -0.65], [0.7, 0.05], [0.45, 0.55], [0.0, 0.95], [-0.45, 0.55], [-0.7, 0.05], [-0.75, -0.65]]
+			ci.draw_colored_polygon(_p(c, s, pts), col)
+			ci.draw_polyline(_p(c, s * 0.55, pts + [pts[0]]), Color(0, 0, 0, 0.25 * col.a), w * 0.5, true)
+		"capa", "anchor":
+			ci.draw_arc(c + Vector2(0, -0.72) * s, s * 0.18, 0, TAU, 20, col, w * 0.8, true)
+			ci.draw_line(c + Vector2(0, -0.55) * s, c + Vector2(0, 0.85) * s, col, w, true)
+			ci.draw_line(c + Vector2(-0.4, -0.25) * s, c + Vector2(0.4, -0.25) * s, col, w, true)
+			ci.draw_arc(c + Vector2(0, 0.15) * s, s * 0.72, PI * 0.12, PI * 0.88, 30, col, w, true)
+			for sd in [-1.0, 1.0]:
+				var e := c + Vector2.from_angle(PI * 0.5 - sd * PI * 0.38) * s * 0.72 + Vector2(0, 0.15) * s
+				ci.draw_colored_polygon(PackedVector2Array([e + Vector2(sd * 0.22, -0.2) * s, e + Vector2(-sd * 0.12, -0.08) * s, e + Vector2(sd * 0.05, 0.12) * s]), col)
+		"kesici", "scissors":
+			ci.draw_arc(c + Vector2(-0.45, 0.55) * s, s * 0.26, 0, TAU, 24, col, w * 0.8, true)
+			ci.draw_arc(c + Vector2(0.45, 0.55) * s, s * 0.26, 0, TAU, 24, col, w * 0.8, true)
+			ci.draw_colored_polygon(_p(c, s, [[-0.3, 0.35], [0.6, -0.95], [0.7, -0.85], [-0.15, 0.42]]), col)
+			ci.draw_colored_polygon(_p(c, s, [[0.3, 0.35], [-0.6, -0.95], [-0.7, -0.85], [0.15, 0.42]]), col)
+		"sis", "cloud":
+			ci.draw_circle(c + Vector2(-0.42, 0.15) * s, s * 0.38, col)
+			ci.draw_circle(c + Vector2(0.05, -0.15) * s, s * 0.5, col)
+			ci.draw_circle(c + Vector2(0.5, 0.18) * s, s * 0.36, col)
+			ci.draw_rect(Rect2(c + Vector2(-0.42, 0.15) * s, Vector2(0.92, 0.38) * s), col)
+		"pause":
+			ci.draw_rect(Rect2(c + Vector2(-0.55, -0.7) * s, Vector2(0.38, 1.4) * s), col)
+			ci.draw_rect(Rect2(c + Vector2(0.17, -0.7) * s, Vector2(0.38, 1.4) * s), col)
+		"gear":
+			for i in 8:
+				var a := TAU * i / 8.0
+				var d := Vector2.from_angle(a)
+				ci.draw_colored_polygon(PackedVector2Array([c + (d * 0.95 + d.orthogonal() * 0.17) * s, c + (d * 0.95 - d.orthogonal() * 0.17) * s,
+					c + (d * 0.5 - d.orthogonal() * 0.25) * s, c + (d * 0.5 + d.orthogonal() * 0.25) * s]), col)
+			ci.draw_arc(c, s * 0.48, 0, TAU, 32, col, s * 0.36, true)
+		"trophy":
+			ci.draw_colored_polygon(_p(c, s, [[-0.6, -0.85], [0.6, -0.85], [0.5, -0.1], [0.2, 0.25], [-0.2, 0.25], [-0.5, -0.1]]), col)
+			ci.draw_arc(c + Vector2(-0.6, -0.45) * s, s * 0.28, PI * 0.5, PI * 1.5, 16, col, w * 0.7, true)
+			ci.draw_arc(c + Vector2(0.6, -0.45) * s, s * 0.28, -PI * 0.5, PI * 0.5, 16, col, w * 0.7, true)
+			ci.draw_rect(Rect2(c + Vector2(-0.1, 0.2) * s, Vector2(0.2, 0.4) * s), col)
+			ci.draw_rect(Rect2(c + Vector2(-0.45, 0.58) * s, Vector2(0.9, 0.3) * s), col)
+		"boat":
+			ci.draw_colored_polygon(_p(c, s, [[-0.95, 0.15], [0.95, 0.15], [0.7, 0.65], [-0.8, 0.65]]), col)
+			ci.draw_rect(Rect2(c + Vector2(-0.45, -0.35) * s, Vector2(0.75, 0.5) * s), col)
+			ci.draw_rect(Rect2(c + Vector2(-0.3, -0.85) * s, Vector2(0.22, 0.5) * s), col)
+		"back":
+			ci.draw_polyline(_p(c, s, [[0.35, -0.7], [-0.35, 0.0], [0.35, 0.7]]), col, w * 1.2, true)
+		"close":
+			ci.draw_line(c + Vector2(-0.6, -0.6) * s, c + Vector2(0.6, 0.6) * s, col, w * 1.2, true)
+			ci.draw_line(c + Vector2(0.6, -0.6) * s, c + Vector2(-0.6, 0.6) * s, col, w * 1.2, true)
+		"play":
+			ci.draw_colored_polygon(_p(c, s, [[-0.45, -0.75], [0.75, 0.0], [-0.45, 0.75]]), col)
+		"sound", "sound_off":
+			ci.draw_colored_polygon(_p(c, s, [[-0.85, -0.3], [-0.45, -0.3], [0.05, -0.75], [0.05, 0.75], [-0.45, 0.3], [-0.85, 0.3]]), col)
+			if id == "sound":
+				ci.draw_arc(c + Vector2(0.05, 0) * s, s * 0.42, -0.8, 0.8, 16, col, w * 0.7, true)
+				ci.draw_arc(c + Vector2(0.05, 0) * s, s * 0.75, -0.8, 0.8, 16, col, w * 0.7, true)
+			else:
+				ci.draw_line(c + Vector2(0.3, -0.35) * s, c + Vector2(0.9, 0.35) * s, col, w * 0.8, true)
+				ci.draw_line(c + Vector2(0.3, 0.35) * s, c + Vector2(0.9, -0.35) * s, col, w * 0.8, true)
+		"vibrate":
+			ci.draw_rect(Rect2(c + Vector2(-0.32, -0.75) * s, Vector2(0.64, 1.5) * s), col, false, w * 0.7)
+			for sd in [-1.0, 1.0]:
+				ci.draw_polyline(_p(c, s, [[sd * 0.55, -0.45], [sd * 0.75, -0.2], [sd * 0.55, 0.05], [sd * 0.75, 0.3], [sd * 0.55, 0.55]]), col, w * 0.5, true)
+		"star":
+			var st := []
+			for i in 10:
+				var r := 1.0 if i % 2 == 0 else 0.45
+				var a := -PI * 0.5 + TAU * i / 10.0
+				st.append([cos(a) * r, sin(a) * r])
+			ci.draw_colored_polygon(_p(c, s, st), col)
+		"flag":
+			ci.draw_line(c + Vector2(-0.6, -0.9) * s, c + Vector2(-0.6, 0.9) * s, col, w * 0.8, true)
+			ci.draw_colored_polygon(_p(c, s, [[-0.55, -0.85], [0.75, -0.55], [-0.55, -0.1]]), col)
+		_:
+			ci.draw_circle(c, s * 0.5, col)

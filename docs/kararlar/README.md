@@ -7,7 +7,7 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 | [0001](0001-ios-derleme-codemagic.md) | iOS derlemesi Codemagic ile | Kabul |
 | [0002](0002-dil-gdscript.md) | Programlama dili: GDScript | Kabul |
 | [0003](0003-ag-websocket.md) | Ağ taşıması: WebSocket, sunucu otoriter | İptal (ADR-0016) |
-| [0004](0004-web-yalniz-test.md) | Web sürümü yalnız test için | Kabul |
+| [0004](0004-web-yalniz-test.md) | Web sürümü yalnız test için | 0022 ile kaldırıldı |
 | [0005](0005-tam-kapsam.md) | Kapsam sınırlanmaz | Daraltıldı (ADR-0016) |
 | [0006](0006-uygulama-kimligi.md) | Uygulama kimliği | Kabul |
 | [0007](0007-hedef-yas-12.md) | Hedef yaş: 12+ genel kitle | Kabul |
@@ -25,3 +25,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 | [0019](0019-tekne-modelleri-catch-and-capital.md) | Tekne modelleri Catch & Capital'dan | 0021 ile yerine geçti |
 | [0020](0020-liman-ve-deniz-catch-and-capital.md) | Liman, deniz ve rıhtım Catch & Capital'dan | Kabul |
 | [0021](0021-tum-siniflar-romorkor.md) | Bütün sınıflar römorkör (C&C tarzı) | Kabul |
+| [0022](0022-mobil-oyun-tarzi-ve-testflight.md) | Mobil oyun tarzı arayüz; test TestFlight'ta, web yok | Kabul |

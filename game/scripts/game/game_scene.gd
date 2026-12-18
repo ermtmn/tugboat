@@ -37,6 +37,13 @@ var hp_fill: StyleBoxFlat
 var paused := false
 var ghost_panel: PanelContainer
 var fast_forward := false
+var _shake := 0.0
+var _reel_snd := 0.0
+var _tips: Array = []
+var _tip_label: Label
+var _tip_panel: PanelContainer
+var _tip_t := 0.0
+var _moved := 0.0
 var _end_shown := false
 var _key_rope := false
 var _key_ability := false
@@ -56,6 +63,86 @@ func _ready() -> void:
 	rope_mat = MeshUtil.mat(Color(0.85, 0.75, 0.5), 0.9)
 	_build_hud()
 	cam_focus = world.player.pos
+	if not config.get("autopilot", false) and not fast_forward:
+		Sfx.play("horn", -4.0)
+		if Profile.matches < 3:
+			_start_tips()
+
+func _exit_tree() -> void:
+	Sfx.engine(false)
+
+## Sesin uzaklığa göre kısılması (oyuncu kameraya yakın)
+func _sfx(name: String, pos: Vector2, db := 0.0, pitch := 1.0) -> void:
+	if fast_forward:
+		return
+	var d := pos.distance_to(cam_focus)
+	var att := clampf(1.0 - (d - 12.0) / 45.0, 0.0, 1.0)
+	if att <= 0.02:
+		return
+	Sfx.play(name, db + linear_to_db(att), pitch * randf_range(0.94, 1.06))
+
+# ------------------------------------------------------------------ ilk maç ipuçları (oynarken öğret)
+
+func _start_tips() -> void:
+	_tips = [
+		{"text": "Sol tarafa dokun ve sürükle: römorkörünü yönet", "key": "joy"},
+		{"text": "HALAT düğmesi en yakın rakibe halat atar", "key": "rope"},
+		{"text": "SAR'a basılı tut: halatı sar, rakibi çek", "key": "reel"},
+		{"text": "Rakipleri kayalara, mayınlara ve girdaba sürükle!", "key": ""},
+		{"text": "Mor düğme yeteneğin. Zor anda kullan!", "key": "ability"},
+	]
+	_tip_panel = PanelContainer.new()
+	_tip_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.16, 0.27, 0.88), 30, 8, Color(0, 0, 0, 0.3)))
+	_tip_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_tip_panel.offset_top = 240
+	_tip_panel.offset_left = -560
+	_tip_panel.offset_right = 560
+	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip_label = UiTheme.label("", 40, UiTheme.YELLOW, true, 10)
+	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_panel.add_child(_tip_label)
+	controls.get_parent().add_child(_tip_panel)
+	_show_tip()
+
+func _show_tip() -> void:
+	if _tips.is_empty():
+		_tip_panel.visible = false
+		controls.highlight = ""
+		return
+	_tip_t = 0.0
+	_tip_label.text = _tips[0].text
+	controls.highlight = _tips[0].key
+	_tip_panel.visible = true
+	_tip_panel.modulate.a = 0.0
+	create_tween().tween_property(_tip_panel, "modulate:a", 1.0, 0.25)
+
+func _update_tips(delta: float) -> void:
+	if _tips.is_empty() or _tip_panel == null:
+		return
+	_tip_t += delta
+	var k: String = _tips[0].key
+	var p := world.player
+	var done := false
+	match k:
+		"joy":
+			if controls.joy.length() > 0.4:
+				_moved += delta
+			done = _moved > 1.2
+		"rope":
+			done = p.rope_out != null or (_tip_t > 2.0 and p.rope_cd > 0.0)
+		"reel":
+			done = (p.reel and p.rope_out != null and _tip_t > 0.8) or _tip_t > 9.0
+		"ability":
+			done = p.ability_cd > 0.0 or _tip_t > 6.0
+		_:
+			done = _tip_t > 4.0
+	if done or p.ghost or world.finished:
+		_tips.pop_front()
+		if p.ghost or world.finished:
+			_tips.clear()
+		Sfx.play("select", -8.0)
+		_show_tip()
 
 # ------------------------------------------------------------------ sahne
 
@@ -68,7 +155,7 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-42, 155, 0)
 	sun.light_color = Color(1.0, 0.96, 0.9)
 	sun.light_energy = 1.25
-	sun.shadow_enabled = true
+	sun.shadow_enabled = Profile.quality == "high"
 	sun.directional_shadow_max_distance = 140.0
 	add_child(sun)
 	camera = Camera3D.new()
@@ -119,7 +206,7 @@ static func make_ocean(size: Vector2, subdiv: Vector2i) -> MeshInstance3D:
 func _build_arena() -> void:
 	var r := SimWorld.ARENA
 	# deniz: yakında sık ızgara, uzakta seyrek düz su
-	var sea := make_ocean(Vector2(r.size.x + 90.0, r.size.y + 90.0), Vector2i(150, 90))
+	var sea := make_ocean(Vector2(r.size.x + 90.0, r.size.y + 90.0), Vector2i(150, 90) if Profile.quality == "high" else Vector2i(80, 48))
 	sea.position = Vector3(r.get_center().x, 0.0, r.get_center().y)
 	sea_mat = sea.mesh.material
 	add_child(sea)
@@ -280,7 +367,7 @@ func _build_hud() -> void:
 	pill.add_child(info_label)
 
 	# sağ üst: duraklat
-	var pause_btn := UiTheme.button("II", UiTheme.NAVY_LIGHT, 44, Vector2(110, 110))
+	var pause_btn := IconButton.make("pause", UiTheme.NAVY_LIGHT, Vector2(110, 110))
 	pause_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	pause_btn.offset_left = -m.right - 110
 	pause_btn.offset_right = -m.right
@@ -302,6 +389,7 @@ func _build_hud() -> void:
 	controls.margins = m
 	root.add_child(controls)
 	controls.ability_name = ShipClasses.ABILITIES[world.player.ability].name
+	controls.ability_id = world.player.ability
 	controls.rope_pressed.connect(func(): world.fire_or_release(world.player))
 	controls.ability_pressed.connect(func(): world.use_ability(world.player))
 
@@ -342,8 +430,8 @@ func _build_hud() -> void:
 	var pt := UiTheme.label("DURAKLATILDI", 72, UiTheme.YELLOW, true, 16)
 	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pvb.add_child(pt)
-	for spec in [["DEVAM", UiTheme.GREEN, func(): _set_paused(false)], ["YENİDEN BAŞLA", UiTheme.ORANGE, func(): restart.emit()], ["ANA MENÜ", UiTheme.NAVY_LIGHT, func(): exit_to_menu.emit()]]:
-		var b := UiTheme.button(spec[0], spec[1], 44, Vector2(560, 120))
+	for spec in [["DEVAM", UiTheme.GREEN, func(): _set_paused(false)], ["YENİDEN BAŞLA", UiTheme.ORANGE, func(): restart.emit()], ["AYARLAR", UiTheme.NAVY_LIGHT, func(): root.add_child(SettingsDialog.new())], ["ANA MENÜ", UiTheme.NAVY_LIGHT, func(): exit_to_menu.emit()]]:
+		var b := UiTheme.button(spec[0], spec[1], 44, Vector2(560, 110))
 		b.pressed.connect(spec[2])
 		pvb.add_child(b)
 	pause_layer.visible = false
@@ -435,19 +523,24 @@ func _show_end() -> void:
 	grid.add_theme_constant_override("v_separation", 0)
 	v.add_child(grid)
 	for r in rows:
-		var a := UiTheme.label(r[0], 34)
+		var a := UiTheme.label(r[0], 30)
 		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(a)
-		var b := UiTheme.label("+%d" % r[1], 34, UiTheme.WHITE, true)
+		var b := UiTheme.label("+%d" % r[1], 30, UiTheme.WHITE, true)
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(b)
 	grid.add_child(UiTheme.label("Zorluk çarpanı", 34))
 	var mm := UiTheme.label("×" + str(sc.multiplier).replace(".", ","), 34, UiTheme.YELLOW, true)
 	mm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	grid.add_child(mm)
-	var tot := UiTheme.label("%d PUAN" % sc.total, 88, UiTheme.TEAL.lightened(0.3), true, 16)
+	var tot := UiTheme.label("%d PUAN" % sc.total, 80, UiTheme.TEAL.lightened(0.3), true, 16)
 	tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tot)
+	var real_match: bool = not config.get("autopilot", false) and not fast_forward
+	Sfx.engine(false)
+	Sfx.play("win" if sc.rank == 1 else ("win" if sc.rank <= 3 else "lose"), -2.0, 1.0 if sc.rank == 1 else 0.85)
+	if real_match:
+		_add_xp_row(v, Profile.add_match(int(sc.total)))
 	var note := UiTheme.label("", 32, Color(1, 1, 1, 0.8), true)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.custom_minimum_size = Vector2(0, 50)
@@ -473,6 +566,32 @@ func _show_end() -> void:
 		note.text = "Deneme maçı · sıralamaya gönderilmez"
 	else:
 		_submit_online(sc, note, lbb)
+
+## XP çubuğu: önceki seviyeden dolarak ilerler; seviye atlarsa kutlar.
+func _add_xp_row(v: VBoxContainer, xr: Dictionary) -> void:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 16)
+	v.add_child(h)
+	var lv := UiTheme.label("SEVİYE %d" % xr.before.level, 32, UiTheme.WHITE, true)
+	h.add_child(lv)
+	var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(520, 30))
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.value = xr.before.frac * 100.0
+	h.add_child(bar)
+	h.add_child(UiTheme.label("+%d XP" % xr.gain, 32, UiTheme.YELLOW, true))
+	var tw := create_tween()
+	tw.tween_interval(0.5)
+	var ups: int = xr.after.level - xr.before.level
+	for i in ups:
+		tw.tween_property(bar, "value", 100.0, 0.6)
+		tw.tween_callback(func():
+			bar.value = 0.0
+			lv.text = "SEVİYE %d" % (xr.before.level + i + 1)
+			Sfx.play("levelup")
+			Sfx.haptic(40, 0.8)
+			_toast("SEVİYE ATLADIN!", UiTheme.YELLOW, 1.8))
+	tw.tween_property(bar, "value", xr.after.frac * 100.0, 0.7)
 
 ## Skoru online sıralamaya gönderir; ad yoksa önce ad sorar.
 func _submit_online(sc: Dictionary, note: Label, lb_button: Button) -> void:
@@ -558,7 +677,19 @@ func _consume_events() -> void:
 		match e.type:
 			"hit":
 				if e.ship == world.player and e.amount >= 3.0:
-					Input.vibrate_handheld(clampi(int(e.amount * 4.0), 30, 120))
+					Sfx.haptic(clampi(int(e.amount * 4.0), 30, 120), 1.0)
+					_shake = maxf(_shake, clampf(e.amount * 0.05, 0.2, 1.0))
+			"rope_fired":
+				_sfx("rope_throw", e.ship.pos, -2.0)
+			"rope_miss":
+				if e.ship == world.player:
+					Sfx.play("beep", -10.0, 0.7)
+			"rope_attached":
+				_sfx("rope_hit", e.target.pos if e.target is SimBody else e.ship.pos, 0.0)
+				if e.ship == world.player or e.target == world.player:
+					Sfx.haptic(25, 0.7)
+			"ability":
+				_sfx("ability", e.ship.pos, -2.0 if e.ship == world.player else -8.0)
 			"eliminated":
 				var s: SimBody = e.ship
 				var by: SimBody = e.by
@@ -567,21 +698,35 @@ func _consume_events() -> void:
 					txt = "%s, %s'i eledi" % [by.display_name, s.display_name]
 				_toast(txt, UiTheme.WHITE if not s.is_player else UiTheme.RED)
 				_spawn_effect(s.pos, Color(1, 0.5, 0.1), 5.0)
+				_sfx("elim", s.pos, 0.0)
+				_sfx("splash", s.pos, -4.0)
 				if s.is_player:
 					ghost_panel.visible = not world.finished
-					Input.vibrate_handheld(250)
+					Sfx.haptic(250, 1.0)
+					_shake = 1.0
 			"hazard_warning":
 				_toast("GİRDAP GELİYOR!", UiTheme.YELLOW, 2.0)
+				Sfx.play("beep", -4.0)
 			"mine":
 				_spawn_effect(e.pos, Color(1, 0.6, 0.1), SimWorld.MINE_RADIUS)
+				_sfx("boom", e.pos, 0.0)
+				_shake = maxf(_shake, clampf(1.2 - e.pos.distance_to(world.player.pos) / 30.0, 0.0, 1.0))
 			"collision":
 				if e.speed > 5.0:
 					_spawn_effect(e.pos, Color(1, 1, 0.8), 1.5)
+					_sfx("crash", e.pos, -2.0)
+				elif e.speed > 1.5:
+					_sfx("bump", e.pos, -6.0)
+				if (e.a == world.player or e.b == world.player) and e.speed > 3.0:
+					_shake = maxf(_shake, clampf(e.speed * 0.06, 0.15, 0.8))
 			"pier_broken":
 				_toast("İskele kırıldı!")
 			"rope_broken":
+				if e.reason == "asiri_yuk" or e.reason == "kesici":
+					_sfx("rope_snap", e.ship.pos, -2.0)
 				if e.ship == world.player and e.reason == "asiri_yuk":
 					_toast("Halat koptu!", UiTheme.ORANGE, 1.2)
+					Sfx.haptic(60, 0.9)
 	world.events.clear()
 
 func _spawn_effect(p: Vector2, col: Color, radius: float) -> void:
@@ -620,6 +765,17 @@ func _process(delta: float) -> void:
 	_sync_effects(delta)
 	_sync_camera(delta)
 	_sync_hud()
+	_sync_audio(delta)
+	_update_tips(delta)
+
+func _sync_audio(delta: float) -> void:
+	var p := world.player
+	var on := not world.finished and not paused and p.alive and not p.ghost and not fast_forward
+	Sfx.engine(on, p.vel.length() / maxf(p.cls.vmax, 1.0) * 0.7 + p.input_dir.length() * 0.3)
+	_reel_snd -= delta
+	if on and p.reel and p.rope_out != null and _reel_snd <= 0.0:
+		_reel_snd = 0.22
+		Sfx.play("reel", -10.0, randf_range(0.95, 1.05), 0.1)
 
 func _sync_ropes() -> void:
 	while rope_views.size() < world.ropes.size():
@@ -682,8 +838,10 @@ func _sync_camera(delta: float) -> void:
 	target.y = clampf(target.y, -10.0, 14.0)
 	cam_focus = cam_focus.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 	var f := MeshUtil.v3(cam_focus)
-	camera.position = f + Vector3(0, 36, 30)
-	camera.look_at(f + Vector3(0, 0, -2), Vector3.UP)
+	_shake = move_toward(_shake, 0.0, delta * 2.5)
+	var sh := Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * _shake * 0.6
+	camera.position = f + Vector3(0, 36, 30) + sh
+	camera.look_at(f + Vector3(0, 0, -2) + sh * 0.5, Vector3.UP)
 
 func _sync_hud() -> void:
 	var p := world.player
@@ -695,9 +853,18 @@ func _sync_hud() -> void:
 	info_label.text = "KALAN %d   %d:%02d" % [world.race_count(), left / 60, left % 60]
 	if p.rope_out != null:
 		controls.rope_label = "BIRAK"
+		controls.rope_attached = true
 		controls.rope_ready = 1.0
 	else:
 		controls.rope_label = "HALAT"
+		controls.rope_attached = false
 		controls.rope_ready = 1.0 - p.rope_cd / maxf(p.cls.rope_cd, 0.01)
 	var ab: Dictionary = ShipClasses.ABILITIES[p.ability]
 	controls.ability_ready = 1.0 - p.ability_cd / ab.cooldown if not p.ghost else 0.0
+
+## Uygulama arka plana geçince (arama, bildirim, ana ekran) maçı duraklat
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if world != null and not world.finished and not paused and not config.get("autopilot", false):
+			_set_paused(true)
+		Sfx.engine(false)

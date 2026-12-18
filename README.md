@@ -2,12 +2,12 @@
 
 Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıralama listesiyle.
 
-> **Durum:** Faz 2 — çekirdek oyun prototipi oynanabilir: 4 gemi sınıfı, 5 yetenek, halat, çarpışma, girdap, mayınlar, 3 zorlukta 7 bot, puan ekranı. Online sıralama sonraki adım.
-> Web test: https://ermtmn.github.io/tugboat/
+> **Durum:** Faz 3 — oynanabilir mobil sürüm: Brawl Stars tarzı lobi, 4 römorkör, 5 yetenek, 3 zorlukta 7 bot, sesler, titreşim, ilk maç ipuçları, XP/seviye, online sıralama (Firebase).
+> Test: iPhone'da TestFlight (Codemagic ile derlenir). Web sürümü yoktur.
 
 ## Kısa özet (V1 kapsamı)
 
-- **Platformlar:** iOS, Android (Web yalnız test için)
+- **Platformlar:** iOS, Android (web sürümü yok)
 - **Görünüm:** 16:9 yatay, hafif açılı 2.5D
 - **Motor / altyapı:** Godot 4 (GDScript); sunucu yok — online sıralama Firebase ücretsiz planında
 - **Oyun:** tek kişilik, 7 BOT'a karşı (3 zorluk), 4 mod, 6 fantastik arena, akıllı halat, geçici güçlendirmeler, özel yetenekler, hayalet gemiler, BOT takım arkadaşları
@@ -18,14 +18,14 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 
 ## Prototipi çalıştırma
 
-- Tarayıcıda: https://ermtmn.github.io/tugboat/
-- Oyun yalnız mobil içindir (yatay). Web adresi yalnız test içindir; telefonda açıp yan çevirerek dene.
-- Kontroller: sol yarıda sürükle = yön, HALAT (at/bırak), SAR (basılı tut), yetenek düğmesi, sağ üstte duraklat.
+- Telefonda: Codemagic'te **ios-test** derlemesini başlat → TestFlight'tan yükle (yatay oynanır).
+- Kontroller: sol yarıda dokun-sürükle = yön (joystick parmağın değdiği yerde belirir), kanca = HALAT (at/bırak), dairesel ok = SAR (basılı tut), mor düğme = yetenek, sağ üstte duraklat.
+- Bilgisayarda geliştirme: Godot 4.8 ile `game/` klasörünü aç.
 - Testler: `godot --headless --path game --script res://tests/run_tests.gd`
 
 ## Belgeler
 
-- [Derleme ve test (Web, iOS)](docs/derleme.md)
+- [Derleme ve test (iOS)](docs/derleme.md)
 
 ### Faz 1 — Teknik tasarım
 - [Özet ve karar listesi](docs/faz1/00-ozet-ve-kararlar.md)

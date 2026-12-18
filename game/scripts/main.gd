@@ -8,6 +8,10 @@ func _ready() -> void:
 	get_tree().root.theme = UiTheme.theme()
 	if OS.has_feature("movie") or "--demo" in OS.get_cmdline_user_args():
 		_start({"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1, "autopilot": true})
+	elif "--iconshot" in OS.get_cmdline_user_args():
+		add_child(load("res://scripts/dev/icon_scene.gd").new())
+	elif "--play" in OS.get_cmdline_user_args():
+		_start(Profile.config())
 	elif "--leaderboard" in OS.get_cmdline_user_args():
 		show_leaderboard()
 	else:

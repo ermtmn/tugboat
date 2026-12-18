@@ -1,0 +1,36 @@
+# Testler: game/ klasörü değişince fizik/kural testlerini çalıştırır ve oyunu kısa süre
+# başsız açarak betik hatası olup olmadığını denetler. Oyun telefonda TestFlight ile denenir
+# (Codemagic, codemagic.yaml); web sürümü yoktur.
+name: Testler
+
+on:
+  push:
+    branches: [main]
+    paths: ["game/**", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot'yu indir
+        run: |
+          dl() { for B in "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; do curl -fsSL -o "$1" "$B/$2" && return 0; echo "İndirilemedi: $B/$2"; done; return 1; }
+          dl godot.zip "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d "$HOME/godot"
+          mv "$HOME/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/godot/godot"
+      - name: Fizik ve kural testleri
+        run: |
+          "$HOME/godot/godot" --headless --path game --import || true
+          "$HOME/godot/godot" --headless --path game --script res://tests/run_tests.gd 2>&1 | tee test.log
+          if grep -q "SCRIPT ERROR\|Parse Error\|BAŞARISIZ" test.log; then exit 1; fi
+          grep -q "SONUÇ:" test.log
+      - name: Oyun açılış denemesi (menü ve maç)
+        run: |
+          "$HOME/godot/godot" --headless --path game --quit-after 300 2>&1 | tee run1.log
+          "$HOME/godot/godot" --headless --path game --quit-after 600 -- --demo 2>&1 | tee run2.log
+          if grep -q "SCRIPT ERROR\|Parse Error" run1.log run2.log; then exit 1; fi

@@ -82,6 +82,24 @@ static func button(text: String, color: Color, font_size := 40, min_size := Vect
 	b.text = text
 	b.custom_minimum_size = min_size
 	style_button(b, color, font_size, text_color)
+	b.pressed.connect(Sfx.tap)
+	return b
+
+## Seçilebilir düğme (grup içinde biri sarı)
+static func toggle(text: String, group: ButtonGroup, on: bool, fs: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.button_group = group
+	b.button_pressed = on
+	style_button(b, NAVY_LIGHT, fs)
+	var sel := box(YELLOW, 28, 10, YELLOW.darkened(0.4))
+	sel.content_margin_top = 19
+	b.add_theme_stylebox_override("pressed", sel)
+	b.add_theme_stylebox_override("hover_pressed", sel)
+	b.add_theme_color_override("font_pressed_color", NAVY)
+	b.add_theme_color_override("font_hover_pressed_color", NAVY)
+	b.pressed.connect(func(): Sfx.play("select", -6.0))
 	return b
 
 static func label(text: String, size := 32, color := WHITE, is_bold := false, outline := 0) -> Label:
@@ -123,3 +141,21 @@ static func safe_margins(vp: Viewport) -> Dictionary:
 	m.right = maxf(m.right, (screen.x - safe.end.x) * kx + 16.0)
 	m.bottom = maxf(m.bottom, (screen.y - safe.end.y) * ky + 8.0)
 	return m
+
+## Yuvarlak köşeli ilerleme çubuğu
+static func bar(color: Color, size: Vector2) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = size
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := int(size.y * 0.5)
+	var bg := box(Color(0, 0, 0, 0.35), r)
+	var fill := box(color, r)
+	for sb in [bg, fill]:
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+		sb.content_margin_left = 0
+		sb.content_margin_right = 0
+	b.add_theme_stylebox_override("background", bg)
+	b.add_theme_stylebox_override("fill", fill)
+	return b

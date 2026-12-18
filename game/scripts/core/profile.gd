@@ -1,0 +1,89 @@
+extends Node
+## Cihazdaki oyuncu kaydı (autoload "Profile"): ayarlar, seçimler, XP/seviye, ipucu durumu.
+
+signal changed
+
+const SAVE := "user://profile.cfg"
+
+var sound := true
+var haptics := true
+var quality := "high"          # "high" | "low"
+var cls := ShipClasses.STANDARD
+var ability := ShipClasses.ABILITY_TURBO
+var difficulty := 1
+var xp := 0
+var matches := 0
+
+func _ready() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(SAVE) == OK:
+		sound = cf.get_value("s", "sound", true)
+		haptics = cf.get_value("s", "haptics", true)
+		quality = cf.get_value("s", "quality", _default_quality())
+		cls = cf.get_value("p", "cls", cls)
+		ability = cf.get_value("p", "ability", ability)
+		difficulty = cf.get_value("p", "difficulty", difficulty)
+		xp = cf.get_value("p", "xp", 0)
+		matches = cf.get_value("p", "matches", 0)
+	else:
+		quality = _default_quality()
+	if not ShipClasses.DATA.has(cls):
+		cls = ShipClasses.STANDARD
+	if not ShipClasses.ABILITIES.has(ability):
+		ability = ShipClasses.ABILITY_TURBO
+	AudioServer.set_bus_mute(0, not sound)
+
+## Eski/yavaş cihazlarda düşük kalite ile başla (Apple: iyi varsayılanlar)
+func _default_quality() -> String:
+	if OS.get_name() == "iOS":
+		var m := OS.get_model_name()   # ör. "iPhone12,1"
+		var n := m.trim_prefix("iPhone").get_slice(",", 0).to_int()
+		if m.begins_with("iPhone") and n > 0 and n < 13:
+			return "low"
+	return "high"
+
+func save() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("s", "sound", sound)
+	cf.set_value("s", "haptics", haptics)
+	cf.set_value("s", "quality", quality)
+	cf.set_value("p", "cls", cls)
+	cf.set_value("p", "ability", ability)
+	cf.set_value("p", "difficulty", difficulty)
+	cf.set_value("p", "xp", xp)
+	cf.set_value("p", "matches", matches)
+	cf.save(SAVE)
+	AudioServer.set_bus_mute(0, not sound)
+	changed.emit()
+
+func config() -> Dictionary:
+	return {"class": cls, "ability": ability, "difficulty": difficulty}
+
+# ------------------------------------------------------------------ seviye
+
+## Seviye n'den n+1'e geçmek için gereken XP
+static func need(level: int) -> int:
+	return 100 + (level - 1) * 50
+
+static func level_of(total: int) -> Dictionary:
+	var lv := 1
+	var rest := total
+	while rest >= need(lv):
+		rest -= need(lv)
+		lv += 1
+	return {"level": lv, "into": rest, "need": need(lv), "frac": float(rest) / need(lv)}
+
+func level() -> Dictionary:
+	return level_of(xp)
+
+## Maç sonu XP'si: katılım + puanın bir kısmı
+static func xp_for(score: int) -> int:
+	return 20 + int(score / 30)
+
+func add_match(score: int) -> Dictionary:
+	var before := level()
+	var gain := xp_for(score)
+	xp += gain
+	matches += 1
+	save()
+	return {"gain": gain, "before": before, "after": level()}
