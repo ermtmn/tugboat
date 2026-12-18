@@ -13,8 +13,7 @@ func _ready() -> void:
 		if Profile.lang != _lang:
 			_lang = Profile.lang
 			if current is MenuScreen:
-				show_menu()
-				current.add_child(SettingsDialog.new()))
+				show_menu())
 	if OS.has_feature("movie") or "--demo" in OS.get_cmdline_user_args():
 		_start({"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1, "autopilot": true})
 	elif "--iconshot" in OS.get_cmdline_user_args():

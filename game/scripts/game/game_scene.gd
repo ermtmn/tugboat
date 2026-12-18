@@ -13,7 +13,7 @@ var world: SimWorld
 var ship_views := {}
 var object_views := {}
 var pier_views: Array[Node3D] = []
-var rope_views: Array[MeshInstance3D] = []
+var rope_views: Array = []
 var rope_mat: StandardMaterial3D
 var camera: Camera3D
 var cam_focus := Vector2.ZERO
@@ -43,6 +43,7 @@ var _tips: Array = []
 var _tip_label: Label
 var _tip_panel: PanelContainer
 var _tip_t := 0.0
+var _tip_step_lbl: Label
 var _moved := 0.0
 var _end_shown := false
 var _key_rope := false
@@ -50,6 +51,7 @@ var _key_ability := false
 
 func _ready() -> void:
 	world = SimWorld.new()
+	world.tutorial = config.get("tutorial", false)
 	world.setup_match(config["class"], config["ability"], config["difficulty"], randi())
 	if config.get("autopilot", false):
 		world.bots[world.player.id] = BotAI.new(2, 99)
@@ -71,7 +73,7 @@ func _ready() -> void:
 	Sfx.music("battle")
 	if not config.get("autopilot", false) and not fast_forward:
 		Sfx.play("horn", -4.0)
-		if Profile.matches < 3:
+		if world.tutorial:
 			_start_tips()
 
 func _exit_tree() -> void:
@@ -89,35 +91,65 @@ func _sfx(name: String, pos: Vector2, db := 0.0, pitch := 1.0) -> void:
 
 # ------------------------------------------------------------------ ilk maç ipuçları (oynarken öğret)
 
+var _tip_marker: MeshInstance3D
+var _tip_target: SimBody = null
+var _elims_at_step := 0
+
+## Eğitim maçı (ilk maç): adım adım yönlendirir; her adım yapılınca sonrakine geçer.
 func _start_tips() -> void:
 	_tips = [
-		{"text": "Sol tarafa dokun ve sürükle: römorkörünü yönet", "key": "joy"},
-		{"text": "HALAT düğmesi en yakın rakibe halat atar", "key": "rope"},
-		{"text": "SAR'a basılı tut: halatı sar, rakibi çek", "key": "reel"},
-		{"text": "Rakipleri kayalara, mayınlara ve girdaba sürükle!", "key": ""},
-		{"text": "Mor düğme yeteneğin. Zor anda kullan!", "key": "ability"},
+		{"text": "Sol tarafa dokun ve sürükle: römorkörünü yönet", "key": "joy", "step": "move"},
+		{"text": "İşaretli rakibe yaklaş", "key": "joy", "step": "approach"},
+		{"text": "HALAT düğmesine bas: kanca rakibe takılır", "key": "rope", "step": "rope"},
+		{"text": "SAR'a basılı tut: halatı sar, rakibi kendine çek", "key": "reel", "step": "reel"},
+		{"text": "Rakibi işaretli kayaya ya da mayına sürükle!", "key": "joy", "step": "hazard"},
+		{"text": "Mor düğme yeteneğin. Şimdi bir kez dene!", "key": "ability", "step": "ability"},
+		{"text": "Harika! Kalan rakipleri de aynı şekilde ele", "key": "", "step": "finish"},
 	]
 	_tip_panel = PanelContainer.new()
-	_tip_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.16, 0.27, 0.88), 30, 8, Color(0, 0, 0, 0.3)))
+	_tip_panel.add_theme_stylebox_override("panel", UiTheme.glass(30, 0.8))
 	_tip_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_tip_panel.offset_top = 240
+	_tip_panel.offset_top = 150
 	_tip_panel.offset_left = -560
 	_tip_panel.offset_right = 560
 	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tip_label = UiTheme.label("", 40, UiTheme.YELLOW, true, 10)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 2)
+	_tip_panel.add_child(hv)
+	_tip_step_lbl = UiTheme.label("", 24, Color(1, 1, 1, 0.55), true)
+	_tip_step_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hv.add_child(_tip_step_lbl)
+	_tip_label = UiTheme.label("", 40, UiTheme.YELLOW, true, 8)
 	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip_panel.add_child(_tip_label)
+	hv.add_child(_tip_label)
 	controls.get_parent().add_child(_tip_panel)
+	# 3D işaret: hedef rakip / tehlike üstünde nabız gibi atan sarı halka
+	_tip_marker = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 3.2
+	tm.outer_radius = 3.8
+	tm.rings = 48
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.albedo_color = Color(1, 0.85, 0.2, 0.9)
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.material = mm
+	_tip_marker.mesh = tm
+	_tip_marker.visible = false
+	add_child(_tip_marker)
 	_show_tip()
 
 func _show_tip() -> void:
 	if _tips.is_empty():
 		_tip_panel.visible = false
+		_tip_marker.visible = false
 		controls.highlight = ""
 		return
 	_tip_t = 0.0
+	_elims_at_step = world.player.stat_elims
 	_tip_label.text = tr(_tips[0].text)
+	_tip_step_lbl.text = tr("EĞİTİM %d / %d") % [8 - _tips.size(), 7]
 	controls.highlight = _tips[0].key
 	_tip_panel.visible = true
 	_tip_panel.modulate.a = 0.0
@@ -127,30 +159,78 @@ func _update_tips(delta: float) -> void:
 	if _tips.is_empty() or _tip_panel == null:
 		return
 	_tip_t += delta
-	var k: String = _tips[0].key
 	var p := world.player
+	var step: String = _tips[0].step
 	var done := false
-	match k:
-		"joy":
+	_tip_marker.visible = false
+	# en yakın canlı rakip = hedef
+	if _tip_target == null or not _tip_target.in_race():
+		_tip_target = null
+		var best := INF
+		for o in world.ships:
+			if o != p and o.in_race() and p.pos.distance_to(o.pos) < best:
+				best = p.pos.distance_to(o.pos)
+				_tip_target = o
+	match step:
+		"move":
 			if controls.joy.length() > 0.4:
 				_moved += delta
-			done = _moved > 1.2
+			done = _moved > 1.0
+		"approach":
+			if _tip_target != null:
+				_mark(_tip_target.pos)
+				done = p.pos.distance_to(_tip_target.pos) < p.cls.rope_range * 0.8
 		"rope":
-			done = p.rope_out != null or (_tip_t > 2.0 and p.rope_cd > 0.0)
+			if _tip_target != null:
+				_mark(_tip_target.pos)
+			done = p.rope_out != null and p.rope_out.state == SimRope.State.ATTACHED and p.rope_out.target.is_ship()
+			if p.rope_out != null and p.rope_out.state == SimRope.State.ATTACHED and not p.rope_out.target.is_ship() and _tip_t > 1.5:
+				world.fire_or_release(p)   # yanlışlıkla şamandıraya takıldıysa bırak, tekrar denesin
 		"reel":
-			done = (p.reel and p.rope_out != null and _tip_t > 0.8) or _tip_t > 9.0
+			done = p.reel and p.rope_out != null and _tip_t > 1.2
+			if p.rope_out == null:
+				_tips.push_front({"text": "HALAT düğmesine bas: kanca rakibe takılır", "key": "rope", "step": "rope"})
+				done = true
+		"hazard":
+			var hz := _nearest_hazard(p.rope_out.target.pos if p.rope_out != null else p.pos)
+			_mark(hz, 3.0)
+			done = p.stat_elims > _elims_at_step
+			if p.rope_out == null and _tip_t > 2.0 and not done:
+				_tips.push_front({"text": "HALAT düğmesine bas: kanca rakibe takılır", "key": "rope", "step": "rope"})
+				done = true
 		"ability":
-			done = p.ability_cd > 0.0 or _tip_t > 6.0
+			done = p.ability_cd > 0.0 or _tip_t > 8.0
 		_:
-			done = _tip_t > 4.0
-	if done or p.ghost or world.finished:
+			done = world.finished
+	if done or world.finished:
 		_tips.pop_front()
-		if p.ghost or world.finished:
+		if world.finished:
 			_tips.clear()
-		Sfx.play("select", -8.0)
+		Sfx.play("select", -6.0)
+		Sfx.haptic(15, 0.5)
 		_show_tip()
 
-# ------------------------------------------------------------------ sahne
+func _mark(pos: Vector2, r := 4.0) -> void:
+	_tip_marker.visible = true
+	var k := 1.0 + 0.12 * sin(_tip_t * 6.0)
+	_tip_marker.position = MeshUtil.v3(pos, 0.4)
+	_tip_marker.scale = Vector3.ONE * (r / 3.5) * k
+
+func _nearest_hazard(from: Vector2) -> Vector2:
+	var best := INF
+	var out := from
+	for rk in world.rocks:
+		var d: float = from.distance_to(rk.pos)
+		if d < best:
+			best = d
+			out = rk.pos
+	for b in world.bodies:
+		if b.kind == SimBody.Kind.MINE and b.alive:
+			var d := from.distance_to(b.pos)
+			if d < best:
+				best = d
+				out = b.pos
+	return out
 
 func _build_environment() -> void:
 	Ocean.setup(2.0, 0.6, true)
@@ -518,7 +598,7 @@ func _show_end() -> void:
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", -10)
 	top.add_child(tv)
-	tv.add_child(UiTheme.label(tr("KAZANDIN!") if sc.rank == 1 else tr("%d. SIRA") % sc.rank, 84, UiTheme.YELLOW, true, 16))
+	tv.add_child(UiTheme.label(tr("EĞİTİM TAMAM!") if world.tutorial and sc.rank == 1 else tr("KAZANDIN!") if sc.rank == 1 else tr("%d. SIRA") % sc.rank, 84, UiTheme.YELLOW, true, 16))
 	tv.add_child(UiTheme.label("%s · %s" % [tr(world.player.cls.name), tr(SimWorld.DIFFICULTY_NAMES[world.difficulty])], 34, Color(1, 1, 1, 0.8)))
 	var rows := [
 		["Sıralama", sc.placement], ["Elemeler", sc.elims], ["Verilen hasar", sc.damage],
@@ -568,7 +648,9 @@ func _show_end() -> void:
 	end_panel.scale = Vector2(0.85, 0.85)
 	end_panel.pivot_offset = end_panel.size * 0.5
 	create_tween().tween_property(end_panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
-	if config.get("autopilot", false) or fast_forward:
+	if world.tutorial:
+		note.text = "Eğitim tamam! Artık gerçek maçlara hazırsın."
+	elif config.get("autopilot", false) or fast_forward:
 		note.text = "Deneme maçı · sıralamaya gönderilmez"
 	else:
 		_submit_online(sc, note, lbb)
@@ -655,10 +737,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				_set_paused(not paused)
 
+var _dbg_f := 0
+
 func _physics_process(_delta: float) -> void:
 	if paused:
 		return
 	var p := world.player
+	_dbg_f += 1
+	if _dbg_f == 20 and "--ropeshot" in OS.get_cmdline_user_args():   # geliştirme: halat görüntüsü
+		var t: SimBody = world.ships[1]
+		p.pos = t.pos + Vector2(-11, 3)
+		p.spawn_protect = 0.0
+		t.spawn_protect = 0.0
+		world.fire_or_release(p)
 	if config.get("autopilot", false):
 		for i in (8 if fast_forward and not world.finished else 1):
 			world.step(DT)
@@ -784,36 +875,36 @@ func _sync_audio(delta: float) -> void:
 		Sfx.play("reel", -10.0, randf_range(0.95, 1.05), 0.1)
 
 func _sync_ropes() -> void:
+	var delta := get_process_delta_time()
 	while rope_views.size() < world.ropes.size():
-		var mi := MeshUtil.cylinder(0.09, 1.0, rope_mat.duplicate(), Vector3.ZERO, 6)
-		add_child(mi)
-		rope_views.append(mi)
+		var rv := RopeView.new()
+		add_child(rv)
+		rope_views.append(rv)
 	for i in rope_views.size():
-		var mi := rope_views[i]
+		var rv: RopeView = rope_views[i]
 		if i >= world.ropes.size():
-			mi.visible = false
+			rv.visible = false
 			continue
 		var r := world.ropes[i]
-		var a := MeshUtil.v3(r.owner.pos, 1.1)
-		var b := MeshUtil.v3(r.hook_pos(), 0.9)
-		var d := b - a
-		var len := d.length()
-		if len < 0.05:
-			mi.visible = false
-			continue
-		mi.visible = true
-		mi.position = (a + b) * 0.5
-		var up := d / len
-		var basis := Basis()
-		var x := up.cross(Vector3.FORWARD)
-		if x.length() < 0.01:
-			x = up.cross(Vector3.RIGHT)
-		x = x.normalized()
-		basis = Basis(x, up, x.cross(up).normalized())
-		mi.basis = basis.scaled(Vector3(1, len, 1))
+		rv.visible = true
+		var o := r.owner
+		# halat çekenin kıçındaki vinçten çıkar, hedefin teknesine (çekene bakan bordaya) takılır
+		var stern := o.pos - o.forward() * o.half_len * 0.75 if o.is_ship() else o.pos
+		var a := MeshUtil.v3(stern, 1.3)
+		var hp := r.hook_pos()
+		var fly := 1.0
+		if r.state == SimRope.State.ATTACHED:
+			var to_o := (stern - r.target.pos)
+			if to_o.length() > 0.01:
+				hp = r.target.pos + to_o.normalized() * r.target.radius * 0.9
+		else:
+			fly = clampf(r.fly_t / maxf(r.fly_total, 0.001), 0.0, 1.0)
+		var b := MeshUtil.v3(hp, 1.1)
+		var dist := stern.distance_to(hp)
+		var slack := maxf(0.0, r.length - dist) if r.state == SimRope.State.ATTACHED else 0.0
 		var k := clampf(r.tension / maxf(r.fmax, 0.01), 0.0, 1.0)
-		var m: StandardMaterial3D = mi.mesh.material
-		m.albedo_color = Color(0.85, 0.75, 0.5).lerp(Color(1, 0.25, 0.15), k)
+		var thick := 1.35 if (o == world.player or r.target == world.player) else 1.0
+		rv.update(a, b, slack, k, fly, r.overload_t > 0.0, thick, delta)
 
 func _sync_hazard(t: float) -> void:
 	var h := world.hazard
@@ -856,7 +947,7 @@ func _sync_hud() -> void:
 	hp_fill.bg_color = UiTheme.RED.lerp(UiTheme.GREEN, clampf(p.hp / p.max_hp, 0.0, 1.0))
 	hp_label.text = "%s  ·  %d" % [Loc.up(tr(p.cls.name)), int(ceil(p.hp))] if not p.ghost else tr("HAYALET")
 	var left := int(maxf(0.0, SimWorld.TIME_LIMIT - (world.end_time if world.finished else world.time)))
-	info_label.text = tr("KALAN %d   %d:%02d") % [world.race_count(), left / 60, left % 60]
+	info_label.text = tr("KALAN %d   %d:%02d") % [world.race_count(), left / 60, left % 60] if not world.tutorial else tr("EĞİTİM · KALAN %d") % world.race_count()
 	if p.rope_out != null:
 		controls.rope_label = "BIRAK"
 		controls.rope_attached = true

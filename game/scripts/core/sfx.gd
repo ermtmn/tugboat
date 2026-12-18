@@ -63,7 +63,7 @@ func music(name: String) -> void:
 		_music.stream = st
 		_music.volume_db = -40.0
 		_music.play())
-	tw.tween_property(_music, "volume_db", -13.0 if name == "battle" else -11.0, 0.8)
+	tw.tween_property(_music, "volume_db", -14.0 if name == "battle" else -15.0, 1.2)
 
 ## Aynı sesi çok sık çalma (min_gap saniye)
 func play(name: String, volume_db := 0.0, pitch := 1.0, min_gap := 0.05) -> void:

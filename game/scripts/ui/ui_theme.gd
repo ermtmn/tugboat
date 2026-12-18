@@ -58,11 +58,14 @@ static func box(color: Color, radius := 24, shadow := 0, shadow_color := Color(0
 
 ## Tıknaz mobil düğme: alt kenarda koyu "kalınlık", basınca çöker.
 static func style_button(b: Button, color: Color, font_size := 40, text_color := WHITE) -> void:
-	var normal := box(color, 28, 10, color.darkened(0.35))
-	var hover := box(color.lightened(0.08), 28, 10, color.darkened(0.35))
-	var pressed := box(color.darkened(0.08), 28, 3, color.darkened(0.35))
-	pressed.content_margin_top = 19
-	var disabled := box(color.darkened(0.5), 28, 6, Color(0, 0, 0, 0.3))
+	# sade "premium" görünüm: ince kalınlık + yumuşak gölge
+	var normal := box(color, 22, 5, color.darkened(0.3))
+	var hover := box(color.lightened(0.06), 22, 5, color.darkened(0.3))
+	var pressed := box(color.darkened(0.06), 22, 1, color.darkened(0.3))
+	pressed.content_margin_top = 16
+	var disabled := box(color.darkened(0.5), 22, 3, Color(0, 0, 0, 0.3))
+	for sb in [normal, hover]:
+		_soft_shadow(sb)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
@@ -120,9 +123,38 @@ static func label(text: String, size := 32, color := WHITE, is_bold := false, ou
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
 	return l
 
-static func panel(color := Color(0.06, 0.16, 0.27, 0.94), radius := 36) -> PanelContainer:
+static func _soft_shadow(sb: StyleBoxFlat) -> void:
+	sb.shadow_color = Color(0, 0, 0, 0.22)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0, 4)
+
+## Yarı saydam "cam" yüzey: ince açık kenar, yumuşak gölge (lobi için)
+static func glass(radius := 26, alpha := 0.62) -> StyleBoxFlat:
+	var sb := box(Color(0.03, 0.09, 0.16, alpha), radius)
+	sb.border_width_left = 2
+	sb.border_width_right = 2
+	sb.border_width_top = 2
+	sb.border_width_bottom = 2
+	sb.border_color = Color(1, 1, 1, 0.1)
+	_soft_shadow(sb)
+	return sb
+
+## Cam düğme (ikincil işlevler)
+static func style_glass_button(b: Button, font_size := 32) -> void:
+	var n := glass(24, 0.6)
+	var h := glass(24, 0.72)
+	var p := glass(24, 0.8)
+	p.content_margin_top = 16
+	for k in [["normal", n], ["hover", h], ["pressed", p], ["hover_pressed", p], ["disabled", n]]:
+		b.add_theme_stylebox_override(k[0], k[1])
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_font_override("font", bold())
+	b.add_theme_font_size_override("font_size", fs(font_size))
+
+static func panel(color := Color(0.06, 0.16, 0.27, 0.94), radius := 30) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := box(color, radius, 12, Color(0, 0, 0, 0.3))
+	var sb := box(color, radius, 4, Color(0, 0, 0, 0.3))
+	_soft_shadow(sb)
 	sb.content_margin_left = 32
 	sb.content_margin_right = 32
 	sb.content_margin_top = 24

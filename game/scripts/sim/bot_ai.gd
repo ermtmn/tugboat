@@ -7,7 +7,10 @@ const PARAMS := [
 	{"think": 0.6, "aim_deg": 25.0, "rope": 0.25, "ability": 0.25, "hazard": 0.5, "lead": 0.0, "power": 0.75},
 	{"think": 0.35, "aim_deg": 12.0, "rope": 0.55, "ability": 0.5, "hazard": 0.85, "lead": 0.5, "power": 0.9},
 	{"think": 0.18, "aim_deg": 4.0, "rope": 0.85, "ability": 0.8, "hazard": 1.0, "lead": 1.0, "power": 1.0},
+	# eğitim: yavaş, halat atmaz, yetenek kullanmaz, tehlikeden zor kaçar
+	{"think": 1.1, "aim_deg": 45.0, "rope": 0.0, "ability": 0.0, "hazard": 0.25, "lead": 0.0, "power": 0.4},
 ]
+const TUTORIAL := 3
 
 var p: Dictionary
 var rng := RandomNumberGenerator.new()
@@ -18,7 +21,7 @@ var hold_time := 5.0
 var retreat_t := 0.0
 
 func _init(diff: int, seed_: int) -> void:
-	p = PARAMS[clampi(diff, 0, 2)]
+	p = PARAMS[clampi(diff, 0, 3)]
 	rng.seed = seed_
 	think_t = rng.randf_range(0.0, p.think)
 

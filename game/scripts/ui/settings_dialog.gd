@@ -41,45 +41,6 @@ func _ready() -> void:
 		Profile.haptics = on
 		Profile.save()
 		Sfx.haptic(40))
-	# grafik
-	var gr := HBoxContainer.new()
-	gr.add_theme_constant_override("separation", 16)
-	v.add_child(gr)
-	var gl := UiTheme.label("Grafik", 40, UiTheme.WHITE, true)
-	gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gr.add_child(gl)
-	var g := ButtonGroup.new()
-	for q in [["low", "DÜŞÜK"], ["high", "YÜKSEK"]]:
-		var b := UiTheme.toggle(q[1], g, Profile.quality == q[0], 32)
-		b.custom_minimum_size = Vector2(210, 96)
-		var qq: String = q[0]
-		b.toggled.connect(func(on):
-			if on:
-				Profile.quality = qq
-				Profile.save())
-		gr.add_child(b)
-	var note := UiTheme.label("Düşük: gölgeler kapalı, daha az pil kullanır.", 26, Color(1, 1, 1, 0.6))
-	v.add_child(note)
-	# dil
-	var lr := HBoxContainer.new()
-	lr.add_theme_constant_override("separation", 16)
-	v.add_child(lr)
-	var ll := UiTheme.label("Dil", 40, UiTheme.WHITE, true)
-	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lr.add_child(ll)
-	var lg := ButtonGroup.new()
-	var cur := TranslationServer.get_locale().substr(0, 2)
-	for q in [["tr", "TÜRKÇE"], ["en", "ENGLISH"]]:
-		var b := UiTheme.toggle(q[1], lg, cur == q[0], 30)
-		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		b.custom_minimum_size = Vector2(210, 96)
-		var code: String = q[0]
-		b.toggled.connect(func(on):
-			if on:
-				Profile.lang = code
-				Loc.apply(code)
-				Profile.save())
-		lr.add_child(b)
 	var priv := UiTheme.button("GİZLİLİK POLİTİKASI", UiTheme.NAVY_LIGHT, 32, Vector2(0, 96))
 	priv.pressed.connect(func(): OS.shell_open(PRIVACY_URL))
 	v.add_child(priv)

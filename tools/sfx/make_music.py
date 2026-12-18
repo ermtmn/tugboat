@@ -54,26 +54,45 @@ def render(buf, name):
 PROG = [(62,[50,57,62,65]),(60,[48,55,60,64]),(58,[46,53,58,62]),(57,[45,52,57,61]),
         (62,[50,57,62,65]),(65,[53,57,60,65]),(60,[48,55,60,64]),(57,[45,52,57,61])]
 
-# ---------------- MENÜ: 6/8 denizci havası, 96 BPM (dotted quarter = 1 vuruş)
-bpm=96; beat=60/bpm; bar=2*beat; bars=16
-buf=np.zeros(int(SR*bar*bars)+SR)
-mel_a=[74,76,77,76,74,72, 74,72,70,69,70,72, 70,69,67,69,70,72, 69,67,65,64,65,69]
+# ---------------- MENÜ: sakin, yormayan denizci havası (6/8, 66 BPM, re dorian)
+# yumuşak pad + gitar arpeji (Karplus-Strong) + ara sıra flüt + dalga ve martı uzaktan
+def ks(f, dur, damp=0.996):
+    n=int(dur*SR); N=max(2,int(SR/f)); buf=rng.uniform(-1,1,N); out=np.zeros(n)
+    for i in range(n):
+        out[i]=buf[i%N]; buf[i%N]=damp*0.5*(buf[i%N]+buf[(i+1)%N])
+    return lp(out, 2600)
+def pad(notes, dur):
+    n=int(dur*SR); x=sum(osc(midi(m),n,"sin")+0.35*osc(midi(m)*1.004,n,"tri") for m in notes)/len(notes)
+    return lp(x,1100)*adsr(n,0.6,0.3,0.85,0.8)
+def flute(m, dur):
+    n=int(dur*SR); t=np.arange(n)/SR
+    x=osc(midi(m),n,"sin",0.006)+0.15*osc(midi(m)*2,n,"sin")+0.04*lp(rng.standard_normal(n),3000)
+    return x*adsr(n,0.08,0.1,0.8,0.25)
+CALM=[(50,[50,57,62,65]),(46,[46,53,58,62]),(53,[53,57,60,65]),(48,[48,55,60,64])]
+bpm=66; beat=60/bpm; bar=2*beat; bars=24
+buf=np.zeros(int(SR*bar*bars)+SR*3)
+mel=[69,72,74,72,69,67, 65,67,69,67,65,62, 65,64,62,64,65,67, 69,67,65,64,62,62]
 for b in range(bars):
-    root, ch = PROG[b % 8]
-    t0=b*bar
-    e=beat/3  # sekizlik
-    # bas: oom (1) - pah (4)
-    place(buf, bass(root-24, e*2)*0.9, t0); place(buf, bass(root-17, e*2)*0.7, t0+beat)
-    # akordeon: 2,3 ve 5,6'da
-    for k in (1,2,4,5): place(buf, accordion(ch, e*0.9)*0.35, t0+k*e)
-    # hafif davul
-    place(buf, kick()*0.5, t0); place(buf, snare()*0.25, t0+beat)
-    for k in range(6): place(buf, hat()*0.12, t0+k*e)
-    # melodi (ikinci 8 ölçüde)
-    if b >= 8:
-        seg = mel_a[(b%4)*6:(b%4)*6+6]
-        for k,m in enumerate(seg): place(buf, pluck(m, e*1.1, "tri", 2500)*0.55, t0+k*e)
-render(buf[:int(SR*bar*bars)], "menu")
+    root, ch = CALM[b % 4]
+    t0=b*bar; e=beat/3
+    place(buf, pad(ch, bar*1.05)*0.5, t0)
+    place(buf, bass(root-12, bar*0.95)*0.35, t0)
+    arp=[ch[0], ch[1], ch[2], ch[3], ch[2], ch[1]]
+    for k,m in enumerate(arp):
+        place(buf, ks(midi(m+12), 1.2)*0.32, t0+k*e)
+    if 8 <= b < 20:
+        seg=mel[(b%4)*6:(b%4)*6+6]
+        for k,m in enumerate(seg):
+            if k % 2 == 0 or b % 2 == 1:
+                place(buf, flute(m+12, e*1.9)*0.16, t0+k*e)
+# deniz: yavaş dalgalanan uğultu
+n=len(buf); tt=np.arange(n)/SR
+waves=lp(rng.standard_normal(n),600)*(0.5+0.5*np.sin(2*np.pi*tt/7.5))**2
+buf+=waves*0.05
+L=int(SR*bar*bars)
+# döngü dikişi: kuyruk başa bindirilir
+tail=buf[L:L+SR*3].copy(); buf=buf[:L]; buf[:len(tail)]+=tail*np.linspace(1,0,len(tail))
+render(buf, "menu")
 
 # ---------------- MAÇ: 4/4, 132 BPM, sürükleyici
 bpm=132; beat=60/bpm; bar=4*beat; bars=16

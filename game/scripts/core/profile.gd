@@ -16,6 +16,7 @@ var ability := ShipClasses.ABILITY_TURBO
 var difficulty := 1
 var xp := 0
 var matches := 0
+var name_asked := false
 
 func _ready() -> void:
 	var cf := ConfigFile.new()
@@ -31,6 +32,7 @@ func _ready() -> void:
 		difficulty = cf.get_value("p", "difficulty", difficulty)
 		xp = cf.get_value("p", "xp", 0)
 		matches = cf.get_value("p", "matches", 0)
+		name_asked = cf.get_value("p", "name_asked", false)
 	else:
 		quality = _default_quality()
 	if not ShipClasses.DATA.has(cls):
@@ -66,6 +68,7 @@ func save() -> void:
 	cf.set_value("p", "difficulty", difficulty)
 	cf.set_value("p", "xp", xp)
 	cf.set_value("p", "matches", matches)
+	cf.set_value("p", "name_asked", name_asked)
 	cf.save(SAVE)
 	changed.emit()
 
@@ -74,7 +77,7 @@ func flag() -> String:
 	return country if country != "" else Loc.device_country()
 
 func config() -> Dictionary:
-	return {"class": cls, "ability": ability, "difficulty": difficulty}
+	return {"class": cls, "ability": ability, "difficulty": difficulty, "tutorial": matches == 0}
 
 # ------------------------------------------------------------------ seviye
 

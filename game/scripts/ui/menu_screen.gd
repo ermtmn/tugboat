@@ -31,6 +31,14 @@ var _cam_zoom := 0.0
 
 const BOAT_POS := Vector3(6.0, 0.0, -5.0)
 
+# parmakla döndürme / yakınlaştırma (yörünge kamera)
+var _yaw := 0.49
+var _pitch := 0.33
+var _dist := 21.0
+var _idle := 99.0
+var _touches := {}
+var _pinch_d := 0.0
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.theme()
@@ -46,6 +54,11 @@ func _ready() -> void:
 	_refresh()
 	Online.name_changed.connect(_refresh)
 	Sfx.music("menu")
+	# ilk açılışta kaptan adını sor (bir kez; sonra profil kartından değiştirilir)
+	if Online.player_name == "" and not Profile.name_asked and not "--shot" in OS.get_cmdline_user_args():
+		Profile.name_asked = true
+		Profile.save()
+		call_deferred("add_child", NameDialog.new())
 	if not Online.pending.is_empty() and Online.player_name != "":
 		Online.flush()
 	if "--picker" in OS.get_cmdline_user_args():   # geliştirme: ekran görüntüsü için
@@ -94,11 +107,48 @@ func _build_scene() -> void:
 
 func _place_camera() -> void:
 	var z := _cam_zoom
-	var target := BOAT_POS + Vector3(0, 1.2, 0)
-	var off := Vector3(9.0, 6.5, 17.0).lerp(Vector3(7.0, 5.0, 14.0), z)
-	var sway := Vector3(sin(_t * 0.15) * 1.2, 0, cos(_t * 0.12) * 0.6)
-	_cam.position = target + off + sway
-	_cam.look_at(target + Vector3(0.0, 0.6 - z * 0.4, 0), Vector3.UP)
+	var target := BOAT_POS + Vector3(0, 1.4, 0)
+	var yaw := _yaw
+	if _idle > 4.0:   # dokunulmadığında kamera yavaşça süzülür
+		yaw += sin(_t * 0.15) * 0.06
+	var d := _dist * lerpf(1.0, 0.8, z)
+	var off := Vector3(sin(yaw) * cos(_pitch), sin(_pitch), cos(yaw) * cos(_pitch)) * d
+	_cam.position = target + off
+	if _cam.position.y < 0.8:
+		_cam.position.y = 0.8
+	_cam.look_at(target, Vector3.UP)
+
+## Tek parmak sürükle = döndür, iki parmak kıstır = yakınlaştır, fare tekerleği = yakınlaştır
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			_touches[e.index] = e.position
+		else:
+			_touches.erase(e.index)
+		_pinch_d = 0.0
+	elif e is InputEventScreenDrag:
+		_touches[e.index] = e.position
+		_idle = 0.0
+		if _touches.size() >= 2:
+			var ks := _touches.keys()
+			var dd: float = (_touches[ks[0]] as Vector2).distance_to(_touches[ks[1]])
+			if _pinch_d > 0.0:
+				_dist = clampf(_dist * _pinch_d / maxf(dd, 1.0), 9.0, 32.0)
+			_pinch_d = dd
+		else:
+			_yaw -= e.relative.x * 0.006
+			_pitch = clampf(_pitch + e.relative.y * 0.004, 0.08, 0.95)
+	elif e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) and not DisplayServer.is_touchscreen_available():
+		_idle = 0.0
+		_yaw -= e.relative.x * 0.006
+		_pitch = clampf(_pitch + e.relative.y * 0.004, 0.08, 0.95)
+	elif e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_dist = clampf(_dist * 0.92, 9.0, 32.0)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_dist = clampf(_dist * 1.08, 9.0, 32.0)
+	elif e is InputEventMagnifyGesture:
+		_dist = clampf(_dist / e.factor, 9.0, 32.0)
 
 func _set_boat() -> void:
 	var d: Dictionary = ShipClasses.DATA[Profile.cls]
@@ -112,13 +162,13 @@ func _set_boat() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_idle += delta
 	Ocean.time = _t
 	var want := 1.0 if _picker.visible else 0.0
 	_cam_zoom = move_toward(_cam_zoom, want, delta * 2.0)
 	_place_camera()
 	if _holder != null:
-		if _picker.visible:
-			_holder.rotation.y += delta * 0.4
+
 		_holder.position.y = Ocean.height(_holder.position.x, _holder.position.z) * 0.8
 		var tl := Ocean.tilt(_holder.position.x, _holder.position.z, _holder.rotation.y, 14.0, 5.0)
 		_holder.rotation.z = tl.x * 0.7
@@ -129,161 +179,244 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ lobi arayüzü
 
 func _build_top(m: Dictionary) -> void:
-	# profil: seviye rozeti + ad + XP çubuğu (dokununca ad değiştir)
+	# profil: küçük cam hap — seviye halkası, ad, ince XP çizgisi (dokununca ad değiştir)
 	var prof := Button.new()
-	UiTheme.style_button(prof, Color(0.06, 0.16, 0.27, 0.92), 30)
+	UiTheme.style_glass_button(prof)
 	prof.position = Vector2(m.left, m.top)
-	prof.custom_minimum_size = Vector2(540, 128)
+	prof.custom_minimum_size = Vector2(430, 96)
 	prof.pressed.connect(func():
 		Sfx.tap()
 		add_child(NameDialog.new()))
 	_lobby.add_child(prof)
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_theme_constant_override("separation", 18)
-	h.position = Vector2(20, 16)
+	h.add_theme_constant_override("separation", 16)
+	h.position = Vector2(14, 12)
 	prof.add_child(h)
 	var badge := PanelContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.TEAL, 50, 6, UiTheme.TEAL.darkened(0.4)))
-	badge.custom_minimum_size = Vector2(84, 84)
+	var bsb := UiTheme.box(Color(0, 0, 0, 0), 36)
+	bsb.border_width_left = 4
+	bsb.border_width_right = 4
+	bsb.border_width_top = 4
+	bsb.border_width_bottom = 4
+	bsb.border_color = UiTheme.YELLOW
+	bsb.content_margin_left = 0
+	bsb.content_margin_right = 0
+	bsb.content_margin_top = 0
+	bsb.content_margin_bottom = 0
+	badge.add_theme_stylebox_override("panel", bsb)
+	badge.custom_minimum_size = Vector2(72, 72)
 	h.add_child(badge)
-	_level_lbl = UiTheme.label("1", 50, UiTheme.WHITE, true, 10)
+	_level_lbl = UiTheme.label("1", 40, UiTheme.WHITE, true)
 	_level_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_level_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_child(_level_lbl)
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 2)
+	v.add_theme_constant_override("separation", 6)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
-	_profile_name = UiTheme.label("", 42, UiTheme.WHITE, true, 8)
+	_profile_name = UiTheme.label("", 34, UiTheme.WHITE, true)
 	_profile_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_profile_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	v.add_child(_profile_name)
-	_xp_bar = UiTheme.bar(UiTheme.YELLOW, Vector2(360, 22))
-	v.add_child(_xp_bar)
-	_xp_lbl = UiTheme.label("", 22, Color(1, 1, 1, 0.75))
-	v.add_child(_xp_lbl)
+	var xr := HBoxContainer.new()
+	xr.add_theme_constant_override("separation", 12)
+	xr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(xr)
+	_xp_bar = UiTheme.bar(UiTheme.YELLOW, Vector2(200, 8))
+	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xr.add_child(_xp_bar)
+	_xp_lbl = UiTheme.label("", 26, Color(1, 1, 1, 0.6))
+	xr.add_child(_xp_lbl)
 
-	_best_lbl = UiTheme.label("", 28, UiTheme.YELLOW, true, 8)
-	_best_lbl.position = Vector2(m.left + 14, m.top + 140)
+	_best_lbl = UiTheme.label("", 26, Color(1, 0.85, 0.3, 0.9), true)
+	_best_lbl.position = Vector2(m.left + 18, m.top + 106)
 	_lobby.add_child(_best_lbl)
 
-	# başlık (ortada üst)
-	var title := VBoxContainer.new()
+	# başlık: tek satır, küçük, harf aralıklı
+	var title := Label.new()
+	title.text = "TUGBOAT  ARENA"
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	title.add_theme_font_override("font", UiTheme.bold())
+	title.add_theme_font_size_override("font_size", UiTheme.fs(54))
+	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_color_override("font_outline_color", Color(0, 0.06, 0.12, 0.55))
+	title.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	title.offset_top = m.top - 6
-	title.offset_left = -330
-	title.offset_right = 330
-	title.add_theme_constant_override("separation", -34)
+	title.offset_top = m.top + 18
+	title.offset_left = -400
+	title.offset_right = 400
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lobby.add_child(title)
-	var t1 := UiTheme.label("TUGBOAT", 92, UiTheme.YELLOW, true, 22)
-	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_child(t1)
-	var t2 := UiTheme.label("ARENA", 64, UiTheme.WHITE, true, 18)
-	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_child(t2)
 
-	# sağ üst: sıralama + ayarlar
-	var tr := HBoxContainer.new()
-	tr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tr.offset_right = -m.right
-	tr.offset_top = m.top
-	tr.offset_left = -m.right - 340
-	tr.alignment = BoxContainer.ALIGNMENT_END
-	tr.add_theme_constant_override("separation", 16)
-	_lobby.add_child(tr)
-	var lb := IconButton.make("trophy", UiTheme.TEAL, Vector2(190, 130), "SIRALAMA", 24)
+	# sağ üst: yalnız simgeli yuvarlak cam düğmeler
+	var tr_box := HBoxContainer.new()
+	tr_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tr_box.offset_right = -m.right
+	tr_box.offset_top = m.top
+	tr_box.offset_left = -m.right - 520
+	tr_box.alignment = BoxContainer.ALIGNMENT_END
+	tr_box.add_theme_constant_override("separation", 14)
+	_lobby.add_child(tr_box)
+	# dil: TR | EN
+	var lang := PanelContainer.new()
+	var lsb := UiTheme.glass(30, 0.6)
+	lsb.content_margin_left = 6
+	lsb.content_margin_right = 6
+	lsb.content_margin_top = 6
+	lsb.content_margin_bottom = 6
+	lang.add_theme_stylebox_override("panel", lsb)
+	lang.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr_box.add_child(lang)
+	var lh := HBoxContainer.new()
+	lh.add_theme_constant_override("separation", 4)
+	lang.add_child(lh)
+	var lg := ButtonGroup.new()
+	var cur := TranslationServer.get_locale().substr(0, 2)
+	for code in ["tr", "en"]:
+		var b := _pill(code.to_upper(), lg, cur == code, Vector2(88, 82))
+		var c: String = code
+		b.toggled.connect(func(on_: bool):
+			if on_ and c != TranslationServer.get_locale().substr(0, 2):
+				Sfx.play("select", -8.0)
+				Profile.lang = c
+				Loc.apply(c)
+				Profile.save())
+		lh.add_child(b)
+	var lb := IconButton.make("trophy", UiTheme.NAVY, Vector2(110, 110))
+	UiTheme.style_glass_button(lb)
+	lb.icon_color = UiTheme.YELLOW
+	lb.icon_scale = 0.28
 	lb.pressed.connect(func(): leaderboard_requested.emit())
-	tr.add_child(lb)
-	var st := IconButton.make("gear", UiTheme.NAVY_LIGHT, Vector2(130, 130))
+	tr_box.add_child(lb)
+	var st := IconButton.make("gear", UiTheme.NAVY, Vector2(110, 110))
+	UiTheme.style_glass_button(st)
+	st.icon_scale = 0.28
 	st.pressed.connect(func():
 		var d := SettingsDialog.new()
 		d.closed.connect(_on_settings_closed)
 		add_child(d))
-	tr.add_child(st)
+	tr_box.add_child(st)
+
+## Cam şerit içindeki seçilebilir hap düğme
+func _pill(text: String, g: ButtonGroup, on: bool, size: Vector2) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if text.length() == 2 else Node.AUTO_TRANSLATE_MODE_INHERIT
+	b.toggle_mode = true
+	b.button_group = g
+	b.button_pressed = on
+	b.custom_minimum_size = size
+	var off := UiTheme.box(Color(0, 0, 0, 0), 28)
+	var sel := UiTheme.box(Color(1, 1, 1, 0.92), 28)
+	for k in [["normal", off], ["hover", off], ["disabled", off], ["pressed", sel], ["hover_pressed", sel]]:
+		b.add_theme_stylebox_override(k[0], k[1])
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_font_override("font", UiTheme.bold())
+	b.add_theme_font_size_override("font_size", UiTheme.fs(28))
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+	b.add_theme_color_override("font_hover_color", UiTheme.WHITE)
+	b.add_theme_color_override("font_pressed_color", UiTheme.NAVY)
+	b.add_theme_color_override("font_hover_pressed_color", UiTheme.NAVY)
+	return b
 
 func _on_settings_closed() -> void:
 	_sun.shadow_enabled = Profile.quality == "high"
 
 func _build_bottom(m: Dictionary) -> void:
-	# sol alt: römorkör seçimi
+	# sol alt: römorkör kartı (cam)
 	_boat_btn = Button.new()
-	UiTheme.style_button(_boat_btn, Color(0.06, 0.16, 0.27, 0.92), 30)
+	UiTheme.style_glass_button(_boat_btn)
 	_boat_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_boat_btn.offset_left = m.left
 	_boat_btn.offset_bottom = -m.bottom
-	_boat_btn.offset_top = -m.bottom - 180
-	_boat_btn.offset_right = m.left + 470
+	_boat_btn.offset_top = -m.bottom - 140
+	_boat_btn.offset_right = m.left + 400
 	_boat_btn.pressed.connect(func():
 		Sfx.tap()
 		_show_picker(true))
 	_lobby.add_child(_boat_btn)
 	var bv := VBoxContainer.new()
 	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bv.add_theme_constant_override("separation", -6)
-	bv.position = Vector2(30, 14)
+	bv.add_theme_constant_override("separation", 0)
+	bv.position = Vector2(26, 14)
 	_boat_btn.add_child(bv)
-	bv.add_child(UiTheme.label("RÖMORKÖRÜN", 28, UiTheme.YELLOW, true))
-	_boat_lbl = UiTheme.label("", 66, UiTheme.WHITE, true, 14)
+	bv.add_child(UiTheme.label("RÖMORKÖRÜN", 24, Color(1, 1, 1, 0.55), true))
+	_boat_lbl = UiTheme.label("", 46, UiTheme.WHITE, true)
 	bv.add_child(_boat_lbl)
 	var ah := HBoxContainer.new()
 	ah.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ah.add_theme_constant_override("separation", 10)
+	ah.add_theme_constant_override("separation", 8)
 	bv.add_child(ah)
 	_ab_icon = IconSprite.new()
-	_ab_icon.custom_minimum_size = Vector2(48, 48)
+	_ab_icon.custom_minimum_size = Vector2(34, 34)
+	(_ab_icon as IconSprite).color = UiTheme.YELLOW
 	ah.add_child(_ab_icon)
-	_ab_lbl = UiTheme.label("", 32, Color(1, 1, 1, 0.9), true)
+	_ab_lbl = UiTheme.label("", 28, Color(1, 1, 1, 0.8))
 	ah.add_child(_ab_lbl)
-	var chg := UiTheme.label("DEĞİŞTİR  >", 26, UiTheme.TEAL.lightened(0.3), true)
-	chg.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	chg.offset_left = -220
-	chg.offset_top = -56
-	chg.offset_right = -22
-	chg.offset_bottom = -20
-	chg.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var chg := IconSprite.new()
+	chg.icon_id = "back"
+	chg.rotation = PI
+	chg.custom_minimum_size = Vector2(30, 30)
+	chg.size = Vector2(30, 30)
+	chg.pivot_offset = Vector2(15, 15)
+	chg.position = Vector2(400 - 56, 55)
+	chg.color = Color(1, 1, 1, 0.6)
 	_boat_btn.add_child(chg)
 
-	# sağ alt: zorluk + OYNA
+	# sağ alt: ince zorluk seçici + OYNA
 	var rv := VBoxContainer.new()
 	rv.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	rv.offset_right = -m.right
 	rv.offset_bottom = -m.bottom
-	rv.offset_left = -m.right - 500
-	rv.offset_top = -m.bottom - 290
+	rv.offset_left = -m.right - 420
+	rv.offset_top = -m.bottom - 300
 	rv.alignment = BoxContainer.ALIGNMENT_END
 	rv.add_theme_constant_override("separation", 14)
 	_lobby.add_child(rv)
+	var seg := PanelContainer.new()
+	var ssb := UiTheme.glass(34, 0.55)
+	ssb.content_margin_left = 6
+	ssb.content_margin_right = 6
+	ssb.content_margin_top = 6
+	ssb.content_margin_bottom = 6
+	seg.add_theme_stylebox_override("panel", ssb)
+	rv.add_child(seg)
 	var dh := HBoxContainer.new()
-	dh.add_theme_constant_override("separation", 10)
-	rv.add_child(dh)
+	dh.add_theme_constant_override("separation", 4)
+	seg.add_child(dh)
 	var dg := ButtonGroup.new()
 	for i in 3:
-		var b := UiTheme.toggle(["KOLAY", "ORTA", "ZOR"][i], dg, Profile.difficulty == i, 32)
-		b.custom_minimum_size = Vector2(0, 80)
+		var b := _pill(["KOLAY", "ORTA", "ZOR"][i], dg, Profile.difficulty == i, Vector2(0, 62))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var di := i
-		b.toggled.connect(func(on: bool):
-			if on:
+		b.toggled.connect(func(on_: bool):
+			if on_:
+				Sfx.play("select", -8.0)
 				Profile.difficulty = di
 				Profile.save())
 		dh.add_child(b)
+	if Profile.matches == 0:
+		var hint := UiTheme.label("İlk maçın eğitim: adım adım öğreteceğiz", 26, Color(1, 1, 1, 0.85), true)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		rv.add_child(hint)
+		rv.move_child(hint, 0)
 	var play := Button.new()
 	play.text = "OYNA"
-	play.custom_minimum_size = Vector2(0, 170)
-	UiTheme.style_button(play, UiTheme.YELLOW, 100, UiTheme.NAVY)
+	play.custom_minimum_size = Vector2(0, 132)
+	UiTheme.style_button(play, UiTheme.YELLOW, 76, UiTheme.NAVY)
 	play.pressed.connect(func():
 		Sfx.play("play")
 		Sfx.haptic(30, 0.8)
 		start_requested.emit(Profile.config()))
 	rv.add_child(play)
-	# OYNA hafifçe nefes alır (dikkat çeker)
-	play.pivot_offset = Vector2(250, 85)
+	play.pivot_offset = Vector2(210, 66)
 	var tw := play.create_tween().set_loops()
-	tw.tween_property(play, "scale", Vector2(1.03, 1.03), 0.7).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(play, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(play, "scale", Vector2(1.02, 1.02), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(play, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
 
 # ------------------------------------------------------------------ römorkör seçimi
 
@@ -294,7 +427,13 @@ func _build_picker(m: Dictionary) -> void:
 	_picker.visible = false
 	add_child(_picker)
 	# sol: sınıflar
-	var lp := UiTheme.panel(Color(0.06, 0.16, 0.27, 0.9), 32)
+	var lp := UiTheme.panel()
+	var lp_sb := UiTheme.glass(30, 0.7)
+	lp_sb.content_margin_left = 28
+	lp_sb.content_margin_right = 28
+	lp_sb.content_margin_top = 22
+	lp_sb.content_margin_bottom = 24
+	lp.add_theme_stylebox_override("panel", lp_sb)
 	lp.position = Vector2(m.left, m.top)
 	lp.custom_minimum_size = Vector2(500, 0)
 	_picker.add_child(lp)
@@ -334,7 +473,13 @@ func _build_picker(m: Dictionary) -> void:
 	lv.add_child(_cls_desc)
 
 	# sağ: özellikler + yetenek
-	var rp := UiTheme.panel(Color(0.06, 0.16, 0.27, 0.9), 32)
+	var rp := UiTheme.panel()
+	var rp_sb := UiTheme.glass(30, 0.7)
+	rp_sb.content_margin_left = 28
+	rp_sb.content_margin_right = 28
+	rp_sb.content_margin_top = 22
+	rp_sb.content_margin_bottom = 24
+	rp.add_theme_stylebox_override("panel", rp_sb)
 	rp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	rp.offset_right = -m.right
 	rp.offset_left = -m.right - 640
@@ -383,12 +528,12 @@ func _build_picker(m: Dictionary) -> void:
 	_ab_desc.custom_minimum_size = Vector2(560, 90)
 	rv.add_child(_ab_desc)
 	# sağ alt: TAMAM
-	var ok := UiTheme.button("TAMAM", UiTheme.GREEN, 56, Vector2(420, 150))
+	var ok := UiTheme.button("TAMAM", UiTheme.GREEN, 50, Vector2(380, 130))
 	ok.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ok.offset_right = -m.right
 	ok.offset_bottom = -m.bottom
-	ok.offset_left = -m.right - 420
-	ok.offset_top = -m.bottom - 150
+	ok.offset_left = -m.right - 342
+	ok.offset_top = -m.bottom - 110
 	ok.pressed.connect(func(): _show_picker(false))
 	_picker.add_child(ok)
 
@@ -415,7 +560,8 @@ func _refresh() -> void:
 	_bars.halat.value = d.rope_range / 26.0 * 100.0
 	var lv := Profile.level()
 	_level_lbl.text = str(lv.level)
-	_profile_name.text = Online.player_name if Online.player_name != "" else tr("Kaptan")
+	_profile_name.text = Online.player_name if Online.player_name != "" else tr("Kaptan adını yaz")
+	_profile_name.add_theme_color_override("font_color", UiTheme.WHITE if Online.player_name != "" else UiTheme.YELLOW)
 	_xp_bar.value = lv.frac * 100.0
 	_xp_lbl.text = tr("%d / %d XP") % [lv.into, lv.need]
 	_best_lbl.text = (tr("EN İYİ SKOR  %s") % LeaderboardScreen.fmt(Online.best_all)) if Online.best_all > 0 else ""

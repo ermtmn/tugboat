@@ -56,11 +56,14 @@ var _assist_times := {}
 
 # ------------------------------------------------------------------ kurulum
 
+## Eğitim maçı: 3 yavaş, saldırmayan bot; oyuncu az hasar alır ve batmaz (ilk maç kazanılsın)
+var tutorial := false
+
 func setup_match(player_class: String, player_ability: String, diff: int, seed_: int, player_is_bot := false) -> void:
 	rng.seed = seed_
 	difficulty = diff
 	_build_default_arena()
-	var n := 8
+	var n := 4 if tutorial else 8
 	var classes: Array = ShipClasses.ORDER
 	for i in n:
 		var ang := PI * 0.5 + TAU * float(i) / float(n)
@@ -74,7 +77,7 @@ func setup_match(player_class: String, player_ability: String, diff: int, seed_:
 			var cid: String = classes[rng.randi_range(0, classes.size() - 1)]
 			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false)
 			s.ability = ShipClasses.ABILITY_ORDER[rng.randi_range(0, ShipClasses.ABILITY_ORDER.size() - 1)]
-			bots[s.id] = BotAI.new(diff, rng.randi())
+			bots[s.id] = BotAI.new(BotAI.TUTORIAL if tutorial else diff, rng.randi())
 		s.color = SHIP_COLORS[i % SHIP_COLORS.size()]
 		s.spawn_protect = SPAWN_PROTECT
 
@@ -622,6 +625,9 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 		source.stat_damage += minf(amount, t.hp)
 		t.last_hitter = source
 		t.last_hit_time = time
+	if tutorial and t.is_player:
+		amount *= 0.3
+		t.hp = maxf(t.hp - amount, t.max_hp * 0.2) + amount   # eğitimde oyuncu batmaz
 	t.hp -= amount
 	if kind != "girdap" or amount >= 1.0:
 		_emit({"type": "hit", "ship": t, "amount": amount, "kind": kind, "source": source})
@@ -659,7 +665,7 @@ func _check_end() -> void:
 	for s in ships:
 		if s.in_race():
 			alive_ships.append(s)
-	if alive_ships.size() <= 1 or time >= TIME_LIMIT:
+	if alive_ships.size() <= 1 or (time >= TIME_LIMIT and not tutorial):
 		finished = true
 		end_time = time
 		alive_ships.sort_custom(func(x: SimBody, y: SimBody) -> bool: return x.hp > y.hp)
