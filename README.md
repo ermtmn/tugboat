@@ -2,7 +2,7 @@
 
 Römorkörlerle oynanan, 2–8 oyunculu online arena oyunu.
 
-> **Durum:** Faz 0 tamamlandı → Faz 1 teknik tasarım. `game/` altında yalnız derleme testi için boş Godot projesi var.
+> **Durum:** Faz 1 teknik tasarım — karar bekliyor. `game/` altında yalnız derleme testi için boş Godot projesi var.
 > Web test: https://ermtmn.github.io/tugboat/
 
 ## Kısa özet (V1 kapsamı)
@@ -19,6 +19,14 @@ Römorkörlerle oynanan, 2–8 oyunculu online arena oyunu.
 ## Belgeler
 
 - [Derleme ve test (Web, iOS)](docs/derleme.md)
+
+### Faz 1 — Teknik tasarım
+- [Özet ve karar listesi](docs/faz1/00-ozet-ve-kararlar.md)
+- [Fizik kural kitabı](docs/faz1/01-fizik-kural-kitabi.md)
+- [Ağ mesajları sözlüğü](docs/faz1/02-ag-mesajlari.md)
+- [Veri modeli](docs/faz1/03-veri-modeli.md)
+- [Sesli sohbet servis seçimi](docs/faz1/04-sesli-sohbet.md)
+- [Sunucu ve barındırma](docs/faz1/05-sunucu-ve-barindirma.md)
 
 ### Faz 0
 - [Gereksinim takip matrisi](docs/faz0/01-gereksinim-matrisi.md)
