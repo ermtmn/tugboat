@@ -52,6 +52,6 @@ Römorkörlerle oynanan, botlara karşı tek kişilik arena oyunu; online sıral
 
 ## Teşekkür
 
-- Tekne modelleri: Azaleasan — Catch & Capital (dokular Poly Haven, CC0)
+- Römorkör modelleri: Azaleasan — Catch & Capital resmî tekne kodundan üretildi (dokular Poly Haven, CC0)
 - Liman, deniz, rıhtım ve arena nesneleri: Azaleasan — Catch & Capital (dokular Poly Haven, CC0)
 - Yazı tipi: Baloo 2 — SIL Open Font License

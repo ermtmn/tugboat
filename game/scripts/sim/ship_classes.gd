@@ -12,25 +12,25 @@ const DATA := {
 	LIGHT: {
 		"name": "Hafif", "mass": 1.0, "vmax": 14.0, "accel": 10.0, "turn": 140.0, "hp": 80.0,
 		"rope_range": 18.0, "fmax": 8.0, "reel": 5.0, "rope_cd": 2.0, "length": 6.8, "width": 2.2,
-		"model": "res://assets/boats/kompozit.glb",
+		"model": "res://assets/boats/tug_hafif.glb",
 		"desc": "Hızlı, çevik, kırılgan",
 	},
 	STANDARD: {
 		"name": "Standart", "mass": 1.5, "vmax": 11.0, "accel": 7.0, "turn": 110.0, "hp": 100.0,
 		"rope_range": 20.0, "fmax": 10.0, "reel": 4.0, "rope_cd": 2.5, "length": 7.3, "width": 2.6,
-		"model": "res://assets/boats/yengecci.glb",
+		"model": "res://assets/boats/tug_standart.glb",
 		"desc": "Her işi orta düzeyde yapar",
 	},
 	HEAVY: {
 		"name": "Ağır", "mass": 2.5, "vmax": 8.0, "accel": 4.5, "turn": 75.0, "hp": 140.0,
 		"rope_range": 16.0, "fmax": 14.0, "reel": 3.0, "rope_cd": 3.0, "length": 9.7, "width": 3.2,
-		"model": "res://assets/boats/trol.glb",
+		"model": "res://assets/boats/tug_agir.glb",
 		"desc": "Yavaş ama güçlü, dayanıklı",
 	},
 	SUPPORT: {
 		"name": "Destek", "mass": 1.3, "vmax": 10.0, "accel": 6.0, "turn": 120.0, "hp": 90.0,
 		"rope_range": 26.0, "fmax": 9.0, "reel": 5.0, "rope_cd": 1.5, "length": 7.3, "width": 2.4,
-		"model": "res://assets/boats/kucukgirgir.glb",
+		"model": "res://assets/boats/tug_destek.glb",
 		"desc": "Uzun halat, sık atış",
 	},
 }
