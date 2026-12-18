@@ -118,15 +118,36 @@ func _place_camera() -> void:
 		_cam.position.y = 0.8
 	_cam.look_at(target, Vector3.UP)
 
-## Tek parmak sürükle = döndür, iki parmak kıstır = yakınlaştır, fare tekerleği = yakınlaştır
-func _unhandled_input(e: InputEvent) -> void:
+## Tek parmak sürükle = döndür, iki parmak kıstır = yakınlaştır, fare tekerleği = yakınlaştır.
+## _input kullanılır (arayüz dokunuşu yutmasın); düğme/panel üstünde başlayan dokunuşlar sayılmaz.
+var _ui_touches := {}
+
+func _blocked_at(pos: Vector2) -> bool:
+	for c in get_children():
+		if c is NameDialog or c is SettingsDialog:
+			return true
+	var roots: Array = [_lobby] if _lobby.visible else [_picker]
+	for r in roots:
+		for n in (r as Node).find_children("*", "Control", true, false):
+			var ctl := n as Control
+			if ctl.is_visible_in_tree() and ctl.mouse_filter == Control.MOUSE_FILTER_STOP and (ctl is BaseButton or ctl is PanelContainer) and ctl.get_global_rect().has_point(pos):
+				return true
+	return false
+
+func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
+			if _blocked_at(e.position):
+				_ui_touches[e.index] = true
+				return
 			_touches[e.index] = e.position
 		else:
 			_touches.erase(e.index)
+			_ui_touches.erase(e.index)
 		_pinch_d = 0.0
 	elif e is InputEventScreenDrag:
+		if _ui_touches.has(e.index) or not _touches.has(e.index):
+			return
 		_touches[e.index] = e.position
 		_idle = 0.0
 		if _touches.size() >= 2:
@@ -138,10 +159,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_yaw -= e.relative.x * 0.006
 			_pitch = clampf(_pitch + e.relative.y * 0.004, 0.08, 0.95)
-	elif e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) and not DisplayServer.is_touchscreen_available():
-		_idle = 0.0
-		_yaw -= e.relative.x * 0.006
-		_pitch = clampf(_pitch + e.relative.y * 0.004, 0.08, 0.95)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_dist = clampf(_dist * 0.92, 9.0, 32.0)

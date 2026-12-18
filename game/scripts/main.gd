@@ -16,6 +16,9 @@ func _ready() -> void:
 				show_menu())
 	if OS.has_feature("movie") or "--demo" in OS.get_cmdline_user_args():
 		_start({"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_TURBO, "difficulty": 1, "autopilot": true})
+	elif "--orbittest" in OS.get_cmdline_user_args():
+		show_menu()
+		add_child(load("res://scripts/dev/t_orbit.gd").new())
 	elif "--iconshot" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/dev/icon_scene.gd").new())
 	elif "--play" in OS.get_cmdline_user_args():
