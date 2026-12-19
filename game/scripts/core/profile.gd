@@ -45,6 +45,17 @@ func _ready() -> void:
 		Loc.apply("tr")
 		country = "tr"
 
+## "Verilerimi sil": ilerleme ve seçimler sıfırlanır; ses/müzik/titreşim/dil ayarları kalır.
+func reset_progress() -> void:
+	cls = ShipClasses.STANDARD
+	ability = ShipClasses.ABILITY_WATER
+	country = ""
+	xp = 0
+	matches = 0
+	name_asked = false
+	save()
+	changed.emit()
+
 ## Eski/yavaş cihazlarda düşük kalite ile başla (Apple: iyi varsayılanlar)
 func _default_quality() -> String:
 	if OS.get_name() == "iOS":

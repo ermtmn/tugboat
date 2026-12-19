@@ -9,7 +9,7 @@
           "s"
         ],
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || (newData.child('s').val() > data.child('s').val() && now - data.child('t').val() > 60000) || newData.child('s').val() === data.child('s').val())",
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || !data.exists() || (newData.child('s').val() > data.child('s').val() && now - data.child('t').val() > 60000) || newData.child('s').val() === data.child('s').val())",
           ".validate": "newData.hasChildren(['n', 's', 'c', 'd', 't', 'm']) && root.child('names').child(newData.child('n').val().toLowerCase()).val() === auth.uid",
           "n": {
             ".validate": "newData.isString() && newData.val().toLowerCase().matches(/^[a-z0-9çğıöşü_-][a-z0-9çğıöşü _-]{1,14}[a-z0-9çğıöşü_-]$/)"
@@ -51,7 +51,7 @@
           ],
           ".validate": "$week.matches(/^[0-9]{4}-W[0-9]{2}$/)",
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || (newData.child('s').val() > data.child('s').val() && now - data.child('t').val() > 60000) || newData.child('s').val() === data.child('s').val())",
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || !data.exists() || (newData.child('s').val() > data.child('s').val() && now - data.child('t').val() > 60000) || newData.child('s').val() === data.child('s').val())",
             ".validate": "newData.hasChildren(['n', 's', 'c', 'd', 't', 'm']) && root.child('names').child(newData.child('n').val().toLowerCase()).val() === auth.uid",
             "n": {
               ".validate": "newData.isString() && newData.val().toLowerCase().matches(/^[a-z0-9çğıöşü_-][a-z0-9çğıöşü _-]{1,14}[a-z0-9çğıöşü_-]$/)"

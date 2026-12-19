@@ -172,3 +172,9 @@ BİLDİR,REPORT,BİLDİR
 Bu hafta %d+,Week #%d+,Bu hafta %d+
 Tüm zamanlar %d+,All time #%d+,Tüm zamanlar %d+
 Destek ve bildirim: support@azaleasan.com,Support & reports: support@azaleasan.com,Destek ve bildirim: support@azaleasan.com
+VERİLERİMİ SİL,DELETE MY DATA,VERİLERİMİ SİL
+VERİLERİN SİLİNSİN Mİ?,DELETE YOUR DATA?,VERİLERİN SİLİNSİN Mİ?
+"Kaptan adın, sıralamadaki skorların, oyuncu hesabın, seviyen ve ilerlemen kalıcı olarak silinir. Bu işlem geri alınamaz.","Your captain name, leaderboard scores, player account, level and progress will be permanently deleted. This cannot be undone.","Kaptan adın, sıralamadaki skorların, oyuncu hesabın, seviyen ve ilerlemen kalıcı olarak silinir. Bu işlem geri alınamaz."
+SİL,DELETE,SİL
+Siliniyor…,Deleting…,Siliniyor…
+Silinemedi. İnternet bağlantını kontrol edip tekrar dene.,Couldn't delete. Check your internet connection and try again.,Silinemedi. İnternet bağlantını kontrol edip tekrar dene.

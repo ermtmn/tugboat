@@ -265,6 +265,41 @@ func rank_of(list_path: String, score: int) -> int:
 		return 0
 	return (r.data.size() if r.data is Dictionary else 0) + 1
 
+## "Verilerimi sil": sunucudaki sıralama kayıtlarını, adı ve anonim hesabı, sonra cihazdaki kaydı siler.
+## Başarısızsa (bağlantı yok vb.) false döner ve hiçbir şeyi yerelde silmez.
+func delete_all() -> bool:
+	var tok := await ensure_auth()
+	if tok == "" or uid == "":
+		return false
+	var now := Time.get_unix_time_from_system()
+	var paths := ["lb/all/" + uid]
+	for w in [week_id(now), week_id(now - 7 * 86400)]:
+		paths.append("lb/wk/%s/%s" % [w, uid])
+	for w in best_week:
+		if not ("lb/wk/%s/%s" % [w, uid]) in paths:
+			paths.append("lb/wk/%s/%s" % [w, uid])
+	if player_name != "":
+		paths.append("names/" + NameFilter.key(player_name).uri_encode())
+	for path in paths:
+		var r := await _http(HTTPClient.METHOD_DELETE, _db(path, "", tok))
+		if r.code != 200:
+			return false
+	await _http(HTTPClient.METHOD_POST, "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + FirebaseConfig.API_KEY,
+		JSON.stringify({"idToken": tok}), PackedStringArray(["Content-Type: application/json", BUNDLE_HEADER]))
+	uid = ""
+	player_name = ""
+	best_all = 0
+	best_week = {}
+	pending = {}
+	hidden = {}
+	_refresh = ""
+	_token = ""
+	_token_until = 0.0
+	SecureStore.erase(KC_REFRESH)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	name_changed.emit()
+	return true
+
 ## Uygunsuz adı bildirir (her oyuncu bir kişiyi bir kez) ve bu cihazda gizler.
 func report(target_uid: String, name: String) -> bool:
 	hide(target_uid)
