@@ -515,7 +515,10 @@ func _build_hud() -> void:
 	gh.add_theme_constant_override("separation", 20)
 	gv.add_child(gh)
 	var ff := UiTheme.button("SONUCU GÖR", UiTheme.TEAL, 34, Vector2(320, 96))
-	ff.pressed.connect(func(): fast_forward = true)
+	ff.pressed.connect(func():
+		ghost_panel.visible = false
+		world.finish_now()
+		_consume_events())
 	gh.add_child(ff)
 	var rs := UiTheme.button("TEKRAR", UiTheme.ORANGE, 34, Vector2(260, 96))
 	rs.pressed.connect(func(): restart.emit())

@@ -737,6 +737,24 @@ func _check_end() -> void:
 		winner = alive_ships[0] if alive_ships.size() > 0 else null
 		_emit({"type": "match_end", "winner": winner})
 
+## Oyuncu elendikten sonra "Sonucu gör": maçı hemen bitirir. Oyuncunun sırası ve puanı
+## elendiği anda belli olduğundan sonucu değişmez; kalan botlar can sırasına göre sıralanır.
+func finish_now() -> void:
+	if finished:
+		return
+	var alive_ships: Array[SimBody] = []
+	for s in ships:
+		if s.in_race():
+			alive_ships.append(s)
+	finished = true
+	end_time = time
+	alive_ships.sort_custom(func(x: SimBody, y: SimBody) -> bool: return x.hp > y.hp)
+	for i in alive_ships.size():
+		alive_ships[i].elim_rank = i + 1
+		alive_ships[i].elim_time = time
+	winner = alive_ships[0] if alive_ships.size() > 0 else null
+	_emit({"type": "match_end", "winner": winner})
+
 ## docs/faz1/06 §3 puan sistemi
 func compute_score(s: SimBody) -> Dictionary:
 	var rank := s.elim_rank if s.elim_rank > 0 else race_count()
