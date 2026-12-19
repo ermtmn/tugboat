@@ -29,3 +29,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 | [0023](0023-dil-bayrak-muzik.md) | İki dil (TR/EN), ülke bayrağı, müzik | Kabul |
 | [0024](0024-kayaliklar-ve-su-topu.md) | Kayalıklar batırır; Turbo yerine Su topu | Kabul |
 | [0025](0025-iskele-kaldirildi-kopru-ici.md) | İskele kaldırıldı; köprü içi; yumuşak menü sesleri | Kabul |
+| [0026](0026-yalniz-kayalik-batirir.md) | Yalnız kayalık batırır; rıhtım önü kayalık şeridi | Kabul |

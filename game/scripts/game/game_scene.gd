@@ -102,7 +102,7 @@ func _start_tips() -> void:
 		{"text": "İşaretli rakibe yaklaş", "key": "joy", "step": "approach"},
 		{"text": "HALAT düğmesine bas: kanca rakibe takılır", "key": "rope", "step": "rope"},
 		{"text": "SAR'a basılı tut: halatı sar, rakibi kendine çek", "key": "reel", "step": "reel"},
-		{"text": "Rakibi işaretli kayaya ya da mayına sürükle!", "key": "joy", "step": "hazard"},
+		{"text": "Rakibi işaretli kayalığa sürükle ya da it: kayalığa değen batar!", "key": "joy", "step": "hazard"},
 		{"text": "Mor düğmeye bas: rakibe su sık, onu it!", "key": "ability", "step": "ability"},
 		{"text": "Harika! Kalan rakipleri de aynı şekilde ele", "key": "", "step": "finish"},
 	]
@@ -224,12 +224,6 @@ func _nearest_hazard(from: Vector2) -> Vector2:
 		if d < best:
 			best = d
 			out = rk.pos
-	for b in world.bodies:
-		if b.kind == SimBody.Kind.MINE and b.alive:
-			var d := from.distance_to(b.pos)
-			if d < best:
-				best = d
-				out = b.pos
 	return out
 
 func _build_environment() -> void:

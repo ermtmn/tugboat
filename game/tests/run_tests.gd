@@ -24,6 +24,7 @@ func _init() -> void:
 	t_online_helpers()
 	t15_reef_sinks()
 	t16_water_cannon()
+	t17_only_reefs_sink()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -135,7 +136,7 @@ func t05_elimination_breaks_rope() -> void:
 	w.add_ship(ShipClasses.STANDARD, Vector2(6, 0), PI, "B", false)
 	w.fire_or_release(a)
 	run(w, 0.5)
-	w.apply_damage(a, 999.0, null, "test")
+	w.apply_damage(a, 999.0, null, "kaya")   # yalnız kayalık batırır
 	check(a.rope_out == null and w.ropes.is_empty(), "halat aynı adımda koptu")
 
 func t06_cornered_overload() -> void:
@@ -367,3 +368,16 @@ func t16_water_cannon() -> void:
 	run(w, 2.0)
 	check(t.pos.x - x0 > 3.0, "öndeki gemi itildi (%.1f m)" % (t.pos.x - x0))
 	check(side.pos.distance_to(s0) < 0.5, "yandaki gemi etkilenmedi")
+
+func t17_only_reefs_sink() -> void:
+	print("F-T17 çarpışma ve mayın batırmaz, yalnız kayalık batırır")
+	var w := empty_world()
+	var a := w.add_ship(ShipClasses.LIGHT, Vector2(0, 0), 0.0, "A", false)
+	a.spawn_protect = 0.0
+	var m0 := 1.0 / a.inv_mass()
+	for k in ["carpisma", "mayin", "girdap"]:
+		w.apply_damage(a, 999.0, null, k)
+	check(a.in_race(), "ağır hasara rağmen batmadı")
+	check(1.0 / a.inv_mass() < m0 * 0.7, "hasarlı römorkör daha kolay itilir")
+	w.apply_damage(a, 1.0, null, "kaya")
+	check(not a.in_race(), "kayalık batırdı")

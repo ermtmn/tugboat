@@ -68,6 +68,9 @@ func anchored() -> bool:
 func inv_mass() -> float:
 	if anchored() or mass <= 0.0:
 		return 0.0
+	if is_ship() and max_hp > 0.0:
+		# hasar aldıkça römorkör hafifler: itmesi kolaylaşır (yalnız kayalık batırır)
+		return 1.0 / (mass * (0.55 + 0.45 * clampf(hp / max_hp, 0.0, 1.0)))
 	return 1.0 / mass
 
 func vmax() -> float:

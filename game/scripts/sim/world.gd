@@ -12,7 +12,7 @@ const MAX_SPEED_FACTOR := 2.0     ## §3.6
 const LAT_KEEP_PER_SEC := 0.15    ## yan kayma her saniye %85 azalır
 const RESTITUTION := 0.3
 const HIT_COOLDOWN := 0.5
-const SPAWN_PROTECT := 2.0
+const SPAWN_PROTECT := 3.0
 const OVERLOAD_RATIO := 1.5       ## yay kuvveti talebi Fmax'ın 1,5 katını 0,75 s aşarsa kopar (v0.2)
 const MISS_COOLDOWN := 1.0
 const TIME_LIMIT := 240.0
@@ -67,7 +67,10 @@ const REEFS := [
 	# doğu, iskele ucunun güneyi
 	[Vector2(50, 10), 2.2], [Vector2(52.5, 14), 1.6],
 	# rıhtım önü sığlıkları
-	[Vector2(-29, -24.5), 1.8], [Vector2(-25.5, -25.5), 1.3], [Vector2(18, -25), 1.7],
+	# rıhtım önü kayalık şeridi (aralarından geçilir; rakibi rıhtıma doğru it)
+	[Vector2(-44, -24.8), 1.7], [Vector2(-36, -25.0), 1.5], [Vector2(-29, -24.5), 1.8], [Vector2(-25.5, -25.5), 1.3],
+	[Vector2(-18, -24.8), 1.6], [Vector2(-9, -25.0), 1.5], [Vector2(0, -24.6), 1.7], [Vector2(9, -25.0), 1.5],
+	[Vector2(18, -25), 1.7], [Vector2(27, -24.8), 1.6], [Vector2(36, -25.0), 1.5], [Vector2(45, -24.6), 1.7],
 	# liman ağzı (güney) kayalıkları
 	[Vector2(-38, 25), 2.0], [Vector2(-34.5, 26), 1.4], [Vector2(36, 25), 1.8], [Vector2(0, 26), 1.5],
 ]
@@ -83,7 +86,7 @@ func setup_match(player_class: String, player_ability: String, diff: int, seed_:
 	var classes: Array = ShipClasses.ORDER
 	for i in n:
 		var ang := PI * 0.5 + TAU * float(i) / float(n)
-		var p := Vector2(cos(ang) * 38.0, sin(ang) * 18.0)
+		var p := Vector2(cos(ang) * 30.0, sin(ang) * 12.0)
 		var head := (-p).angle()
 		var s: SimBody
 		if i == 0 and not player_is_bot:
@@ -108,7 +111,7 @@ func _build_default_arena() -> void:
 		add_object(SimBody.Kind.BUOY, p)
 	add_object(SimBody.Kind.BARGE, Vector2(-22, -20), 0.3)
 	add_object(SimBody.Kind.BARGE, Vector2(24, 20), -0.4)
-	for p in [Vector2(-32, 6), Vector2(32, -6), Vector2(-12, -23), Vector2(12, 23), Vector2(-50, -23), Vector2(51, 23)]:
+	for p in [Vector2(-32, 6), Vector2(32, -6), Vector2(-12, -15), Vector2(12, 23), Vector2(-50, -18), Vector2(51, 23)]:
 		add_object(SimBody.Kind.MINE, p)
 
 func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool) -> SimBody:
@@ -688,7 +691,12 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 	if tutorial and t.is_player:
 		amount *= 0.3
 		t.hp = maxf(t.hp - amount, t.max_hp * 0.2) + amount   # eğitimde oyuncu batmaz
-	t.hp -= amount
+	# Gemi yalnız kayalığa değince batar (ADR-0026). Diğer hasarlar (çarpışma, mayın, girdap)
+	# dayanıklılığı düşürür: hasarlı römorkör daha kolay itilir ama batmaz.
+	if kind == "kaya":
+		t.hp = 0.0
+	else:
+		t.hp = maxf(t.hp - amount, t.max_hp * 0.1)
 	if kind != "girdap" or amount >= 1.0:
 		_emit({"type": "hit", "ship": t, "amount": amount, "kind": kind, "source": source})
 	if t.hp <= 0.0:
