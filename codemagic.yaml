@@ -89,9 +89,23 @@ workflows:
           set -e
           SCHEME=$(xcodebuild -list -json -project game/build/ios/TugboatArena.xcodeproj | python3 -c "import json,sys;print(json.load(sys.stdin)['project']['schemes'][0])")
           echo "Scheme: $SCHEME"
-          xcode-project build-ipa --project game/build/ios/TugboatArena.xcodeproj --scheme "$SCHEME"
+          if ! xcode-project build-ipa --project game/build/ios/TugboatArena.xcodeproj --scheme "$SCHEME"; then
+            echo "================ XCODE HATALARI ================"
+            LOG=$(ls -t /tmp/xcodebuild_logs/*.log 2>/dev/null | head -1)
+            if [ -n "$LOG" ]; then
+              grep -nE "error:|Undefined symbol|ld: |Provisioning profile|entitlement|Code ?Sign|requires a provisioning" "$LOG" | grep -v "^.*warning:" | head -60
+              echo "---------------- son 60 satır ----------------"
+              tail -n 60 "$LOG"
+            fi
+            echo "---------------- imza profilinin yetkileri ----------------"
+            for P in "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision; do
+              security cms -D -i "$P" 2>/dev/null | plutil -extract Entitlements xml1 -o - - 2>/dev/null | grep -A1 -E "application-identifier|appattest" | head -6
+            done
+            exit 1
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
