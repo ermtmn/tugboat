@@ -1,0 +1,20 @@
+; AzSecure: Keychain + App Attest (yalnız iOS). build_ios.sh bunu game/addons/azsecure/ altına kopyalar.
+; Diğer platformlarda yüklenmez; oyun SecureStore/AppCheck üzerinden bunu algılar ve dosyaya düşer.
+[configuration]
+
+entry_symbol = "azsecure_library_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+
+ios.debug = "res://addons/azsecure/bin/libazsecure.ios.template_release.xcframework"
+ios.release = "res://addons/azsecure/bin/libazsecure.ios.template_release.xcframework"
+
+[dependencies]
+
+ios.debug = {
+  "res://addons/azsecure/bin/libgodot-cpp.ios.template_release.xcframework": ""
+}
+ios.release = {
+  "res://addons/azsecure/bin/libgodot-cpp.ios.template_release.xcframework": ""
+}

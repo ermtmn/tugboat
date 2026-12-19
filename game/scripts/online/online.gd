@@ -9,7 +9,8 @@ const AUTH_URL := "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key
 const TOKEN_URL := "https://securetoken.googleapis.com/v1/token?key="
 const PAGE := 100
 ## Google Cloud'da API anahtarı "iOS uygulamaları: com.azaleasan.tugboatarena" ile kısıtlanınca gerekli
-const BUNDLE_HEADER := "X-Ios-Bundle-Identifier: com.azaleasan.tugboatarena"
+const BUNDLE_HEADER := "X-Ios-Bundle-Identifier: " + FirebaseConfig.BUNDLE_ID
+const KC_REFRESH := "firebase_refresh"
 
 var uid := ""
 var player_name := ""
@@ -20,8 +21,10 @@ var _refresh := ""
 var _token := ""
 var _token_until := 0.0
 var _busy_auth := false
+var app_check: AppCheck
 
 func _ready() -> void:
+	app_check = AppCheck.new(_http, get_tree())
 	var cf := ConfigFile.new()
 	if cf.load(SAVE) == OK:
 		uid = cf.get_value("auth", "uid", "")
@@ -31,11 +34,19 @@ func _ready() -> void:
 		best_week = cf.get_value("player", "best_week", {})
 		hidden = cf.get_value("player", "hidden", {})
 		pending = cf.get_value("player", "pending", {})
+	# Yenileme jetonu iOS'ta Keychain'de durur (dosyada değil). Eski sürümden kalan dosyadakini taşı.
+	if SecureStore.available():
+		var kc := SecureStore.fetch(KC_REFRESH)
+		if kc != "":
+			_refresh = kc
+		elif _refresh != "" and SecureStore.put(KC_REFRESH, _refresh):
+			_save()
 
 func _save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("auth", "uid", uid)
-	cf.set_value("auth", "refresh", _refresh)
+	var in_keychain := _refresh != "" and SecureStore.put(KC_REFRESH, _refresh)
+	cf.set_value("auth", "refresh", "" if in_keychain else _refresh)
 	cf.set_value("player", "name", player_name)
 	cf.set_value("player", "best_all", best_all)
 	# yalnız son 2 haftayı tut
@@ -65,7 +76,12 @@ static func week_id(unix: float = -1.0) -> String:
 
 # ------------------------------------------------------------------ HTTP
 
-func _http(method: int, url: String, body := "", headers := PackedStringArray()) -> Dictionary:
+func _http(method: int, url: String, body := "", headers := PackedStringArray(), with_app_check := true) -> Dictionary:
+	if with_app_check and app_check != null:
+		var ac := await app_check.token()
+		if ac != "":
+			headers = headers.duplicate()
+			headers.append("X-Firebase-AppCheck: " + ac)
 	var r := HTTPRequest.new()
 	r.timeout = 12.0
 	add_child(r)

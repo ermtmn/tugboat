@@ -1,0 +1,16 @@
+#!/usr/bin/env python
+# iOS derlemesi (Codemagic, macOS): build_ios.sh çağırır.
+import os
+
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src/"])
+
+objs = [env.Object(f) for f in ["src/az_secure.cpp", "src/register_types.cpp"]]
+if env["platform"] == "ios":
+    # Obj-C++: ARC + modüller (@import ile Security/DeviceCheck kendiliğinden bağlanır)
+    objs.append(env.Object("src/backend_ios.mm", CCFLAGS=env["CCFLAGS"] + ["-fobjc-arc", "-fmodules", "-fcxx-modules"]))
+else:
+    objs.append(env.Object("src/backend_stub.cpp"))
+
+lib = env.StaticLibrary("bin/libazsecure{}{}".format(env["suffix"], env["LIBSUFFIX"]), objs)
+Default(lib)

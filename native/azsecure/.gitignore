@@ -1,0 +1,6 @@
+godot-cpp/
+bin/
+extension_api.json
+.sconsign.dblite
+*.o
+*.os

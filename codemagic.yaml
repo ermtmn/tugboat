@@ -40,6 +40,7 @@ workflows:
         includes:
           - "game/**"
           - "codemagic.yaml"
+          - "native/**"
     scripts:
       - name: Godot ve dışa aktarma şablonlarını indir
         script: |
@@ -68,6 +69,9 @@ workflows:
           echo "iOS build number: $NEXT"
           sed -i '' "s/application\/app_store_team_id=\"[^\"]*\"/application\/app_store_team_id=\"$TEAM_ID\"/" game/export_presets.cfg
           sed -i '' "s/application\/version=\"[^\"]*\"/application\/version=\"$NEXT\"/" game/export_presets.cfg
+
+      - name: Güvenlik eklentisini derle (Keychain + App Attest)
+        script: GODOT="$GODOT" sh native/azsecure/build_ios.sh
 
       - name: Godot projesini Xcode projesine dönüştür
         script: |
