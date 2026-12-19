@@ -615,7 +615,7 @@ func _show_end() -> void:
 	tv.add_theme_constant_override("separation", -10)
 	top.add_child(tv)
 	tv.add_child(UiTheme.label(tr("EĞİTİM TAMAM!") if world.tutorial and sc.rank == 1 else tr("KAZANDIN!") if sc.rank == 1 else tr("%d. SIRA") % sc.rank, 84, UiTheme.YELLOW, true, 16))
-	tv.add_child(UiTheme.label("%s · %s" % [tr(world.player.cls.name), tr(SimWorld.DIFFICULTY_NAMES[world.difficulty])], 34, Color(1, 1, 1, 0.8)))
+	tv.add_child(UiTheme.label(Loc.up(tr(world.player.cls.name)), 34, Color(1, 1, 1, 0.8)))
 	var rows := [
 		["Sıralama", sc.placement], ["Elemeler", sc.elims], ["Verilen hasar", sc.damage],
 		["Tehlikeye çarptırma", sc.hazard], ["Hayatta kalma", sc.survival],

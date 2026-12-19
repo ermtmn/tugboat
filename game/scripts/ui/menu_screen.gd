@@ -402,32 +402,10 @@ func _build_bottom(m: Dictionary) -> void:
 	rv.offset_right = -m.right
 	rv.offset_bottom = -m.bottom
 	rv.offset_left = -m.right - 420
-	rv.offset_top = -m.bottom - 300
+	rv.offset_top = -m.bottom - 230
 	rv.alignment = BoxContainer.ALIGNMENT_END
 	rv.add_theme_constant_override("separation", 14)
 	_lobby.add_child(rv)
-	var seg := PanelContainer.new()
-	var ssb := UiTheme.glass(34, 0.55)
-	ssb.content_margin_left = 6
-	ssb.content_margin_right = 6
-	ssb.content_margin_top = 6
-	ssb.content_margin_bottom = 6
-	seg.add_theme_stylebox_override("panel", ssb)
-	rv.add_child(seg)
-	var dh := HBoxContainer.new()
-	dh.add_theme_constant_override("separation", 4)
-	seg.add_child(dh)
-	var dg := ButtonGroup.new()
-	for i in 3:
-		var b := _pill(["KOLAY", "ORTA", "ZOR"][i], dg, Profile.difficulty == i, Vector2(0, 62))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var di := i
-		b.toggled.connect(func(on_: bool):
-			if on_:
-				Sfx.play("select", -8.0)
-				Profile.difficulty = di
-				Profile.save())
-		dh.add_child(b)
 	if Profile.matches == 0:
 		var hint := UiTheme.label("İlk maçın eğitim: adım adım öğreteceğiz", 26, Color(1, 1, 1, 0.85), true)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

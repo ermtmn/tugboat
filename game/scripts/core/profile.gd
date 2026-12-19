@@ -13,7 +13,7 @@ var lang := ""                 # "" = cihaza göre (Türkiye → tr, diğer → 
 var country := ""              # "" = cihaz bölgesi; bayrak için
 var cls := ShipClasses.STANDARD
 var ability := ShipClasses.ABILITY_WATER
-var difficulty := 1
+var difficulty := 1             ## zorluk seçimi kaldırıldı: herkes Normal (ADR-0027)
 var xp := 0
 var matches := 0
 var name_asked := false
@@ -29,7 +29,6 @@ func _ready() -> void:
 		country = cf.get_value("s", "country", "")
 		cls = cf.get_value("p", "cls", cls)
 		ability = cf.get_value("p", "ability", ability)
-		difficulty = cf.get_value("p", "difficulty", difficulty)
 		xp = cf.get_value("p", "xp", 0)
 		matches = cf.get_value("p", "matches", 0)
 		name_asked = cf.get_value("p", "name_asked", false)

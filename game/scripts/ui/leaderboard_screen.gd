@@ -60,7 +60,7 @@ func _ready() -> void:
 	top.add_child(_tab_a)
 
 	var head := _row_box(Color(0, 0, 0, 0))
-	_fill_row(head, "#", tr("AD"), tr("GEMİ"), tr("ZORLUK"), tr("PUAN"), Color(1, 1, 1, 0.55), 26)
+	_fill_row(head, "#", tr("AD"), tr("GEMİ"), "", tr("PUAN"), Color(1, 1, 1, 0.55), 26)
 	root.add_child(head)
 
 	var card := PanelContainer.new()
@@ -182,7 +182,7 @@ func _fill_row(p: PanelContainer, rank: String, name: String, cls: String, diff:
 	h.add_theme_constant_override("separation", 16)
 	p.add_child(h)
 	var specs := [[rank, 130, HORIZONTAL_ALIGNMENT_CENTER, true], [name, 0, HORIZONTAL_ALIGNMENT_LEFT, true],
-		[cls, 230, HORIZONTAL_ALIGNMENT_LEFT, false], [diff, 180, HORIZONTAL_ALIGNMENT_LEFT, false],
+		[cls, 230, HORIZONTAL_ALIGNMENT_LEFT, false], [diff, 1, HORIZONTAL_ALIGNMENT_LEFT, false],
 		[score, 230, HORIZONTAL_ALIGNMENT_RIGHT, true]]
 	for s in specs:
 		var l := UiTheme.label(s[0], fs, col, s[3])
@@ -201,7 +201,7 @@ func _add_row(rank: int, r: Dictionary) -> void:
 	var p := _row_box(bgc)
 	var col := UiTheme.NAVY if mine else UiTheme.WHITE
 	var cls_id: String = ShipClasses.ORDER[clampi(r.c, 0, 3)]
-	_fill_row(p, str(rank), r.n, tr(ShipClasses.DATA[cls_id].name), tr(SimWorld.DIFFICULTY_NAMES[clampi(r.d, 0, 2)]), fmt(r.s), col)
+	_fill_row(p, str(rank), r.n, tr(ShipClasses.DATA[cls_id].name), "", fmt(r.s), col)
 	if rank <= 3 and not mine:
 		var lbl: Label = p.get_child(0).get_child(0)
 		lbl.add_theme_color_override("font_color", [UiTheme.YELLOW, Color("c9d6df"), Color("e0955a")][rank - 1])
