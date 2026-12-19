@@ -40,6 +40,11 @@ var _touches := {}
 var _pinch_d := 0.0
 
 func _ready() -> void:
+	if "--store" in OS.get_cmdline_user_args():   # geliştirme: mağaza ekran görüntüsü
+		Online.player_name = "Reis" if TranslationServer.get_locale().begins_with("tr") else "Captain Rex"
+		Online.best_all = 4820
+		Profile.xp = 1340
+		Profile.name_asked = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.theme()
 	_build_scene()

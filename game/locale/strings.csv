@@ -178,3 +178,6 @@ VERİLERİN SİLİNSİN Mİ?,DELETE YOUR DATA?,VERİLERİN SİLİNSİN Mİ?
 SİL,DELETE,SİL
 Siliniyor…,Deleting…,Siliniyor…
 Silinemedi. İnternet bağlantını kontrol edip tekrar dene.,Couldn't delete. Check your internet connection and try again.,Silinemedi. İnternet bağlantını kontrol edip tekrar dene.
+%s seni eledi,%s took you out,%s seni eledi
+Elendin,You're out,Elendin
+Sen eledin: %s,You took out %s,Sen eledin: %s

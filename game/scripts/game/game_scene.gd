@@ -775,6 +775,10 @@ func _physics_process(_delta: float) -> void:
 			world.use_ability(p)
 		else:
 			world.fire_or_release(p)
+	if _dbg_f == 10:
+		_store_scene()
+	if _store_frozen:
+		return
 	if config.get("autopilot", false):
 		for i in (8 if fast_forward and not world.finished else 1):
 			world.step(DT)
@@ -793,6 +797,55 @@ func _physics_process(_delta: float) -> void:
 	_consume_events()
 	if world.finished and not _end_shown:
 		_show_end()
+
+var _store_frozen := false
+
+## Geliştirme: App Store ekran görüntüleri için kurgulanmış sahneler (--store tow|water|sink)
+func _store_scene() -> void:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--store")
+	if i < 0 or i + 1 >= args.size():
+		return
+	var kind: String = args[i + 1]
+	var p := world.player
+	var others: Array[SimBody] = []
+	for sh in world.ships:
+		sh.spawn_protect = 0.0
+		sh.vel = Vector2.ZERO
+		if sh != p:
+			others.append(sh)
+	var spots := [Vector2(-16, -6), Vector2(20, 6), Vector2(-4, 12), Vector2(26, -14), Vector2(-24, 10), Vector2(14, 18)]
+	for k in range(1, others.size()):
+		others[k].pos = spots[(k - 1) % spots.size()]
+		others[k].heading = randf() * TAU
+	var t := others[0]
+	match kind:
+		"tow":
+			t.pos = Vector2(2, -18)
+			t.heading = 0.3
+			p.pos = Vector2(7, -6)
+			p.heading = (t.pos - p.pos).angle()
+			world.fire_or_release(p)
+		"water", "sink":
+			t.pos = Vector2(-41.5, 1.0) if kind == "water" else Vector2(-46.5, 2.5)
+			t.heading = PI * 0.5
+			if kind == "sink":
+				t.vel = Vector2(-9, 0)
+			p.pos = Vector2(-31.5, 2.5)
+			p.heading = PI
+			p.ability = ShipClasses.ABILITY_WATER
+			p.ability_cd = 0.0
+			world.use_ability(p)
+	var steps: int = {"tow": 40, "water": 22, "sink": 34}.get(kind, 30)
+	for k in steps:
+		for sh in others:
+			if sh != t:
+				sh.vel *= 0.9
+		world.step(DT)
+	_consume_events()
+	_store_frozen = true
+	for k in 20:
+		_sync_camera(1.0)
 
 func _consume_events() -> void:
 	for e in world.events:
@@ -816,7 +869,11 @@ func _consume_events() -> void:
 				var s: SimBody = e.ship
 				var by: SimBody = e.by
 				var txt := tr("%s elendi") % s.display_name
-				if by != null:
+				if s.is_player:
+					txt = tr("%s seni eledi") % by.display_name if by != null else tr("Elendin")
+				elif by != null and by.is_player:
+					txt = tr("Sen eledin: %s") % s.display_name
+				elif by != null:
 					txt = tr("%s, %s'i eledi") % [by.display_name, s.display_name]
 				_toast(txt, UiTheme.WHITE if not s.is_player else UiTheme.RED)
 				_spawn_effect(s.pos, Color(1, 0.5, 0.1), 5.0)
