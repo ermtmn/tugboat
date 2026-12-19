@@ -31,11 +31,13 @@ var input_dir := Vector2.ZERO        ## hedef yön × güç (uzunluk 0..1)
 var reel := false
 var rope_out: SimRope = null
 var rope_cd := 0.0
-var ability := ""
+var ability := ""                    ## su topu (her römorkörde ShipClasses.ABILITY_WATER)
+var perk := ""                       ## pasif güçlendirme (ShipClasses.PERKS)
 var ability_cd := 0.0
 var ability_t := 0.0                 ## etkin yeteneğin kalan süresi
 var untargetable_t := 0.0            ## halat kesici sonrası
 var spawn_protect := 0.0
+var stun_t := 0.0                    ## halattan savrulduktan sonra dümen tutmaz (s)
 var elim_rank := 0                   ## 0 = hâlâ yarışta; 8 = ilk elenen
 var elim_time := 0.0
 var last_hitter: SimBody = null
@@ -63,7 +65,7 @@ func ability_active(id_: String) -> bool:
 	return ability == id_ and ability_t > 0.0
 
 func anchored() -> bool:
-	return ability_active(ShipClasses.ABILITY_ANCHOR)
+	return false
 
 func inv_mass() -> float:
 	if anchored() or mass <= 0.0:
@@ -84,8 +86,6 @@ func targetable() -> bool:
 		return false
 	if kind == Kind.SHIP:
 		if spawn_protect > 0.0 or untargetable_t > 0.0:
-			return false
-		if ability_active(ShipClasses.ABILITY_FOG):
 			return false
 		return true
 	return pullable

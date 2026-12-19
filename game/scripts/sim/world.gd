@@ -60,25 +60,32 @@ var _assist_times := {}
 var tutorial := false
 var _reef_sinks: Array[SimBody] = []
 
-## Liman içi kayalıklar: [merkez, yarıçap]. Başlangıç noktalarından (elips 38×18) uzak tutulur.
-const REEFS := [
-	# batı kıyısı (mendirek dibi)
-	[Vector2(-50, -2), 2.4], [Vector2(-52, 3), 1.8], [Vector2(-49.5, 8), 1.6],
-	# doğu, iskele ucunun güneyi
-	[Vector2(50, 10), 2.2], [Vector2(52.5, 14), 1.6],
-	# rıhtım önü sığlıkları
-	# rıhtım önü kayalık şeridi (aralarından geçilir; rakibi rıhtıma doğru it)
-	[Vector2(-44, -24.8), 1.7], [Vector2(-36, -25.0), 1.5], [Vector2(-29, -24.5), 1.8], [Vector2(-25.5, -25.5), 1.3],
-	[Vector2(-18, -24.8), 1.6], [Vector2(-9, -25.0), 1.5], [Vector2(0, -24.6), 1.7], [Vector2(9, -25.0), 1.5],
-	[Vector2(18, -25), 1.7], [Vector2(27, -24.8), 1.6], [Vector2(36, -25.0), 1.5], [Vector2(45, -24.6), 1.7],
-	# liman ağzı (güney) kayalıkları
-	[Vector2(-38, 25), 2.0], [Vector2(-34.5, 26), 1.4], [Vector2(36, 25), 1.8], [Vector2(0, 26), 1.5],
-]
+## Kayalık şerit (ADR-0030): rıhtım önü ve iki mendirek dibi boyunca U şeklinde tek parça taş dolgu.
+## Çarpışma için şerit boyunca sık dizilmiş çemberlerle temsil edilir; değen tekne batar.
+const REEF_BAND := 3.2          ## şeridin duvardan suya taşma genişliği (m)
+const REEF_SOUTH_END := 23.0    ## mendirek dibindeki şeridin güneyde bittiği y
+const REEF_STEP := 1.4
+
+static func reef_band() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var r := REEF_BAND * 0.5 + 0.1
+	var a := ARENA
+	var x := a.position.x + r
+	while x <= a.end.x - r + 0.01:
+		out.append({"pos": Vector2(x, a.position.y + REEF_BAND * 0.5), "r": r})
+		x += REEF_STEP
+	var y := a.position.y + REEF_BAND + REEF_STEP * 0.6
+	while y <= REEF_SOUTH_END:
+		out.append({"pos": Vector2(a.position.x + REEF_BAND * 0.5, y), "r": r})
+		out.append({"pos": Vector2(a.end.x - REEF_BAND * 0.5, y), "r": r})
+		y += REEF_STEP
+	return out
+
 const WATER_RANGE := 18.0
 const WATER_HALF_ANGLE := 24.0
 const WATER_FORCE := 30.0
 
-func setup_match(player_class: String, player_ability: String, diff: int, seed_: int, player_is_bot := false) -> void:
+func setup_match(player_class: String, player_perk: String, diff: int, seed_: int, player_is_bot := false) -> void:
 	rng.seed = seed_
 	difficulty = diff
 	_build_default_arena()
@@ -90,12 +97,11 @@ func setup_match(player_class: String, player_ability: String, diff: int, seed_:
 		var head := (-p).angle()
 		var s: SimBody
 		if i == 0 and not player_is_bot:
-			s = add_ship(player_class, p, head, "Sen", true)
-			s.ability = player_ability
+			s = add_ship(player_class, p, head, "Sen", true, player_perk)
 		else:
 			var cid: String = classes[rng.randi_range(0, classes.size() - 1)]
-			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false)
-			s.ability = ShipClasses.ABILITY_ORDER[rng.randi_range(0, ShipClasses.ABILITY_ORDER.size() - 1)]
+			var perk: String = ShipClasses.PERK_ORDER[rng.randi_range(0, ShipClasses.PERK_ORDER.size() - 1)]
+			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false, perk)
 			bots[s.id] = BotAI.new(BotAI.TUTORIAL if tutorial else diff, rng.randi())
 		s.color = SHIP_COLORS[i % SHIP_COLORS.size()]
 		s.spawn_protect = SPAWN_PROTECT
@@ -103,24 +109,24 @@ func setup_match(player_class: String, player_ability: String, diff: int, seed_:
 func _build_default_arena() -> void:
 	# kayalıklar: değen tekne batar (römorkörle itip ya da halatla sürükleyip rakibi buraya çarptır)
 	rocks = []
-	for c in REEFS:
-		rocks.append({"pos": c[0], "r": c[1]})
+	rocks.assign(reef_band())
 	# rıhtımdan havuza uzanan beton iskele (kırılmaz)
 	piers = []   # iskele kaldırıldı (ADR-0025)
 	for p in [Vector2(-12, -6), Vector2(12, 6), Vector2(-40, -18), Vector2(36, 18), Vector2(-6, 21), Vector2(6, -21)]:
 		add_object(SimBody.Kind.BUOY, p)
 	add_object(SimBody.Kind.BARGE, Vector2(-22, -20), 0.3)
 	add_object(SimBody.Kind.BARGE, Vector2(24, 20), -0.4)
-	for p in [Vector2(-32, 6), Vector2(32, -6), Vector2(-12, -15), Vector2(12, 23), Vector2(-50, -18), Vector2(51, 23)]:
+	for p in [Vector2(-32, 6), Vector2(32, -6), Vector2(-12, -15), Vector2(12, 23), Vector2(-44, -14), Vector2(44, 18)]:
 		add_object(SimBody.Kind.MINE, p)
 
-func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool) -> SimBody:
+func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool, perk := "") -> SimBody:
 	var s := SimBody.new()
 	s.id = _next_id
 	_next_id += 1
 	s.kind = SimBody.Kind.SHIP
 	s.class_id = class_id
-	s.cls = ShipClasses.get_class_data(class_id)
+	s.perk = perk
+	s.cls = ShipClasses.stats(class_id, perk)
 	s.pos = p
 	s.heading = head
 	s.mass = s.cls.mass
@@ -167,7 +173,13 @@ func fire_or_release(s: SimBody) -> void:
 	if not s.alive:
 		return
 	if s.rope_out != null:
-		_break_rope(s.rope_out, "birakildi")
+		var r := s.rope_out
+		if r.state == SimRope.State.ATTACHED and r.target.is_ship() and r.target.in_race():
+			# savurma: bırakılan tekne kısa süre dümen tutmaz, hızıyla kayar (ADR-0030)
+			r.target.stun_t = STUN_TIME
+			r.target.last_hitter = s
+			r.target.last_hit_time = time
+		_break_rope(r, "birakildi")
 		return
 	if s.rope_cd > 0.0:
 		return
@@ -185,21 +197,14 @@ func fire_or_release(s: SimBody) -> void:
 	ropes.append(r)
 	_emit({"type": "rope_fired", "ship": s, "target": t})
 
+## Su topu (her römorkörde)
 func use_ability(s: SimBody) -> void:
-	if not s.alive or s.ghost or s.ability_cd > 0.0 or s.ability == "":
+	if not s.alive or s.ghost or s.ability_cd > 0.0:
 		return
-	var a: Dictionary = ShipClasses.ABILITIES[s.ability]
+	var a: Dictionary = ShipClasses.ABILITIES[ShipClasses.ABILITY_WATER]
+	s.ability = ShipClasses.ABILITY_WATER
 	s.ability_cd = a.cooldown
 	s.ability_t = a.duration
-	match s.ability:
-		ShipClasses.ABILITY_ANCHOR:
-			s.vel = Vector2.ZERO
-		ShipClasses.ABILITY_CUTTER:
-			for r in ropes.duplicate():
-				if r.owner == s or r.target == s:
-					_break_rope(r, "kesici")
-			s.untargetable_t = 1.0
-			s.ability_t = 0.0
 	_emit({"type": "ability", "ship": s, "ability": s.ability})
 
 ## §4.1 akıllı hedef seçimi
@@ -269,7 +274,7 @@ func step(dt: float) -> void:
 ## Kayalığa değen gemi batar. Batıranın puanı: son çarpan ya da halatla sürükleyen.
 func _sink_on_reefs() -> void:
 	for b in _reef_sinks:
-		if not b.in_race():
+		if not b.in_race() or (tutorial and b.is_player):   # eğitim maçında oyuncu kayalıktan seker
 			continue
 		var src: SimBody = b.last_hitter if b.last_hitter != null and time - b.last_hit_time < 5.0 else null
 		_emit({"type": "reef", "ship": b, "pos": b.pos})
@@ -309,8 +314,20 @@ func _update_timers(dt: float) -> void:
 		s.ability_t = maxf(0.0, s.ability_t - dt)
 		s.untargetable_t = maxf(0.0, s.untargetable_t - dt)
 		s.spawn_protect = maxf(0.0, s.spawn_protect - dt)
+		s.stun_t = maxf(0.0, s.stun_t - dt)
+
+## Halatla yakalanmış tekne: motoru kısmen boşa döner (çekilip götürülebilsin)
+const HOOKED_THRUST := 0.15
+const HOOKED_DRAG := 0.4     ## çekilen teknenin su direnci çarpanı (motoru boşta, kolay sürüklenir)
+const OWNER_REACTION := 0.35 ## çeken römorkör halat kuvvetinin yalnız bu kadarını hisseder (çeki kancası/vinç)
+const STUN_TIME := 1.4
+const STUN_DRAG := 0.55      ## savrulan tekne hızını saniyede bu oranda korur
 
 func _apply_controls(dt: float) -> void:
+	var hooked := {}
+	for r in ropes:
+		if r.state == SimRope.State.ATTACHED and r.target.is_ship():
+			hooked[r.target.id] = true
 	for s in bodies:
 		if not s.alive:
 			continue
@@ -318,8 +335,8 @@ func _apply_controls(dt: float) -> void:
 			var keep := 0.5 if s.kind == SimBody.Kind.BARGE else 0.35
 			s.vel *= pow(keep, dt)
 			continue
-		if s.anchored():
-			s.vel = Vector2.ZERO
+		if s.stun_t > 0.0:
+			s.vel *= pow(STUN_DRAG, dt)
 			continue
 		var power := clampf(s.input_dir.length(), 0.0, 1.0)
 		var vmax := s.vmax()
@@ -332,12 +349,14 @@ func _apply_controls(dt: float) -> void:
 			var thrust := power * acc
 			if absf(diff) > PI * 0.5:
 				thrust *= 0.5
+			if hooked.has(s.id):
+				thrust *= HOOKED_THRUST
 			s.vel += s.forward() * thrust * dt
 		var fwd := s.forward()
 		var side := fwd.orthogonal()
 		var vf := s.vel.dot(fwd)
 		var vl := s.vel.dot(side)
-		vf -= (acc / vmax) * vf * dt
+		vf -= (acc / vmax) * vf * dt * (HOOKED_DRAG if hooked.has(s.id) else 1.0)
 		if power <= 0.05:
 			vf -= signf(vf) * minf(absf(vf), 1.5 * dt)
 		vl *= pow(LAT_KEEP_PER_SEC, dt)
@@ -373,28 +392,15 @@ func _update_ropes(dt: float) -> void:
 		if dist > o.cls.rope_range * SimRope.RANGE_BREAK_FACTOR:
 			_break_rope(r, "mesafe")
 			continue
-		if line_of_sight(o.pos, t.pos):
-			r.blocked_t = 0.0
-		else:
-			r.blocked_t += dt
-			if r.blocked_t > SimRope.BLOCKED_BREAK:
-				_break_rope(r, "engel")
-				continue
-		# sarma: vinç yalnız halat aşırı gergin değilken çeker
-		if o.reel and dist - r.length < 0.3:
-			r.length = maxf(SimRope.MIN_LENGTH, r.length - o.cls.reel * dt)
+		# vinç kendiliğinden çeki boyuna sarar (SAR düğmesi yok, ADR-0030)
+		var tow := SimRope.TOW_LENGTH + o.half_len + o.radius + t.radius + (t.half_len if t.is_ship() else 0.0)
+		if r.length > tow and dist - r.length < 0.6:
+			r.length = maxf(tow, r.length - o.cls.reel * dt)
 		r.tension = 0.0
 		if dist > r.length and dist > 0.001:
 			var n := d / dist
 			var relv := (t.vel - o.vel).dot(n)
 			var demand := SimRope.SPRING_K * (dist - r.length) + SimRope.DAMPING * relv
-			if demand >= r.fmax * OVERLOAD_RATIO:
-				r.overload_t += dt
-				if r.overload_t >= SimRope.OVERLOAD_BREAK:
-					_break_rope(r, "asiri_yuk")
-					continue
-			else:
-				r.overload_t = 0.0
 			var f := clampf(demand, 0.0, r.fmax)
 			r.tension = f
 			if f > 0.0:
@@ -411,7 +417,7 @@ func _update_ropes(dt: float) -> void:
 			f *= INCOMING_CAP / total
 			r.tension = f
 		forces[r.target.id] = forces.get(r.target.id, Vector2.ZERO) - n * f
-		forces[r.owner.id] = forces.get(r.owner.id, Vector2.ZERO) + n * f
+		forces[r.owner.id] = forces.get(r.owner.id, Vector2.ZERO) + n * f * (OWNER_REACTION if r.target.is_ship() else 1.0)
 	for b in bodies:
 		if forces.has(b.id):
 			b.vel += forces[b.id] * b.inv_mass() * dt
@@ -669,8 +675,6 @@ func _explode_mine(m: SimBody) -> void:
 func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scale := 1.0) -> void:
 	if not t.in_race() or amount <= 0.0 or t.spawn_protect > 0.0:
 		return
-	if kind == "carpisma" and t.ability_active(ShipClasses.ABILITY_SHIELD):
-		amount *= 0.3
 	amount *= scale
 	if source == t:
 		source = null

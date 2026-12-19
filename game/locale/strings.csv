@@ -181,3 +181,15 @@ Silinemedi. İnternet bağlantını kontrol edip tekrar dene.,Couldn't delete. C
 %s seni eledi,%s took you out,%s seni eledi
 Elendin,You're out,Elendin
 Sen eledin: %s,You took out %s,Sen eledin: %s
+Zırhlı gövde,Armored hull,Zırhlı gövde
+"+%35 dayanıklılık, %20 daha ağır: seni itmek ve çekmek zorlaşır","+35% durability, 20% heavier: harder to push or tow","+%35 dayanıklılık, %20 daha ağır: seni itmek ve çekmek zorlaşır"
+Güçlü motor,Big engine,Güçlü motor
+"+%15 azami hız, +%25 hızlanma","+15% top speed, +25% acceleration","+%15 azami hız, +%25 hızlanma"
+Güçlü vinç,Strong winch,Güçlü vinç
+"+%35 çekme gücü, halat daha hızlı sarılır","+35% pulling power, faster rope winding","+%35 çekme gücü, halat daha hızlı sarılır"
+Uzun halat,Long rope,Uzun halat
+"+%30 halat menzili, halat daha sık atılır","+30% rope range, shorter rope cooldown","+%30 halat menzili, halat daha sık atılır"
+GÜÇLENDİRME,UPGRADE,GÜÇLENDİRME
+Her römorkörde SU TOPU vardır: önündeki tekneleri iter.,Every tug has a WATER CANNON: it pushes boats in front of you.,Her römorkörde SU TOPU vardır: önündeki tekneleri iter.
+Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca dümeni yana kır: savrulup çarpar!,"The rope winds itself. Tow your rival toward the rocks, then turn away hard to fling it in!",Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca dümeni yana kır: savrulup çarpar!
+SU TOPU düğmesine bas: önündeki tekneyi su jetiyle it!,Tap WATER CANNON: blast the boat in front of you!,SU TOPU düğmesine bas: önündeki tekneyi su jetiyle it!

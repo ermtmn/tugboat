@@ -1,14 +1,13 @@
 class_name TouchControls
 extends Control
 ## Mobil dokunmatik kontroller (Apple HIG "Touch controls"): sol yarıda parmağın değdiği yerde
-## beliren joystick (dinlenirken solar), sağda simgeli HALAT / SAR / yetenek düğmeleri.
+## beliren joystick (dinlenirken solar), sağda simgeli HALAT ve SU TOPU düğmeleri (halat kendiliğinden sarılır).
 ## Basınca görünür parlama + ses + titreşim. Çoklu dokunuş; masaüstünde fare tek parmak.
 
 signal rope_pressed
 signal ability_pressed
 
 var joy := Vector2.ZERO       ## -1..1
-var reel_held := false
 var rope_label := "HALAT"
 var rope_ready := 1.0         ## 0..1 bekleme dolumu
 var ability_ready := 1.0
@@ -26,7 +25,6 @@ const KNOB_RADIUS := 62.0
 var _joy_touch := -1
 var _joy_center := Vector2.ZERO
 var _joy_knob := Vector2.ZERO
-var _reel_touch := -1
 var _flash := {}
 
 func _ready() -> void:
@@ -41,8 +39,7 @@ func _buttons() -> Dictionary:
 	var b: float = size.y - margins.bottom
 	return {
 		"rope": {"c": Vector2(r - 165, b - 200), "r": 112.0, "col": UiTheme.ORANGE},
-		"reel": {"c": Vector2(r - 410, b - 150), "r": 82.0, "col": UiTheme.TEAL},
-		"ability": {"c": Vector2(r - 150, b - 470), "r": 82.0, "col": UiTheme.PURPLE},
+		"ability": {"c": Vector2(r - 420, b - 150), "r": 96.0, "col": UiTheme.TEAL},
 	}
 
 func _input(event: InputEvent) -> void:
@@ -58,9 +55,6 @@ func _input(event: InputEvent) -> void:
 			elif hit == "ability":
 				ability_pressed.emit()
 				_flash["ability"] = 0.15
-			elif hit == "reel":
-				_reel_touch = event.index
-				reel_held = true
 			elif p.x < size.x * 0.5 and p.y > size.y * 0.2 and _joy_touch == -1:
 				_joy_touch = event.index
 				_joy_center = p
@@ -70,9 +64,6 @@ func _input(event: InputEvent) -> void:
 			if event.index == _joy_touch:
 				_joy_touch = -1
 				joy = Vector2.ZERO
-			if event.index == _reel_touch:
-				_reel_touch = -1
-				reel_held = false
 	elif event is InputEventScreenDrag:
 		if event.index == _joy_touch:
 			var p: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
@@ -84,9 +75,7 @@ func _input(event: InputEvent) -> void:
 
 func release_all() -> void:
 	_joy_touch = -1
-	_reel_touch = -1
 	joy = Vector2.ZERO
-	reel_held = false
 
 func _hit_button(p: Vector2) -> String:
 	var bs := _buttons()
@@ -128,11 +117,9 @@ func _draw() -> void:
 	# düğmeler
 	var bs := _buttons()
 	_button(bs.rope.c, bs.rope.r, "release" if rope_attached else "rope", rope_ready, UiTheme.RED if rope_attached else bs.rope.col, _flash.has("rope"), "rope")
-	_button(bs.reel.c, bs.reel.r, "reel", 1.0, bs.reel.col, reel_held, "reel")
 	_button(bs.ability.c, bs.ability.r, ability_id, ability_ready, bs.ability.col, _flash.has("ability"), "ability")
 	# kısa adlar (ilk maçlarda simgeyi öğrenmek için)
 	_text(bs.rope.c + Vector2(0, bs.rope.r + 36), tr(rope_label), 28, Color(1, 1, 1, 0.9))
-	_text(bs.reel.c + Vector2(0, bs.reel.r + 36), tr("SAR"), 28, Color(1, 1, 1, 0.9))
 	_text(bs.ability.c + Vector2(0, bs.ability.r + 36), Loc.up(tr(ability_name)), 26, Color(1, 1, 1, 0.9))
 
 func _button(c: Vector2, r: float, icon: String, ready: float, col: Color, pressed: bool, key: String) -> void:

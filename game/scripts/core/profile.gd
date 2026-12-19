@@ -12,7 +12,7 @@ var music := true
 var lang := ""                 # "" = cihaza göre (Türkiye → tr, diğer → en)
 var country := ""              # "" = cihaz bölgesi; bayrak için
 var cls := ShipClasses.STANDARD
-var ability := ShipClasses.ABILITY_WATER
+var perk := ShipClasses.PERK_ARMOR        ## pasif güçlendirme (ADR-0030)
 var difficulty := 1             ## zorluk seçimi kaldırıldı: herkes Normal (ADR-0027)
 var xp := 0
 var matches := 0
@@ -28,7 +28,7 @@ func _ready() -> void:
 		lang = cf.get_value("s", "lang", "")
 		country = cf.get_value("s", "country", "")
 		cls = cf.get_value("p", "cls", cls)
-		ability = cf.get_value("p", "ability", ability)
+		perk = cf.get_value("p", "perk", perk)
 		xp = cf.get_value("p", "xp", 0)
 		matches = cf.get_value("p", "matches", 0)
 		name_asked = cf.get_value("p", "name_asked", false)
@@ -36,8 +36,8 @@ func _ready() -> void:
 		quality = _default_quality()
 	if not ShipClasses.DATA.has(cls):
 		cls = ShipClasses.STANDARD
-	if not ShipClasses.ABILITIES.has(ability):
-		ability = ShipClasses.ABILITY_WATER
+	if not ShipClasses.PERKS.has(perk):
+		perk = ShipClasses.PERK_ARMOR
 	Loc.apply(lang)
 	if "--en" in OS.get_cmdline_user_args():   # geliştirme: İngilizce ekran görüntüsü
 		Loc.apply("en")
@@ -48,7 +48,7 @@ func _ready() -> void:
 ## "Verilerimi sil": ilerleme ve seçimler sıfırlanır; ses/müzik/titreşim/dil ayarları kalır.
 func reset_progress() -> void:
 	cls = ShipClasses.STANDARD
-	ability = ShipClasses.ABILITY_WATER
+	perk = ShipClasses.PERK_ARMOR
 	country = ""
 	xp = 0
 	matches = 0
@@ -74,7 +74,7 @@ func save() -> void:
 	cf.set_value("s", "lang", lang)
 	cf.set_value("s", "country", country)
 	cf.set_value("p", "cls", cls)
-	cf.set_value("p", "ability", ability)
+	cf.set_value("p", "perk", perk)
 	cf.set_value("p", "difficulty", difficulty)
 	cf.set_value("p", "xp", xp)
 	cf.set_value("p", "matches", matches)
@@ -87,7 +87,7 @@ func flag() -> String:
 	return country if country != "" else Loc.device_country()
 
 func config() -> Dictionary:
-	return {"class": cls, "ability": ability, "difficulty": difficulty, "tutorial": matches == 0}
+	return {"class": cls, "perk": perk, "difficulty": difficulty, "tutorial": matches == 0}
 
 # ------------------------------------------------------------------ seviye
 

@@ -9,10 +9,11 @@ const MAX_FLY := 0.4
 const MIN_LENGTH := 4.0
 const SPRING_K := 40.0
 const DAMPING := 6.0
-const MAX_AGE := 10.0
+const MAX_AGE := 14.0          ## sonra halat çözülür (sonsuza dek çekilmesin)
 const OVERLOAD_BREAK := 0.75
 const BLOCKED_BREAK := 1.0
-const RANGE_BREAK_FACTOR := 1.6
+const RANGE_BREAK_FACTOR := 2.6
+const TOW_LENGTH := 2.5        ## iki gövde arasında kalan çeki boşluğu (m)
 
 var owner: SimBody
 var target: SimBody

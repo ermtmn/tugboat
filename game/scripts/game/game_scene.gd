@@ -8,7 +8,7 @@ signal open_leaderboard
 
 const DT := 1.0 / 60.0
 
-var config := {"class": ShipClasses.STANDARD, "ability": ShipClasses.ABILITY_WATER, "difficulty": 1}
+var config := {"class": ShipClasses.STANDARD, "perk": ShipClasses.PERK_ARMOR, "difficulty": 1}
 var world: SimWorld
 var ship_views := {}
 var object_views := {}
@@ -52,7 +52,7 @@ var _key_ability := false
 func _ready() -> void:
 	world = SimWorld.new()
 	world.tutorial = config.get("tutorial", false)
-	world.setup_match(config["class"], config["ability"], config["difficulty"], randi())
+	world.setup_match(config["class"], config.get("perk", ""), config["difficulty"], randi())
 	if config.get("autopilot", false):
 		world.bots[world.player.id] = BotAI.new(2, 99)
 	var pool := ["tr", "de", "gb", "us", "it", "fr", "es", "nl", "gr", "no", "jp", "br", "pt", "se", "dk", "pl", "ua", "ca", "au", "kr"]
@@ -64,6 +64,7 @@ func _ready() -> void:
 	_build_arena()
 	for s in world.ships:
 		var v := ShipView.new()
+		v.world = world
 		add_child(v)
 		v.setup(s)
 		ship_views[s.id] = v
@@ -101,9 +102,8 @@ func _start_tips() -> void:
 		{"text": "Sol tarafa dokun ve sürükle: römorkörünü yönet", "key": "joy", "step": "move"},
 		{"text": "İşaretli rakibe yaklaş", "key": "joy", "step": "approach"},
 		{"text": "HALAT düğmesine bas: kanca rakibe takılır", "key": "rope", "step": "rope"},
-		{"text": "SAR'a basılı tut: halatı sar, rakibi kendine çek", "key": "reel", "step": "reel"},
-		{"text": "Rakibi işaretli kayalığa sürükle ya da it: kayalığa değen batar!", "key": "joy", "step": "hazard"},
-		{"text": "Mor düğmeye bas: rakibe su sık, onu it!", "key": "ability", "step": "ability"},
+		{"text": "Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca dümeni yana kır: savrulup çarpar!", "key": "joy", "step": "hazard"},
+		{"text": "SU TOPU düğmesine bas: önündeki tekneyi su jetiyle it!", "key": "ability", "step": "ability"},
 		{"text": "Harika! Kalan rakipleri de aynı şekilde ele", "key": "", "step": "finish"},
 	]
 	_tip_panel = PanelContainer.new()
@@ -186,11 +186,6 @@ func _update_tips(delta: float) -> void:
 			done = p.rope_out != null and p.rope_out.state == SimRope.State.ATTACHED and p.rope_out.target.is_ship()
 			if p.rope_out != null and p.rope_out.state == SimRope.State.ATTACHED and not p.rope_out.target.is_ship() and _tip_t > 1.5:
 				world.fire_or_release(p)   # yanlışlıkla şamandıraya takıldıysa bırak, tekrar denesin
-		"reel":
-			done = p.reel and p.rope_out != null and _tip_t > 1.2
-			if p.rope_out == null:
-				_tips.push_front({"text": "HALAT düğmesine bas: kanca rakibe takılır", "key": "rope", "step": "rope"})
-				done = true
 		"hazard":
 			var hz := _nearest_hazard(p.rope_out.target.pos if p.rope_out != null else p.pos)
 			_mark(hz, 3.0)
@@ -323,29 +318,8 @@ func _build_arena() -> void:
 		fl.scale = Vector3(1.0, 0.7, 1.0)
 		add_child(fl)
 		fx += 3.0
-	# kayalık adacıklar
-	var rk_i := 0
-	for rk in world.rocks:
-		var m := ModelLib.fit("res://assets/props/coast_rocks_05.glb", rk.r * 2.4, rk.r * 2.4, rk.r * 0.9)
-		m.position = MeshUtil.v3(rk.pos, -0.5)
-		m.rotation.y += rk_i * 1.9
-		add_child(m)
-		# kayalık çevresinde köpük ve sığ su: tehlike uzaktan okunsun
-		var foam := MeshInstance3D.new()
-		var fd := CylinderMesh.new()
-		fd.top_radius = rk.r + 1.6
-		fd.bottom_radius = rk.r + 1.6
-		fd.height = 0.02
-		fd.radial_segments = 28
-		var fmm := StandardMaterial3D.new()
-		fmm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fmm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		fmm.albedo_color = Color(0.85, 0.95, 0.95, 0.35)
-		fd.material = fmm
-		foam.mesh = fd
-		foam.position = MeshUtil.v3(rk.pos, 0.18)
-		add_child(foam)
-		rk_i += 1
+	# U şeklinde taş dolgu kayalık (ADR-0030)
+	add_child(Riprap.build())
 	# nesneler
 	for b in world.bodies:
 		if b.is_ship():
@@ -487,8 +461,8 @@ func _build_hud() -> void:
 	controls = TouchControls.new()
 	controls.margins = m
 	root.add_child(controls)
-	controls.ability_name = ShipClasses.ABILITIES[world.player.ability].name
-	controls.ability_id = world.player.ability
+	controls.ability_name = ShipClasses.ABILITIES[ShipClasses.ABILITY_WATER].name
+	controls.ability_id = ShipClasses.ABILITY_WATER
 	controls.rope_pressed.connect(func(): world.fire_or_release(world.player))
 	controls.ability_pressed.connect(func(): world.use_ability(world.player))
 
@@ -756,6 +730,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_paused(not paused)
 
 var _dbg_f := 0
+var _last_rope_len := 999.0
 
 func _physics_process(_delta: float) -> void:
 	if paused:
@@ -763,7 +738,6 @@ func _physics_process(_delta: float) -> void:
 	var p := world.player
 	_dbg_f += 1
 	if "--watershot" in OS.get_cmdline_user_args() and _dbg_f > 20:
-		p.ability = ShipClasses.ABILITY_WATER
 		p.ability_t = 1.0
 	if _dbg_f == 20 and "--ropeshot" in OS.get_cmdline_user_args():   # geliştirme: halat görüntüsü
 		var t: SimBody = world.ships[1]
@@ -790,7 +764,6 @@ func _physics_process(_delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 	p.input_dir = kb.normalized() if kb != Vector2.ZERO else controls.joy
-	p.reel = controls.reel_held or Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_physical_key_pressed(KEY_L)
 	var steps := 8 if fast_forward and not world.finished else 1
 	for i in steps:
 		world.step(DT)
@@ -833,7 +806,6 @@ func _store_scene() -> void:
 				t.vel = Vector2(-9, 0)
 			p.pos = Vector2(-31.5, 2.5)
 			p.heading = PI
-			p.ability = ShipClasses.ABILITY_WATER
 			p.ability_cd = 0.0
 			world.use_ability(p)
 	var steps: int = {"tow": 40, "water": 22, "sink": 34}.get(kind, 30)
@@ -959,7 +931,13 @@ func _sync_audio(delta: float) -> void:
 	var on := not world.finished and not paused and p.alive and not p.ghost and not fast_forward
 	Sfx.engine(on, p.vel.length() / maxf(p.cls.vmax, 1.0) * 0.7 + p.input_dir.length() * 0.3)
 	_reel_snd -= delta
-	if on and p.reel and p.rope_out != null and _reel_snd <= 0.0:
+	var reeling := false
+	if p.rope_out != null and p.rope_out.state == SimRope.State.ATTACHED:
+		reeling = p.rope_out.length < _last_rope_len - 0.001
+		_last_rope_len = p.rope_out.length
+	else:
+		_last_rope_len = 999.0
+	if on and reeling and _reel_snd <= 0.0:
 		_reel_snd = 0.22
 		Sfx.play("reel", -10.0, randf_range(0.95, 1.05), 0.1)
 
@@ -1045,7 +1023,7 @@ func _sync_hud() -> void:
 		controls.rope_label = "HALAT"
 		controls.rope_attached = false
 		controls.rope_ready = 1.0 - p.rope_cd / maxf(p.cls.rope_cd, 0.01)
-	var ab: Dictionary = ShipClasses.ABILITIES[p.ability]
+	var ab: Dictionary = ShipClasses.ABILITIES[ShipClasses.ABILITY_WATER]
 	controls.ability_ready = 1.0 - p.ability_cd / ab.cooldown if not p.ghost else 0.0
 
 ## Uygulama arka plana geçince (arama, bildirim, ana ekran) maçı duraklat

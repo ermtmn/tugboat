@@ -15,9 +15,10 @@ func _init() -> void:
 	t06_cornered_overload()
 	t07_hit_cooldown()
 	t08_heavy_head_on()
-	t09_fog_untargetable()
-	t10_fog_cancels_flight()
-	t11_anchor_holds()
+	t18_tow_to_reef()
+	t19_perks_change_stats()
+	t20_auto_reel()
+	t21_reef_band_u_shape()
 	t13_determinism()
 	t_full_match_smoke()
 	t_score()
@@ -160,7 +161,7 @@ func t06_cornered_overload() -> void:
 		if broke != "":
 			break
 	check(inside, "sıkışan gemi duvarın içine girmedi")
-	check(broke == "asiri_yuk", "halat aşırı yükten koptu (sebep: %s)" % broke)
+	check(broke == "", "halat sıkışmada kolayca kopmadı (sebep: %s)" % broke)
 
 func t07_hit_cooldown() -> void:
 	print("F-T07 0,5 s içinde çok temas")
@@ -196,53 +197,72 @@ func t08_heavy_head_on() -> void:
 	var db := b.max_hp - b.hp
 	check(da > 24.0 and da < 27.0 and absf(da - db) < 0.01, "her biri ~26 HP aldı (%.1f / %.1f)" % [da, db])
 
-func t09_fog_untargetable() -> void:
-	print("F-T09 sisteki gemi")
-	var w := empty_world()
-	var a := w.add_ship(ShipClasses.STANDARD, Vector2(0, 0), 0.0, "A", false)
-	var b := w.add_ship(ShipClasses.STANDARD, Vector2(10, 0), PI, "B", false)
-	b.ability = ShipClasses.ABILITY_FOG
-	w.use_ability(b)
-	check(w.select_target(a) == null, "sisli gemi hedeflenemedi")
+func t18_tow_to_reef() -> void:
+	print("F-T18 halatla yakalanan, kaçmaya çalışan rakip kayalığa savrulur")
+	# çeken kuzeydeki rıhtım kayalığına doğru hızlanır, kayalığa varmadan dümeni yana kırar
+	for c in [[ShipClasses.STANDARD, ShipClasses.STANDARD, -9.0], [ShipClasses.LIGHT, ShipClasses.STANDARD, -9.0], [ShipClasses.STANDARD, ShipClasses.HEAVY, -9.0], [ShipClasses.HEAVY, ShipClasses.LIGHT, -10.0]]:
+		var w := empty_world()
+		w.rocks.assign(SimWorld.reef_band())
+		var a := w.add_ship(c[0], Vector2(0, 4), PI * 0.5, "A", false)
+		var t := w.add_ship(c[1], Vector2(0, 16), PI * 0.5, "T", false)
+		w.fire_or_release(a)
+		run(w, 0.5)
+		var turned := false
+		var sank_at := -1.0
+		for k in int(16.0 / DT):
+			t.input_dir = Vector2.DOWN        # hedef tam güç kaçmaya çalışır
+			turned = turned or a.pos.y < c[2]
+			a.input_dir = Vector2.RIGHT if turned else Vector2.UP
+			w.step(DT)
+			if not t.alive:
+				sank_at = w.time
+				break
+		check(sank_at > 0.0 and a.alive, "%s, kaçan %s'i kayalığa savurdu (%.1f s), kendisi batmadı" % [c[0], c[1], sank_at])
 
-func t10_fog_cancels_flight() -> void:
-	print("F-T10 atış sırasında hedef sise giriyor")
+func t19_perks_change_stats() -> void:
+	print("F-T19 güçlendirmeler değerleri değiştirir")
 	var w := empty_world()
-	var a := w.add_ship(ShipClasses.SUPPORT, Vector2(0, 0), 0.0, "A", false)
-	var b := w.add_ship(ShipClasses.STANDARD, Vector2(22, 0), PI, "B", false)
-	b.ability = ShipClasses.ABILITY_FOG
+	var base := w.add_ship(ShipClasses.STANDARD, Vector2(-20, 0), 0.0, "B", false)
+	var arm := w.add_ship(ShipClasses.STANDARD, Vector2(-10, 0), 0.0, "Z", false, ShipClasses.PERK_ARMOR)
+	var eng := w.add_ship(ShipClasses.STANDARD, Vector2(0, 0), 0.0, "M", false, ShipClasses.PERK_ENGINE)
+	var win := w.add_ship(ShipClasses.STANDARD, Vector2(10, 0), 0.0, "V", false, ShipClasses.PERK_WINCH)
+	var rop := w.add_ship(ShipClasses.STANDARD, Vector2(20, 0), 0.0, "H", false, ShipClasses.PERK_ROPE)
+	check(arm.max_hp > base.max_hp * 1.3 and arm.mass > base.mass * 1.15, "zırh: daha çok can ve kütle")
+	check(eng.vmax() > base.vmax() * 1.1 and eng.accel() > base.accel(), "motor: daha hızlı")
+	check(win.cls.fmax > base.cls.fmax * 1.3, "vinç: daha güçlü çekiş")
+	check(rop.cls.rope_range > base.cls.rope_range * 1.25 and rop.cls.rope_cd < base.cls.rope_cd, "uzun halat: menzil ve sık atış")
+	check(ShipClasses.DATA[ShipClasses.STANDARD].hp == 100.0, "sınıf tablosu değişmedi")
+
+func t20_auto_reel() -> void:
+	print("F-T20 halat kendiliğinden çeki boyuna sarılır")
+	var w := empty_world()
+	var a := w.add_ship(ShipClasses.STANDARD, Vector2(-8, 0), 0.0, "A", false)
+	var t := w.add_ship(ShipClasses.STANDARD, Vector2(8, 0), PI, "T", false)
 	w.fire_or_release(a)
-	w.step(DT)
-	w.use_ability(b)
 	run(w, 0.5)
-	var reason := ""
-	for e in w.events:
-		if e.type == "rope_broken":
-			reason = e.reason
-	check(a.rope_out == null and reason == "iptal", "atış iptal edildi (%s)" % reason)
+	var l0 := a.rope_out.length
+	run(w, 6.0)
+	check(a.rope_out != null and a.rope_out.length < l0 - 3.0, "halat kısaldı (%.1f → %.1f m)" % [l0, a.rope_out.length if a.rope_out != null else -1.0])
+	check(t.pos.distance_to(a.pos) < 14.0, "hedef yakına çekildi (%.1f m)" % t.pos.distance_to(a.pos))
 
-func t11_anchor_holds() -> void:
-	print("F-T11 çapa atmış gemiyi 3 rakip çekiyor")
-	var w := empty_world()
-	var t := w.add_ship(ShipClasses.STANDARD, Vector2.ZERO, 0.0, "T", false)
-	t.ability = ShipClasses.ABILITY_ANCHOR
-	var pullers: Array[SimBody] = []
-	for i in 3:
-		var p := Vector2.from_angle(TAU * i / 3.0) * 12.0
-		pullers.append(w.add_ship(ShipClasses.HEAVY, p, (-p).angle(), "P%d" % i, false))
-	for s in pullers:
-		w.fire_or_release(s)
-	run(w, 0.45)
-	w.use_ability(t)
-	var start := t.pos
-	var moved := 0.0
-	for k in int(1.9 / DT):
-		for s in pullers:
-			s.reel = true
-			s.input_dir = (s.pos - t.pos).normalized()
-		w.step(DT)
-		moved = maxf(moved, t.pos.distance_to(start))
-	check(moved <= 0.5, "çapalı gemi ≤ 0,5 m kaydı (%.3f m)" % moved)
+func t21_reef_band_u_shape() -> void:
+	print("F-T21 kayalık U şeklinde: rıhtım ve iki yan, liman ağzı açık")
+	var band := SimWorld.reef_band()
+	var north := 0
+	var west := 0
+	var east := 0
+	var south := 0
+	for rk in band:
+		var p: Vector2 = rk.pos
+		if p.y < -24.0:
+			north += 1
+		elif p.x < -50.0:
+			west += 1
+		elif p.x > 50.0:
+			east += 1
+		if p.y > SimWorld.REEF_SOUTH_END + 0.5:
+			south += 1
+	check(north > 60 and west > 25 and east > 25 and south == 0, "kuzey %d, batı %d, doğu %d, güney %d" % [north, west, east, south])
 
 func t13_determinism() -> void:
 	print("F-T13 aynı tohum aynı sonuç")
@@ -252,7 +272,7 @@ func t13_determinism() -> void:
 
 func _match_hash(seed_: int, seconds: float) -> String:
 	var w := SimWorld.new()
-	w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_WATER, 1, seed_, true)
+	w.setup_match(ShipClasses.STANDARD, ShipClasses.PERK_ARMOR, 1, seed_, true)
 	run(w, seconds)
 	var s := ""
 	for b in w.ships:
@@ -263,7 +283,7 @@ func t_full_match_smoke() -> void:
 	print("Duman testi: botlarla tam maç")
 	for d in 3:
 		var w := SimWorld.new()
-		w.setup_match(ShipClasses.HEAVY, ShipClasses.ABILITY_SHIELD, d, 7 + d, false)
+		w.setup_match(ShipClasses.HEAVY, ShipClasses.PERK_ENGINE, d, 7 + d, false)
 		var steps := 0
 		while not w.finished and steps < int((SimWorld.TIME_LIMIT + 1.0) / DT):
 			w.player.input_dir = Vector2.ZERO
@@ -278,7 +298,7 @@ func t_full_match_smoke() -> void:
 func t_score() -> void:
 	print("Puan hesabı")
 	var w := SimWorld.new()
-	w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_WATER, 2, 1, false)
+	w.setup_match(ShipClasses.STANDARD, ShipClasses.PERK_ARMOR, 2, 1, false)
 	var p := w.player
 	p.elim_rank = 1
 	p.elim_time = 120.0
@@ -298,7 +318,7 @@ func t14_balance(matches: int) -> void:
 		plays[c] = 0
 	for m in matches:
 		var w := SimWorld.new()
-		w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_WATER, 1, 1000 + m, true)
+		w.setup_match(ShipClasses.STANDARD, ShipClasses.PERK_ARMOR, 1, 1000 + m, true)
 		while not w.finished:
 			w.step(DT)
 		for s in w.ships:
@@ -361,7 +381,6 @@ func t16_water_cannon() -> void:
 	var side := w.add_ship(ShipClasses.STANDARD, Vector2(0, 12), 0.0, "S", false)
 	for b in [a, t, side]:
 		b.spawn_protect = 0.0
-	a.ability = ShipClasses.ABILITY_WATER
 	w.use_ability(a)
 	var x0 := t.pos.x
 	var s0 := side.pos

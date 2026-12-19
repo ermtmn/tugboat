@@ -11,6 +11,7 @@ const PARAMS := [
 	{"think": 1.1, "aim_deg": 45.0, "rope": 0.0, "ability": 0.0, "hazard": 0.25, "lead": 0.0, "power": 0.4},
 ]
 const TUTORIAL := 3
+const TURN_DIST := 15.0      ## çekerken kayalığa bu kadar kala dümen kırılır
 
 var p: Dictionary
 var rng := RandomNumberGenerator.new()
@@ -37,7 +38,6 @@ func _think(w: SimWorld, s: SimBody) -> void:
 	var avoid := _avoidance(w, s)
 	if target == null or not target.in_race() or rng.randf() < 0.08:
 		target = _pick_target(w, s)
-	s.reel = false
 	if target == null:
 		desired = avoid.normalized() * p.power
 		return
@@ -53,15 +53,23 @@ func _think(w: SimWorld, s: SimBody) -> void:
 			w.fire_or_release(s)
 		elif t.is_ship():
 			var danger := _danger_point(w, t)
-			if danger != Vector2.INF and t.pos.distance_to(danger) < 18.0:
-				# hedefi tehlikeye sürükle: tehlikenin ötesine doğru git
-				var beyond := danger + (danger - t.pos).normalized() * 6.0
-				move = (beyond - s.pos).normalized()
-				s.reel = dist_t > 6.0
+			if danger != Vector2.INF and t.pos.distance_to(danger) < 30.0:
+				# kayalığa doğru hızlan, varmadan dümeni yana kır: çekilen tekne savrulup çarpar (ADR-0030)
+				var to_d := danger - s.pos
 				power = 1.0
+				if to_d.length() > TURN_DIST:
+					move = to_d.normalized()
+				else:
+					var side := to_d.orthogonal().normalized()
+					if side.dot(-s.pos) < 0.0:
+						side = -side     # havuzun ortasına doğru dön
+					move = side
+				# hedef kayalığa doğru savruluyorsa bırak: sersemleyip kayar
+				var td := danger - t.pos
+				if td.length() < 8.0 and t.vel.dot(td.normalized()) > 3.0:
+					w.fire_or_release(s)
 			else:
 				# halatla kendini hedefe çek ve tam hızla çarp
-				s.reel = true
 				move = (t.pos - s.pos).normalized()
 				power = 1.0
 				if dist_t < 6.0:
@@ -69,7 +77,6 @@ func _think(w: SimWorld, s: SimBody) -> void:
 		else:
 			# mayını/nesneyi rakibe savur
 			move = (target.pos - s.pos).normalized()
-			s.reel = true
 	elif retreat_t > 0.0 and s.pos.distance_to(target.pos) < 14.0:
 		# hız kazanmak için geri çekil, sonra yeniden hücum et
 		# hızı korumak için hedefin çevresinde yay çiz
@@ -186,22 +193,15 @@ func _maybe_ability(w: SimWorld, s: SimBody) -> void:
 	for r in w.ropes:
 		if r.target == s and r.owner.is_ship():
 			roped_by_enemy = true
-	var dist := s.pos.distance_to(target.pos) if target != null else INF
 	var use := false
-	match s.ability:
-		ShipClasses.ABILITY_WATER:
-			if target != null and dist < 15.0:
-				use = s.forward().dot((target.pos - s.pos).normalized()) > 0.9
-		ShipClasses.ABILITY_SHIELD:
-			for o in w.ships:
-				if o != s and o.in_race() and o.pos.distance_to(s.pos) < 9.0 and (o.vel - s.vel).length() > 6.0:
-					use = true
-		ShipClasses.ABILITY_ANCHOR:
-			use = roped_by_enemy
-		ShipClasses.ABILITY_CUTTER:
-			use = roped_by_enemy and (s.hp < s.max_hp * 0.7 or w.hazard.state == "active")
-		ShipClasses.ABILITY_FOG:
-			use = roped_by_enemy or _rope_incoming(w, s)
+	# su topu: önündeki rakibi it; halatla tutulduysa halatı atanı uzaklaştır
+	for o in w.ships:
+		if o == s or not o.in_race():
+			continue
+		var d := o.pos - s.pos
+		if d.length() < 14.0 and s.forward().dot(d.normalized()) > 0.9:
+			if o == target or roped_by_enemy:
+				use = true
 	if use:
 		w.use_ability(s)
 

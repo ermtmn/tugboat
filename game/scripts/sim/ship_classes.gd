@@ -35,22 +35,37 @@ const DATA := {
 	},
 }
 
-const ABILITY_WATER := "su"          ## yangın söndürme monitörü (FiFi) ile su topu
-const ABILITY_SHIELD := "kalkan"
-const ABILITY_ANCHOR := "capa"
-const ABILITY_CUTTER := "kesici"
-const ABILITY_FOG := "sis"
-
-const ABILITY_ORDER := [ABILITY_WATER, ABILITY_SHIELD, ABILITY_ANCHOR, ABILITY_CUTTER, ABILITY_FOG]
-
-## §7: süre (s), bekleme (s)
+const ABILITY_WATER := "su"          ## yangın söndürme monitörü (FiFi): her römorkörde, ikinci düğme
+const ABILITY_ORDER := [ABILITY_WATER]
 const ABILITIES := {
-	ABILITY_WATER: {"name": "Su topu", "duration": 2.5, "cooldown": 9.0, "desc": "Önündeki tekneleri güçlü su jetiyle iter"},
-	ABILITY_SHIELD: {"name": "Usturmaça", "duration": 3.0, "cooldown": 15.0, "desc": "Çarpışma hasarı −%70"},
-	ABILITY_ANCHOR: {"name": "Çapa", "duration": 2.0, "cooldown": 14.0, "desc": "Yerinden oynamaz"},
-	ABILITY_CUTTER: {"name": "Halat kesici", "duration": 1.0, "cooldown": 10.0, "desc": "Halatları keser"},
-	ABILITY_FOG: {"name": "Sis", "duration": 3.0, "cooldown": 16.0, "desc": "Halatla hedeflenemez"},
+	ABILITY_WATER: {"name": "Su topu", "duration": 1.8, "cooldown": 7.0, "desc": "Önündeki tekneleri güçlü su jetiyle iter"},
+}
+
+## Pasif güçlendirmeler (ADR-0030): tekne seçiminde biri seçilir, maç boyunca etkilidir.
+const PERK_ARMOR := "zirh"
+const PERK_ENGINE := "motor"
+const PERK_WINCH := "vinc"
+const PERK_ROPE := "halat"
+const PERK_ORDER := [PERK_ARMOR, PERK_ENGINE, PERK_WINCH, PERK_ROPE]
+const PERKS := {
+	PERK_ARMOR: {"name": "Zırhlı gövde", "icon": "shield", "desc": "+%35 dayanıklılık, %20 daha ağır: seni itmek ve çekmek zorlaşır",
+		"mul": {"hp": 1.35, "mass": 1.2}},
+	PERK_ENGINE: {"name": "Güçlü motor", "icon": "lightning", "desc": "+%15 azami hız, +%25 hızlanma",
+		"mul": {"vmax": 1.15, "accel": 1.25}},
+	PERK_WINCH: {"name": "Güçlü vinç", "icon": "reel", "desc": "+%35 çekme gücü, halat daha hızlı sarılır",
+		"mul": {"fmax": 1.35, "reel": 1.4}},
+	PERK_ROPE: {"name": "Uzun halat", "icon": "rope", "desc": "+%30 halat menzili, halat daha sık atılır",
+		"mul": {"rope_range": 1.3, "rope_cd": 0.7}},
 }
 
 static func get_class_data(id: String) -> Dictionary:
 	return DATA[id]
+
+## Sınıf değerlerine güçlendirmeyi uygular (simülasyon ve seçim ekranı aynı sayıları kullanır)
+static func stats(id: String, perk: String) -> Dictionary:
+	var d: Dictionary = DATA[id].duplicate()
+	if PERKS.has(perk):
+		var mul: Dictionary = PERKS[perk].mul
+		for k in mul:
+			d[k] = float(d[k]) * float(mul[k])
+	return d

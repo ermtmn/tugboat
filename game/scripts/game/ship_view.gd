@@ -5,10 +5,8 @@ extends Node3D
 var body: SimBody
 var model: Node3D
 var ring: MeshInstance3D
-var shield: MeshInstance3D
-var jet: Node3D
-const JET_N := 46
-var _jet_t := 0.0
+var jet: WaterJet
+var world: SimWorld                 ## su topunun vurduğu yeri bulmak için
 var _spray_t := 0.0
 var wake: MeshInstance3D
 var label: Label3D
@@ -51,31 +49,10 @@ func setup(b: SimBody) -> void:
 	wake.position = Vector3(-hl - 0.5, 0.02, 0)
 	wake.visible = false
 	add_child(wake)
-	# kalkan
-	shield = MeshUtil.sphere(L * 0.62, MeshUtil.mat(Color(0.4, 0.8, 1.0, 0.25), 0.1, Color(0.2, 0.5, 0.8)))
-	shield.scale = Vector3(1.0, 0.45, W / L * 1.6)
-	shield.visible = false
-	add_child(shield)
 	# su topu: köprü üstündeki yangın monitöründen ileri doğru kavisli su jeti
-	jet = Node3D.new()
+	jet = WaterJet.new()
 	jet.position = Vector3(L * 0.12, 2.4, 0)
-	jet.visible = false
 	add_child(jet)
-	var jm := StandardMaterial3D.new()
-	jm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	jm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	jm.albedo_color = Color(0.92, 0.97, 1.0, 0.55)
-	for i in JET_N:
-		var sp := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.5
-		sm.height = 1.0
-		sm.radial_segments = 8
-		sm.rings = 4
-		sm.material = jm
-		sp.mesh = sm
-		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		jet.add_child(sp)
 	# ad ve can çubuğu
 	label = Label3D.new()
 	label.text = b.display_name + (" · " + tr("BOT") if b.is_bot else "")
@@ -155,18 +132,10 @@ func sync(time: float, delta: float) -> void:
 	var frac := clampf(b.hp / b.max_hp, 0.0, 1.0)
 	hp_fill.scale = Vector3(maxf(frac, 0.001), 1, 1)
 	hp_fill_mat.albedo_color = Color(0.9, 0.25, 0.2).lerp(Color(0.3, 0.9, 0.3), frac)
-	shield.visible = b.ability_active(ShipClasses.ABILITY_SHIELD)
 	var spraying := b.ability_active(ShipClasses.ABILITY_WATER) and b.in_race()
-	jet.visible = spraying
+	jet.active = spraying
 	if spraying:
-		_jet_t += delta
-		# damlalar balistik yolda akar: x = v·t, y = 0,3·v·t − g·t²/2
-		for i in JET_N:
-			var k := fmod(float(i) / JET_N + _jet_t * 1.6, 1.0)
-			var tt := k * 0.85
-			var sp: MeshInstance3D = jet.get_child(i)
-			sp.position = Vector3(21.0 * tt, 6.0 * tt - 4.9 * tt * tt, sin(i * 7.1 + _jet_t * 9.0) * 0.2 * k * k)
-			sp.scale = Vector3.ONE * lerpf(0.42, 1.5, k * k) / scale.x
+		_aim_jet(b)
 		_spray_t -= delta
 		if _spray_t <= 0.0:
 			_spray_t = 0.45
@@ -174,8 +143,6 @@ func sync(time: float, delta: float) -> void:
 	var alpha := 1.0
 	if b.ghost:
 		alpha = 0.35
-	elif b.ability_active(ShipClasses.ABILITY_FOG):
-		alpha = 0.3 if not b.is_player else 0.55
 	elif b.spawn_protect > 0.0:
 		alpha = 0.55 + 0.45 * (0.5 + 0.5 * sin(time * 20.0))
 	ModelLib.set_fade(model, alpha)
@@ -183,13 +150,31 @@ func sync(time: float, delta: float) -> void:
 	var t := ""
 	if b.ghost:
 		t = tr("HAYALET")
-	elif b.anchored():
-		t = tr("ÇAPA")
 	elif b.ability_active(ShipClasses.ABILITY_WATER):
 		t = tr("SU TOPU")
-	elif b.ability_active(ShipClasses.ABILITY_FOG):
-		t = tr("SİS")
 	tag.text = t
 	hp_back.visible = not b.ghost
 	hp_fill.visible = not b.ghost
 
+
+## Hüzmenin boyu: koni içindeki en yakın gövdeye kadar (yoksa menzil sonunda suya düşer)
+func _aim_jet(b: SimBody) -> void:
+	var best := SimWorld.WATER_RANGE
+	var hit_ship := false
+	if world != null:
+		var fwd := b.forward()
+		var cos_lim := cos(deg_to_rad(SimWorld.WATER_HALF_ANGLE))
+		for o in world.bodies:
+			if o == b or not o.alive or o.ghost or o.kind == SimBody.Kind.MINE:
+				continue
+			var d := o.pos - b.pos
+			var dist := d.length()
+			if dist < 0.5 or dist > SimWorld.WATER_RANGE or fwd.dot(d / dist) < cos_lim:
+				continue
+			var surf := dist - o.radius * 0.6
+			if surf < best:
+				best = surf
+				hit_ship = o.is_ship()
+	var start: float = b.cls.length * 0.12
+	jet.length = maxf(2.0, best - start)
+	jet.end_h = (1.3 if hit_ship else 0.1) - 2.4

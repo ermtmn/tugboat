@@ -27,6 +27,7 @@ var _best_lbl: Label
 var _bars := {}
 var _cls_desc: Label
 var _ab_desc: Label
+var _bar_vals := {}
 var _cam_zoom := 0.0
 
 const BOAT_POS := Vector3(6.0, 0.0, -5.0)
@@ -501,7 +502,7 @@ func _build_picker(m: Dictionary) -> void:
 	rv.add_theme_constant_override("separation", 10)
 	rp.add_child(rv)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 8)
 	rv.add_child(grid)
@@ -509,21 +510,34 @@ func _build_picker(m: Dictionary) -> void:
 		var l := UiTheme.label(key[1], 28)
 		l.custom_minimum_size = Vector2(210, 0)
 		grid.add_child(l)
-		var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(330, 24))
+		var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(280, 24))
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(bar)
 		_bars[key[0]] = bar
-	rv.add_child(UiTheme.label("YETENEK", 36, UiTheme.YELLOW, true))
-	var ag := GridContainer.new()
-	ag.columns = 5
-	ag.add_theme_constant_override("h_separation", 10)
+		var vl := UiTheme.label("", 26, UiTheme.WHITE, true)
+		vl.custom_minimum_size = Vector2(140, 0)
+		vl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		grid.add_child(vl)
+		_bar_vals[key[0]] = vl
+	rv.add_child(UiTheme.label("GÜÇLENDİRME", 36, UiTheme.YELLOW, true))
+	var ag := HBoxContainer.new()
+	ag.add_theme_constant_override("separation", 12)
 	rv.add_child(ag)
 	var abg := ButtonGroup.new()
-	for a in ShipClasses.ABILITY_ORDER:
-		var b := IconButton.make(a, UiTheme.NAVY_LIGHT, Vector2(108, 108))
+	for a in ShipClasses.PERK_ORDER:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 4)
+		ag.add_child(col)
+		var b := IconButton.make(ShipClasses.PERKS[a].icon, UiTheme.NAVY_LIGHT, Vector2(124, 108))
 		b.toggle_mode = true
 		b.button_group = abg
-		b.button_pressed = Profile.ability == a
+		b.button_pressed = Profile.perk == a
+		col.add_child(b)
+		var nl := UiTheme.label(ShipClasses.PERKS[a].name, 22, Color(1, 1, 1, 0.85), true)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.custom_minimum_size = Vector2(124, 0)
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(nl)
 		var sel := UiTheme.box(UiTheme.PURPLE, 28, 10, UiTheme.PURPLE.darkened(0.4))
 		sel.content_margin_top = 19
 		b.add_theme_stylebox_override("pressed", sel)
@@ -531,14 +545,17 @@ func _build_picker(m: Dictionary) -> void:
 		var aid: String = a
 		b.toggled.connect(func(on: bool):
 			if on:
-				Profile.ability = aid
+				Profile.perk = aid
 				Profile.save()
 				_refresh())
-		ag.add_child(b)
 	_ab_desc = UiTheme.label("", 30, UiTheme.WHITE, true)
 	_ab_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ab_desc.custom_minimum_size = Vector2(560, 90)
 	rv.add_child(_ab_desc)
+	var wn := UiTheme.label("Her römorkörde SU TOPU vardır: önündeki tekneleri iter.", 24, Color(0.6, 0.9, 1.0, 0.9))
+	wn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	wn.custom_minimum_size = Vector2(560, 0)
+	rv.add_child(wn)
 	# sağ alt: TAMAM
 	var ok := UiTheme.button("TAMAM", UiTheme.GREEN, 50, Vector2(380, 130))
 	ok.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -559,17 +576,24 @@ func _show_picker(on: bool) -> void:
 
 func _refresh() -> void:
 	var d: Dictionary = ShipClasses.DATA[Profile.cls]
-	var ab: Dictionary = ShipClasses.ABILITIES[Profile.ability]
+	var ab: Dictionary = ShipClasses.PERKS[Profile.perk]
+	var st := ShipClasses.stats(Profile.cls, Profile.perk)
 	_boat_lbl.text = Loc.up(tr(d.name))
 	_ab_lbl.text = tr(ab.name)
-	(_ab_icon as IconSprite).icon_id = Profile.ability
+	(_ab_icon as IconSprite).icon_id = ab.icon
 	_ab_icon.queue_redraw()
 	_cls_desc.text = tr(d.desc)
 	_ab_desc.text = "%s: %s" % [tr(ab.name), tr(ab.desc)]
-	_bars.hiz.value = d.vmax / 14.0 * 100.0
-	_bars.guc.value = d.fmax / 14.0 * 100.0
-	_bars.can.value = d.hp / 140.0 * 100.0
-	_bars.halat.value = d.rope_range / 26.0 * 100.0
+	# çubuklar güçlendirmeli değeri gösterir; artış yeşil "+%" ile yazılır
+	var rows := {"hiz": ["vmax", 16.5, "%.0f"], "guc": ["fmax", 19.0, "%.1f"], "can": ["hp", 190.0, "%.0f"], "halat": ["rope_range", 34.0, "%.0f m"]}
+	for k in rows:
+		var key: String = rows[k][0]
+		var base := float(d[key])
+		var val := float(st[key])
+		_bars[k].value = val / float(rows[k][1]) * 100.0
+		var lbl: Label = _bar_vals[k]
+		lbl.text = rows[k][2] % val + ("  +%d%%" % roundi((val / base - 1.0) * 100.0) if val > base + 0.001 else "")
+		lbl.add_theme_color_override("font_color", UiTheme.GREEN if val > base + 0.001 else UiTheme.WHITE)
 	var lv := Profile.level()
 	_level_lbl.text = str(lv.level)
 	_profile_name.text = Online.player_name if Online.player_name != "" else tr("Kaptan adını yaz")

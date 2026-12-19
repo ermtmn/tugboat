@@ -2,7 +2,7 @@ extends SceneTree
 func _init():
 	for seed_ in 8:
 		var w := SimWorld.new()
-		w.setup_match(ShipClasses.STANDARD, ShipClasses.ABILITY_WATER, 1, 100 + seed_, true)
+		w.setup_match(ShipClasses.STANDARD, ShipClasses.PERK_ARMOR, 1, 100 + seed_, true)
 		var dt := 1.0 / 60.0
 		for i in int(240.0 / dt):
 			w.events.clear()
