@@ -197,11 +197,25 @@ func _fill_row(p: PanelContainer, rank: String, name: String, cls: String, diff:
 
 func _add_row(rank: int, r: Dictionary) -> void:
 	var mine: bool = r.uid == Online.uid and Online.uid != ""
+	var hid: bool = Online.hidden.has(r.uid)
 	var bgc := UiTheme.YELLOW if mine else (Color(1, 1, 1, 0.06) if rank % 2 == 0 else Color(0, 0, 0, 0))
 	var p := _row_box(bgc)
 	var col := UiTheme.NAVY if mine else UiTheme.WHITE
 	var cls_id: String = ShipClasses.ORDER[clampi(r.c, 0, 3)]
-	_fill_row(p, str(rank), r.n, tr(ShipClasses.DATA[cls_id].name), "", fmt(r.s), col)
+	_fill_row(p, str(rank), tr("(gizlendi)") if hid else r.n, tr(ShipClasses.DATA[cls_id].name), "", fmt(r.s), col)
+	if not mine and not hid:
+		# ⚑ uygunsuz adı bildir / gizle (App Store 1.2: kullanıcı içeriği için bildirme ve engelleme)
+		var fl := IconButton.make("flag", Color(0, 0, 0, 0), Vector2(64, 56))
+		fl.icon_color = Color(1, 1, 1, 0.35)
+		fl.icon_scale = 0.22
+		var uid_: String = r.uid
+		var nm: String = r.n
+		fl.pressed.connect(func(): _ask_report(uid_, nm))
+		(p.get_child(0) as HBoxContainer).add_child(fl)
+	else:
+		var sp := Control.new()
+		sp.custom_minimum_size = Vector2(64, 56)
+		(p.get_child(0) as HBoxContainer).add_child(sp)
 	if rank <= 3 and not mine:
 		var lbl: Label = p.get_child(0).get_child(0)
 		lbl.add_theme_color_override("font_color", [UiTheme.YELLOW, Color("c9d6df"), Color("e0955a")][rank - 1])
@@ -220,7 +234,7 @@ func _update_me() -> void:
 		var gen := _gen
 		var rk: int = await Online.rank_of(_path(), best)
 		if gen == _gen and is_instance_valid(self) and rk > 0:
-			_me.text = tr("%s · %d. sıra · %s puan") % [Online.player_name, rk, fmt(best)]
+			_me.text = tr("%s · %d. sıra · %s puan") % [Online.player_name, rk, fmt(best)] if rk <= Online.RANK_CAP else tr("%s · %d+ · %s puan") % [Online.player_name, Online.RANK_CAP, fmt(best)]
 
 func _find_me() -> void:
 	var tries := 0
@@ -231,6 +245,50 @@ func _find_me() -> void:
 		await get_tree().process_frame
 		_scroll.ensure_control_visible(_my_row)
 		_scroll.scroll_vertical = int(maxf(0.0, _my_row.position.y - _scroll.size.y * 0.4))
+
+func _ask_report(target: String, name: String) -> void:
+	var d := Control.new()
+	d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	d.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	d.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	d.add_child(cc)
+	var pn := UiTheme.panel()
+	pn.custom_minimum_size = Vector2(820, 0)
+	cc.add_child(pn)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 16)
+	pn.add_child(v)
+	var t := UiTheme.label(tr("\"%s\" adını bildir?") % name, 44, UiTheme.YELLOW, true)
+	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(t)
+	var info := UiTheme.label("Uygunsuz ya da hakaret içeren adları bildir. Ad senin listende gizlenir, biz de inceleriz.", 30, Color(1, 1, 1, 0.8))
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(info)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 20)
+	v.add_child(h)
+	var no := UiTheme.button("VAZGEÇ", UiTheme.NAVY_LIGHT, 38, Vector2(280, 100))
+	no.pressed.connect(func(): d.queue_free())
+	h.add_child(no)
+	var hide_b := UiTheme.button("SADECE GİZLE", UiTheme.NAVY_LIGHT, 34, Vector2(320, 100))
+	hide_b.pressed.connect(func():
+		Online.hide(target)
+		d.queue_free()
+		_reload())
+	h.add_child(hide_b)
+	var yes := UiTheme.button("BİLDİR", UiTheme.RED, 38, Vector2(280, 100))
+	yes.pressed.connect(func():
+		d.queue_free()
+		await Online.report(target, name)
+		_reload())
+	h.add_child(yes)
+	add_child(d)
 
 func _rename() -> void:
 	var d := NameDialog.new()

@@ -44,6 +44,9 @@ func _ready() -> void:
 	var priv := UiTheme.button("GİZLİLİK POLİTİKASI", UiTheme.NAVY_LIGHT, 32, Vector2(0, 96))
 	priv.pressed.connect(func(): OS.shell_open(PRIVACY_URL))
 	v.add_child(priv)
+	var sup := UiTheme.label("Destek ve bildirim: support@azaleasan.com", 26, Color(1, 1, 1, 0.6))
+	sup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sup)
 	var ver := UiTheme.label(tr("Tugboat Arena %s · © Azaleasan") % ProjectSettings.get_setting("application/config/version", "0.1"), 24, Color(1, 1, 1, 0.45))
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(ver)

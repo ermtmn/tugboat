@@ -8,6 +8,8 @@ const SAVE := "user://online.cfg"
 const AUTH_URL := "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="
 const TOKEN_URL := "https://securetoken.googleapis.com/v1/token?key="
 const PAGE := 100
+## Google Cloud'da API anahtarı "iOS uygulamaları: com.azaleasan.tugboatarena" ile kısıtlanınca gerekli
+const BUNDLE_HEADER := "X-Ios-Bundle-Identifier: com.azaleasan.tugboatarena"
 
 var uid := ""
 var player_name := ""
@@ -27,6 +29,7 @@ func _ready() -> void:
 		player_name = cf.get_value("player", "name", "")
 		best_all = cf.get_value("player", "best_all", 0)
 		best_week = cf.get_value("player", "best_week", {})
+		hidden = cf.get_value("player", "hidden", {})
 		pending = cf.get_value("player", "pending", {})
 
 func _save() -> void:
@@ -43,6 +46,7 @@ func _save() -> void:
 	best_week = keep
 	cf.set_value("player", "best_week", best_week)
 	cf.set_value("player", "pending", pending)
+	cf.set_value("player", "hidden", hidden)
 	cf.save(SAVE)
 
 # ------------------------------------------------------------------ hafta
@@ -90,7 +94,7 @@ func ensure_auth() -> String:
 	if _refresh != "":
 		r = await _http(HTTPClient.METHOD_POST, TOKEN_URL + FirebaseConfig.API_KEY,
 			"grant_type=refresh_token&refresh_token=" + _refresh.uri_encode(),
-			PackedStringArray(["Content-Type: application/x-www-form-urlencoded"]))
+			PackedStringArray(["Content-Type: application/x-www-form-urlencoded", BUNDLE_HEADER]))
 		if r.code == 200 and r.data is Dictionary:
 			_token = r.data.get("id_token", "")
 			_refresh = r.data.get("refresh_token", _refresh)
@@ -99,7 +103,7 @@ func ensure_auth() -> String:
 	if _token == "" or now >= _token_until:
 		if r.is_empty() or r.code == 400:   # yenileme jetonu yoksa ya da geçersizse yeni anonim hesap
 			r = await _http(HTTPClient.METHOD_POST, AUTH_URL + FirebaseConfig.API_KEY,
-				JSON.stringify({"returnSecureToken": true}), PackedStringArray(["Content-Type: application/json"]))
+				JSON.stringify({"returnSecureToken": true}), PackedStringArray(["Content-Type: application/json", BUNDLE_HEADER]))
 			if r.code == 200 and r.data is Dictionary:
 				_token = r.data.get("idToken", "")
 				_refresh = r.data.get("refreshToken", "")
@@ -235,9 +239,28 @@ func fetch(list_path: String, below := -1) -> Array:
 	rows.sort_custom(func(a, b): return a.s > b.s or (a.s == b.s and a.uid < b.uid))
 	return rows
 
+const RANK_CAP := 200
+
 ## Verilen puanın listedeki sırası (kendinden yüksek puan sayısı + 1). 0 = bilinmiyor.
+## Kota için en çok RANK_CAP kayıt indirilir; daha aşağıdaysa RANK_CAP + 1 döner ("200+").
 func rank_of(list_path: String, score: int) -> int:
-	var r := await _http(HTTPClient.METHOD_GET, _db(list_path, "orderBy=%22s%22&startAt=" + str(score + 1)))
+	var r := await _http(HTTPClient.METHOD_GET, _db(list_path, "orderBy=%22s%22&startAt=" + str(score + 1) + "&limitToFirst=" + str(RANK_CAP)))
 	if r.code != 200:
 		return 0
 	return (r.data.size() if r.data is Dictionary else 0) + 1
+
+## Uygunsuz adı bildirir (her oyuncu bir kişiyi bir kez) ve bu cihazda gizler.
+func report(target_uid: String, name: String) -> bool:
+	hide(target_uid)
+	var tok := await ensure_auth()
+	if tok == "" or target_uid == uid:
+		return false
+	var r := await _http(HTTPClient.METHOD_PUT, _db("reports/%s/%s" % [target_uid, uid], "", tok),
+		JSON.stringify({"n": name.left(16), "t": {".sv": "timestamp"}}))
+	return r.code == 200
+
+var hidden := {}
+
+func hide(target_uid: String) -> void:
+	hidden[target_uid] = true
+	_save()

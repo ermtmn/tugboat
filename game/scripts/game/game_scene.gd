@@ -735,10 +735,12 @@ func _show_online_result(r: Dictionary, total: int, note: Label) -> void:
 		parts.append(tr("Haftalık rekor!"))
 	elif int(r.get("week_best", 0)) > total:
 		parts.append(tr("Bu haftaki en iyin %s") % LeaderboardScreen.fmt(int(r.week_best)))
-	if int(r.get("week_rank", 0)) > 0:
-		parts.append(tr("Bu hafta %d.") % int(r.week_rank))
-	if int(r.get("all_rank", 0)) > 0:
-		parts.append(tr("Tüm zamanlar %d.") % int(r.all_rank))
+	var wr := int(r.get("week_rank", 0))
+	var ar := int(r.get("all_rank", 0))
+	if wr > 0:
+		parts.append(tr("Bu hafta %d.") % wr if wr <= Online.RANK_CAP else tr("Bu hafta %d+") % Online.RANK_CAP)
+	if ar > 0:
+		parts.append(tr("Tüm zamanlar %d.") % ar if ar <= Online.RANK_CAP else tr("Tüm zamanlar %d+") % Online.RANK_CAP)
 	note.text = " · ".join(parts) if not parts.is_empty() else tr("Gönderildi")
 
 # ------------------------------------------------------------------ döngü

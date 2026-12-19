@@ -163,3 +163,12 @@ SU TOPU,WATER,SU TOPU
 %s kayalara çarpıp battı,%s hit the rocks and sank,%s kayalara çarpıp battı
 "Mor düğmeye bas: rakibe su sık, onu it!",Press the purple button: spray your rival and push it away!,"Mor düğmeye bas: rakibe su sık, onu it!"
 Rakibi işaretli kayalığa sürükle ya da it: kayalığa değen batar!,Drag or push the rival into the marked rocks: touching them sinks it!,Rakibi işaretli kayalığa sürükle ya da it: kayalığa değen batar!
+(gizlendi),(hidden),(gizlendi)
+"""%s"" adını bildir?","Report the name ""%s""?","""%s"" adını bildir?"
+"Uygunsuz ya da hakaret içeren adları bildir. Ad senin listende gizlenir, biz de inceleriz.",Report offensive or inappropriate names. It will be hidden in your list and we'll review it.,"Uygunsuz ya da hakaret içeren adları bildir. Ad senin listende gizlenir, biz de inceleriz."
+SADECE GİZLE,JUST HIDE,SADECE GİZLE
+BİLDİR,REPORT,BİLDİR
+%s · %d+ · %s puan,%s · #%d+ · %s pts,%s · %d+ · %s puan
+Bu hafta %d+,Week #%d+,Bu hafta %d+
+Tüm zamanlar %d+,All time #%d+,Tüm zamanlar %d+
+Destek ve bildirim: support@azaleasan.com,Support & reports: support@azaleasan.com,Destek ve bildirim: support@azaleasan.com

@@ -12,7 +12,7 @@
           ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || (newData.child('s').val() > data.child('s').val() && now - data.child('t').val() > 60000) || newData.child('s').val() === data.child('s').val())",
           ".validate": "newData.hasChildren(['n', 's', 'c', 'd', 't', 'm']) && root.child('names').child(newData.child('n').val().toLowerCase()).val() === auth.uid",
           "n": {
-            ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16"
+            ".validate": "newData.isString() && newData.val().toLowerCase().matches(/^[a-z0-9çğıöşü_-][a-z0-9çğıöşü _-]{1,14}[a-z0-9çğıöşü_-]$/)"
           },
           "s": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && newData.val() % 1 === 0"
@@ -54,7 +54,7 @@
             ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || (newData.child('s').val() > data.child('s').val() && now - data.child('t').val() > 60000) || newData.child('s').val() === data.child('s').val())",
             ".validate": "newData.hasChildren(['n', 's', 'c', 'd', 't', 'm']) && root.child('names').child(newData.child('n').val().toLowerCase()).val() === auth.uid",
             "n": {
-              ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16"
+              ".validate": "newData.isString() && newData.val().toLowerCase().matches(/^[a-z0-9çğıöşü_-][a-z0-9çğıöşü _-]{1,14}[a-z0-9çğıöşü_-]$/)"
             },
             "s": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && newData.val() % 1 === 0"
@@ -91,7 +91,15 @@
       "$name": {
         ".read": true,
         ".write": "auth != null && (!data.exists() || data.val() === auth.uid) && (!newData.exists() || newData.val() === auth.uid)",
-        ".validate": "newData.isString() && $name.length >= 3 && $name.length <= 16"
+        ".validate": "newData.isString() && $name.matches(/^[a-z0-9çğıöşü_-][a-z0-9çğıöşü _-]{1,14}[a-z0-9çğıöşü_-]$/) && !$name.contains('orospu') && !$name.contains('yarrak') && !$name.contains('yarak') && !$name.contains('amcık') && !$name.contains('amcik') && !$name.contains('siktir') && !$name.contains('pezevenk') && !$name.contains('kahpe') && !$name.contains('fuck') && !$name.contains('nigg') && !$name.contains('cunt') && !$name.contains('whore') && !$name.contains('hitler') && !$name.contains('nazi') && !$name.contains('admin') && !$name.contains('azaleasan')"
+      }
+    },
+    "reports": {
+      "$target": {
+        "$reporter": {
+          ".write": "auth != null && auth.uid === $reporter && $reporter !== $target && !data.exists()",
+          ".validate": "newData.hasChildren(['n', 't']) && newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('t').val() === now"
+        }
       }
     }
   }
