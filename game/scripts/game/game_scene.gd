@@ -243,6 +243,8 @@ func _build_environment() -> void:
 	sun.light_energy = 1.25
 	sun.shadow_enabled = Profile.quality == "high"
 	sun.directional_shadow_max_distance = 140.0
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.6
 	add_child(sun)
 	camera = Camera3D.new()
 	camera.fov = 46.0
@@ -310,6 +312,7 @@ func _build_arena() -> void:
 	var harbor: Node3D = load("res://assets/harbor/harbor.glb").instantiate()
 	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
 	ModelLib.strip_signs(harbor)
+	ModelLib.strip_pier(harbor)
 	CCMaterials.apply(harbor)
 	add_child(harbor)
 	# liman ağzında yüzer bariyer (arena sınırı)

@@ -24,9 +24,14 @@ def tone(f, d, kind="sine"):
     if kind == "saw": return 2*((ph/(2*np.pi)) % 1)-1
     if kind == "sq": return np.sign(np.sin(ph))*0.6
 
-# UI
-d=0.06; save("click", tone(1100,d)*env(int(SR*d),0.001,0.03) + 0.4*tone(2200,d)*env(int(SR*d),0.001,0.015), 0.6)
-d=0.12; save("select", tone(np.linspace(700,1300,int(SR*d)),d,"tri")*env(int(SR*d),0.002,0.08), 0.6)
+# UI: yumuşak, kibar sesler (sinüs, kısa ve yuvarlak zarf; tiz tık yok)
+def soft(f, d, decay):
+    n=int(SR*d); tt=np.arange(n)/SR
+    e=np.minimum(1, tt/0.004)*np.exp(-tt/decay)
+    return (np.sin(2*np.pi*f*tt)+0.18*np.sin(2*np.pi*f*2*tt))*e
+save("click", lp(soft(740, 0.09, 0.025), 3000), 0.32)
+x=soft(988, 0.16, 0.05); o=int(SR*0.045); y=soft(1319, 0.16, 0.06)[:len(x)-o]; x[o:o+len(y)] += y*0.8
+save("select", lp(x, 3500), 0.3)
 d=0.35; x=np.concatenate([tone(f,0.11,"tri")*env(int(SR*0.11),0.003,0.08) for f in (660,880,1320)]); save("play", x, 0.7)
 # halat atma: hızlanan hışırtı
 d=0.4; n=noise(d); f=np.linspace(400,2600,len(n)); x=np.zeros_like(n)

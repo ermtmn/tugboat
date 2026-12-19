@@ -103,9 +103,7 @@ func _build_default_arena() -> void:
 	for c in REEFS:
 		rocks.append({"pos": c[0], "r": c[1]})
 	# rıhtımdan havuza uzanan beton iskele (kırılmaz)
-	piers = [
-		{"rect": Rect2(45.4, -27.25, 3.2, 28.0), "hp": INF, "alive": true},
-	]
+	piers = []   # iskele kaldırıldı (ADR-0025)
 	for p in [Vector2(-12, -6), Vector2(12, 6), Vector2(-40, -18), Vector2(36, 18), Vector2(-6, 21), Vector2(6, -21)]:
 		add_object(SimBody.Kind.BUOY, p)
 	add_object(SimBody.Kind.BARGE, Vector2(-22, -20), 0.3)

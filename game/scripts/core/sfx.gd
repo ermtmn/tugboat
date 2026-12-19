@@ -104,5 +104,5 @@ func haptic(ms := 20, amplitude := -1.0) -> void:
 
 ## Düğme sesi + hafif titreşim
 func tap() -> void:
-	play("click", -6.0)
+	play("click", -10.0)
 	haptic(12, 0.4)

@@ -49,6 +49,21 @@ static func strip_signs(root: Node) -> void:
 		if m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null:
 			mi.queue_free()
 
+## Liman içindeki beton iskeleyi (ve üstündeki babaları, usturmaçaları) kaldırır.
+## İskele liman modelinin yerel koordinatlarında x 44,5–49,5, z −4,75–22,75 aralığındadır.
+static func strip_pier(root: Node3D) -> void:
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var t := Transform3D.IDENTITY
+		var c: Node = mi
+		while c != null and c != root:
+			if c is Node3D:
+				t = (c as Node3D).transform * t
+			c = c.get_parent()
+		var p := (t * mi.get_aabb()).get_center()
+		if p.x > 44.5 and p.x < 49.5 and p.z > -4.75 and p.z < 22.75:
+			mi.queue_free()
+
 ## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.
 ## Modeldeki "NamePlate_*_w###_h##" yer işaretleri ve "FlagCloth" örtüsü kullanılır.
 static func dress(root: Node, country: String) -> void:
@@ -74,7 +89,7 @@ static func dress(root: Node, country: String) -> void:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		var tw := UiTheme.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
 		l.pixel_size = minf(w * 0.85 / maxf(tw, 1.0), h * 0.9 / 96.0)
-		l.position = Vector3(0, -h * 0.12, 0.015)   # Ö/Ü noktaları borda üst kenarında kalmasın
+		l.position = Vector3(0, -h * 0.12, 0.04)   # Ö/Ü noktaları borda üst kenarında kalmasın
 		n.add_child(l)
 	var tex := Loc.flag_texture(country)
 	for f in root.find_children("FlagCloth*", "MeshInstance3D", true, false):

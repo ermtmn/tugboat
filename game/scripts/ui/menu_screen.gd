@@ -61,6 +61,10 @@ func _ready() -> void:
 		call_deferred("add_child", NameDialog.new())
 	if not Online.pending.is_empty() and Online.player_name != "":
 		Online.flush()
+	if "--closeup" in OS.get_cmdline_user_args():
+		_dist = 9.0
+		_pitch = 0.5
+		_yaw = 2.6
 	if "--picker" in OS.get_cmdline_user_args():   # geliştirme: ekran görüntüsü için
 		_show_picker(true)
 	if "--settings" in OS.get_cmdline_user_args():
@@ -87,6 +91,11 @@ func _build_scene() -> void:
 	_sun.rotation_degrees = Vector3(-40, 140, 0)
 	_sun.light_energy = 1.3
 	_sun.shadow_enabled = Profile.quality == "high"
+	# yakınlaştırınca gölge geçişleri titremesin: tek kademeli, sınırlı mesafe, yüksek sapma
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 70.0
+	_sun.shadow_bias = 0.08
+	_sun.shadow_normal_bias = 2.0
 	root.add_child(_sun)
 	var sea := GameScene.make_ocean(Vector2(220, 160), Vector2i(110, 80) if Profile.quality == "high" else Vector2i(60, 44))
 	sea.position = Vector3(0, 0, 10)
@@ -95,6 +104,7 @@ func _build_scene() -> void:
 	var harbor: Node3D = load("res://assets/harbor/harbor.glb").instantiate()
 	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
 	ModelLib.strip_signs(harbor)
+	ModelLib.strip_pier(harbor)
 	CCMaterials.apply(harbor)
 	root.add_child(harbor)
 	_holder = Node3D.new()

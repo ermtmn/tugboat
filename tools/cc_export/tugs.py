@@ -61,6 +61,31 @@ async ([kind]) => {
   g.mat='metal'; [1,-1].forEach((sd)=>g.cyl([sd*0.35, dY(0.9), L*0.38],[sd*0.35, dY(0.9)+0.5, L*0.38], 0.12, 0.12, 10, C.dark, true));
   if (K.fire) { // destek: köprü üstünde yangın monitörleri
     g.mat='paint'; [1,-1].forEach((sd)=>{ g.cyl([sd*cw*0.28, rf+0.16, z1-1.2],[sd*cw*0.28, rf+0.6, z1-1.2], 0.09, 0.09, 8, C.red, true); g.cyl([sd*cw*0.28, rf+0.6, z1-1.2],[sd*cw*0.28+sd*0.1, rf+0.75, z1-0.55], 0.07, 0.05, 8, C.red, true); }); }
+  // ---- kaptan köşkü içi: pano, ekranlar, dümen, koltuklar, gaz kolları, radar, harita masası
+  { const wh = 1.15, fy = base + wh + 0.01, zf = z1 - 0.75;
+    g.mat = 'wood'; g.box(0, fy, (z0 + z1) / 2 - 0.3, cw * 0.9, 0.02, z1 - z0 - 0.8, hex3('#5B3A22'));
+    g.mat = 'metal'; g.box(0, fy + 0.14, zf, cw * 0.8, 0.28, 0.3, hex3('#3A4048'));
+    g.box(0, fy + 0.29, zf, cw * 0.82, 0.03, 0.34, hex3('#22272C'));
+    g.mat = 'emit';
+    g.box(-cw * 0.14, fy + 0.31, zf, 0.3, 0.015, 0.18, [0.25, 0.95, 0.55]);   // seyir ekranı (ECDIS)
+    g.box(cw * 0.14, fy + 0.31, zf, 0.3, 0.015, 0.18, [0.35, 0.65, 1.0]);     // makine ekranı
+    g.box(0, fy + 0.31, zf + 0.06, 0.1, 0.015, 0.08, [1.0, 0.7, 0.25]);       // pusula
+    g.mat = 'metal'; g.cyl([-cw * 0.34, fy + 0.29, zf], [-cw * 0.34, fy + 0.32, zf], 0.11, 0.11, 16, hex3('#1E2226'), true);
+    g.mat = 'emit'; g.cyl([-cw * 0.34, fy + 0.32, zf], [-cw * 0.34, fy + 0.325, zf], 0.095, 0.095, 16, [0.2, 0.9, 0.35], true); // radar
+    // dümen (pirinç) ve göbeği
+    g.mat = 'metal'; g.torus([0, fy + 0.4, zf - 0.24], 0.13, 0.02, hex3('#C9A24A'), 18, 6, 'z');
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.cyl([0, fy + 0.4, zf - 0.24], [Math.cos(a) * 0.16, fy + 0.4 + Math.sin(a) * 0.16, zf - 0.24], 0.01, 0.01, 5, hex3('#C9A24A')); }
+    g.cyl([0, fy + 0.4, zf - 0.14], [0, fy + 0.4, zf - 0.26], 0.025, 0.025, 8, hex3('#C9A24A'), true);
+    // gaz kolları (kırmızı topuzlu)
+    [0.24, 0.31].forEach((x) => { g.cyl([cw * x, fy + 0.3, zf - 0.05], [cw * x, fy + 0.44, zf - 0.12], 0.012, 0.012, 5, hex3('#A0A6AD')); g.box(cw * x, fy + 0.45, zf - 0.12, 0.05, 0.05, 0.05, hex3('#C8102E')); });
+    // koltuklar
+    [[0, '#8B1E1E'], [cw * 0.3, '#2B3A4A']].forEach(([x, c]) => {
+      g.mat = 'metal'; g.cyl([x, fy, zf - 0.75], [x, fy + 0.22, zf - 0.75], 0.03, 0.03, 8, hex3('#4A4F55'), true);
+      g.mat = 'paint'; g.box(x, fy + 0.25, zf - 0.75, 0.3, 0.06, 0.3, hex3(c)); g.box(x, fy + 0.42, zf - 0.9, 0.3, 0.3, 0.05, hex3(c)); });
+    // harita masası ve harita
+    g.mat = 'wood'; g.box(-cw * 0.25, fy + 0.18, z0 + 0.45, 0.6, 0.36, 0.4, hex3('#7A5230'));
+    g.mat = 'paint'; g.box(-cw * 0.25, fy + 0.365, z0 + 0.45, 0.5, 0.01, 0.32, hex3('#EDE6CF'));
+  }
   const em = g.build(); root.add(em);
   // yazıları koyu gövdede okunur yap
   const plates=[]; root.children.forEach((o)=>{ if(o.isMesh && o.material && o.material.map && o.geometry.type==='PlaneGeometry' && o!==sb.parts.flag && !o.userData.wave) plates.push(o); });
@@ -68,7 +93,7 @@ async ([kind]) => {
     if (p.width>2.2) { // ana yazı Godot'da Label3D ile (dil + Türkçe harfler) yazılır: yalnız yer işareti
       const mk=new T.Object3D(); mk.name='NamePlate_'+(o.position.x>0?'R':'L')+'_w'+Math.round(p.width*100)+'_h'+Math.round(p.height*100);
       mk.position.copy(o.position); mk.rotation.copy(o.rotation); root.remove(o); root.add(mk); return; }
-    const n=G3.textPlate(K.no, p.width, p.height, { fg:'#FFFFFF', lit:true }); n.material.emissiveIntensity=0.55; n.material.depthWrite=true; n.material.alphaTest=0.4; n.material.transparent=false; n.position.copy(o.position); n.rotation.copy(o.rotation); root.remove(o); root.add(n); });
+    const n=G3.textPlate(K.no, p.width, p.height, { fg:'#FFFFFF', lit:true }); n.material.emissiveIntensity=0.55; n.material.depthWrite=true; n.material.alphaTest=0.4; n.material.transparent=false; n.position.copy(o.position); n.rotation.copy(o.rotation); n.position.add(new T.Vector3(Math.sin(o.rotation.y)*0.03, 0, Math.cos(o.rotation.y)*0.03)); root.remove(o); root.add(n); });
   if (sb.parts.flag) sb.parts.flag.name='FlagCloth';
   const kill=[]; root.traverse(x=>{ if(x.isLight||x.isSprite||x.isPoints||x.visible===false) kill.push(x); }); kill.forEach(x=>x.parent.remove(x));
   window.__tugs=window.__tugs||{}; window.__tugs[kind]=root;
