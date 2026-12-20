@@ -67,8 +67,16 @@ static func strip_pier(root: Node3D) -> void:
 ## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.
 ## Modeldeki "NamePlate_*_w###_h##" yer işaretleri ve "FlagCloth" örtüsü kullanılır.
 static func dress(root: Node, country: String, hull_name := "") -> void:
+	set_hull_name(root, hull_name)
+	_flag(root, country)
+
+## Bordadaki adı yazar/değiştirir (boşsa "RÖMORKÖR")
+static func set_hull_name(root: Node, hull_name: String) -> void:
 	var text := hull_name if hull_name != "" else Loc.up(TranslationServer.translate("RÖMORKÖR"))
 	for n in root.find_children("NamePlate_*", "", true, false):
+		for old in n.get_children():
+			if old is Label3D:
+				old.queue_free()
 		var parts := String(n.name).split("_")
 		var w := 4.0
 		var h := 0.6
@@ -91,6 +99,8 @@ static func dress(root: Node, country: String, hull_name := "") -> void:
 		l.pixel_size = minf(w * 0.85 / maxf(tw, 1.0), h * 0.9 / 96.0)
 		l.position = Vector3(0, -h * 0.12, 0.04)   # Ö/Ü noktaları borda üst kenarında kalmasın
 		n.add_child(l)
+
+static func _flag(root: Node, country: String) -> void:
 	var tex := Loc.flag_texture(country)
 	for f in root.find_children("FlagCloth*", "MeshInstance3D", true, false):
 		var m := StandardMaterial3D.new()

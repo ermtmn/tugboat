@@ -11,4 +11,7 @@
     - Hız, Çekiş, Dayanıklılık ve Halat çubukları. Seçili güçlendirmenin etkisi değerde yeşil "+%" ile görünür.
   - **Seçili kart:** Sarı çerçeve, ışıma ve "SEÇİLİ" rozeti alır.
   - **Alt satır:** 4 güçlendirme düğmesi (ad + kısa etki), "+ her römorkörde su topu" notu ve TAMAM.
-- **Bordadaki ad:** Lobide ve kartlarda teknenin bordasında genel "RÖMORKÖR" yerine sınıf adı yazar (STANDART, AĞIR…; İngilizcede LIGHT, HEAVY…). `ModelLib.dress(root, country, hull_name)`. Maçta da her teknenin bordasında kendi adı yazar: botlarda bot adı (Lodos, Poyraz…), oyuncuda kaptan adı (yoksa sınıf adı).
+- **Bordadaki ad:** Teknenin bordasında genel "RÖMORKÖR" ya da sınıf adı yerine teknenin adı yazar (`ModelLib.dress(root, country, hull_name)`, `ModelLib.set_hull_name`).
+  - Oyuncunun teknesi: lobide, seçim kartlarında ve maçta kaptan adı. Ad değişince bordalar yeniden yazılır.
+  - Botlar: maçta botun adı (LODOS, POYRAZ…).
+  - Kaptan adı henüz yoksa "RÖMORKÖR".

@@ -26,7 +26,7 @@ func setup(b: SimBody) -> void:
 	# bordada teknenin adı: botlarda kendi adı, oyuncuda kaptan adı (yoksa sınıf adı)
 	var hull := b.display_name
 	if b.is_player:
-		hull = Online.player_name if Online.player_name != "" else tr(ShipClasses.DATA[b.class_id].name)
+		hull = Online.player_name
 	ModelLib.dress(model, b.flag, Loc.up(hull))
 	add_child(model)
 	# takım rengi halkası (oyuncu: sarı ve kalın)

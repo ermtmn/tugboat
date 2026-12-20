@@ -190,7 +190,7 @@ func _set_boat() -> void:
 		_ship_node.queue_free()
 	# lobide teknenin gerçek boyu (sınıfa göre) — 2,2 kat büyütülmüş oyun ölçüsü
 	_ship_node = ModelLib.fit(d.model, d.length * 1.8, d.width * 1.8)
-	ModelLib.dress(_ship_node, Profile.flag(), Loc.up(tr(d.name)))
+	ModelLib.dress(_ship_node, Profile.flag(), _hull_text())
 	_ship_node.rotation.y = 2.3
 	_holder.add_child(_ship_node)
 
@@ -434,7 +434,13 @@ func _build_bottom(m: Dictionary) -> void:
 # ------------------------------------------------------------------ römorkör seçimi
 
 ## Tekne seçimi (tasarım B, ADR-0032): dört römorkör kartı yan yana, altta güçlendirmeler ve TAMAM.
-var _cards := {}          ## sınıf → {"btn", "vals": {stat: Label}, "bars": {stat: ProgressBar}}
+var _cards := {}
+var _thumbs := []         ## [SubViewport, tekne] — kaptan adı değişince bordalar yeniden yazılır
+var _hull_shown := ""
+
+## Bordada kaptan adı (ADR-0032)
+func _hull_text() -> String:
+	return Loc.up(Online.player_name)          ## sınıf → {"btn", "vals": {stat: Label}, "bars": {stat: ProgressBar}}
 const STAT_ROWS := [["vmax", "Hız", "lightning", 16.5, "%.0f"], ["fmax", "Çekiş", "reel", 19.0, "%.1f"],
 	["hp", "Dayanıklılık", "shield", 190.0, "%.0f"], ["rope_range", "Halat", "rope", 34.0, "%.0f m"]]
 
@@ -648,9 +654,10 @@ func _boat_thumb(sv: SubViewport, id: String) -> void:
 	fill.light_energy = 0.5
 	root.add_child(fill)
 	var b := ModelLib.fit(d.model, d.length * 1.6, d.width * 1.6)
-	ModelLib.dress(b, Profile.flag(), Loc.up(tr(d.name)))
+	ModelLib.dress(b, Profile.flag(), _hull_text())
 	b.rotation.y = 3.05
 	root.add_child(b)
+	_thumbs.append([sv, b])
 	var cam := Camera3D.new()
 	cam.fov = 30
 	root.add_child(cam)
@@ -737,3 +744,9 @@ func _refresh() -> void:
 	if _ship_node == null or _ship_node.get_meta("cls", "") != Profile.cls:
 		_set_boat()
 		_ship_node.set_meta("cls", Profile.cls)
+	if _hull_shown != _hull_text():
+		_hull_shown = _hull_text()
+		ModelLib.set_hull_name(_ship_node, _hull_shown)
+		for t in _thumbs:
+			ModelLib.set_hull_name(t[1], _hull_shown)
+			(t[0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
