@@ -37,3 +37,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 - [0031 — Kademeli kaya hasarı, hasar göstergeleri, geri sayım](0031-kademeli-kaya-hasari-geri-sayim.md)
 - [0032 — Tekne seçimi kart düzeni, bordada sınıf adı](0032-tekne-secimi-kartlar.md)
 - [0033 — Geniş liman, küçük harita, halattan kurtulma, halat engeli](0033-genis-liman-harita-kurtulma.md)
+- [0034 — Ana menüde banka, sahil güvenlik, akaryakıt](0034-lobi-binalari.md)

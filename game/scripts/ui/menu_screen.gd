@@ -31,10 +31,16 @@ var _bar_vals := {}
 var _cam_zoom := 0.0
 
 const BOAT_POS := Vector3(6.0, 0.0, -5.0)
+## [model, konum (rıhtım üstü y=1.8), dönüş] — rıhtım ön yüzü z=-27.25, cepheler denize (+z) bakar
+const LOBBY_BUILDINGS := [
+	["res://assets/harbor/lobby/b_fuel.glb", Vector3(-6.5, 1.8, -30.2), 0.1],
+	["res://assets/harbor/lobby/b_bank.glb", Vector3(5.5, 1.8, -34.0), 0.0],
+	["res://assets/harbor/lobby/b_sg.glb", Vector3(20.5, 1.8, -33.0), -0.15],
+]
 
 # parmakla döndürme / yakınlaştırma (yörünge kamera)
 var _yaw := 0.49
-var _pitch := 0.33
+var _pitch := 0.24
 var _dist := 21.0
 var _idle := 99.0
 var _touches := {}
@@ -113,6 +119,13 @@ func _build_scene() -> void:
 	ModelLib.strip_pier(harbor)
 	CCMaterials.apply(harbor)
 	root.add_child(harbor)
+	# yalnız ana menüde: rıhtımda C&C'den banka (AZALEASAN BANK), sahil güvenlik (yazısız) ve akaryakıt (ADR-0034)
+	for bd in LOBBY_BUILDINGS:
+		var bm: Node3D = load(bd[0]).instantiate()
+		CCMaterials.apply(bm)
+		bm.position = bd[1]
+		bm.rotation.y = bd[2]
+		root.add_child(bm)
 	_holder = Node3D.new()
 	_holder.position = BOAT_POS
 	root.add_child(_holder)

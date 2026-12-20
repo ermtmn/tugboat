@@ -24,6 +24,16 @@ func _ready() -> void:
 	fill.rotation_degrees = Vector3(-20, -60, 0)
 	fill.light_energy = 0.5
 	add_child(fill)
+	if cid.ends_with(".glb"):     # bina/nesne görseli
+		var mdl: Node3D = load(cid).instantiate()
+		CCMaterials.apply(mdl)
+		mdl.rotation.y = 0.5
+		add_child(mdl)
+		var cam2 := Camera3D.new()
+		cam2.fov = 40
+		add_child(cam2)
+		cam2.look_at_from_position(Vector3(0, 9, 26), Vector3(0, 4, 0))
+		return
 	var d: Dictionary = ShipClasses.DATA[cid]
 	var b := ModelLib.fit(d.model, d.length * 1.6, d.width * 1.6)
 	ModelLib.dress(b, "tr")
