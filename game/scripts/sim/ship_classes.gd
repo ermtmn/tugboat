@@ -10,7 +10,7 @@ const ORDER := [LIGHT, STANDARD, HEAVY, SUPPORT]
 
 const DATA := {
 	LIGHT: {
-		"name": "Hafif", "mass": 1.0, "vmax": 14.0, "accel": 10.0, "turn": 140.0, "hp": 80.0,
+		"name": "Hafif", "mass": 1.1, "vmax": 14.0, "accel": 10.0, "turn": 140.0, "hp": 92.0,
 		"rope_range": 18.0, "fmax": 8.0, "reel": 5.0, "rope_cd": 2.0, "length": 6.8, "width": 2.2,
 		"model": "res://assets/boats/tug_hafif.glb",
 		"desc": "Hızlı, çevik, kırılgan", "role": "HIZLI", "role_color": Color("e53935"),
@@ -22,7 +22,7 @@ const DATA := {
 		"desc": "Her işi orta düzeyde yapar", "role": "DENGELİ", "role_color": Color("ffd23f"),
 	},
 	HEAVY: {
-		"name": "Ağır", "mass": 2.5, "vmax": 8.0, "accel": 4.5, "turn": 75.0, "hp": 140.0,
+		"name": "Ağır", "mass": 2.1, "vmax": 8.0, "accel": 4.5, "turn": 75.0, "hp": 125.0,
 		"rope_range": 16.0, "fmax": 14.0, "reel": 3.0, "rope_cd": 3.0, "length": 9.7, "width": 3.2,
 		"model": "res://assets/boats/tug_agir.glb",
 		"desc": "Yavaş ama güçlü, dayanıklı", "role": "TANK", "role_color": Color("7b8794"),

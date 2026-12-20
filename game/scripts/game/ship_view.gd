@@ -79,7 +79,7 @@ func setup(b: SimBody) -> void:
 	add_child(jet)
 	# ad ve can çubuğu
 	label = Label3D.new()
-	label.text = b.display_name + (" · " + tr("BOT") if b.is_bot else "")
+	label.text = b.display_name   # "BOT" etiketi yok: rakipler adıyla görünür
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.font = UiTheme.bold()

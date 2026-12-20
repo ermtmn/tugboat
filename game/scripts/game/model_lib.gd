@@ -146,6 +146,19 @@ static func set_paint(root: Node, paint_id: String) -> void:
 			sm.set_shader_parameter("rough", base.roughness)
 		mi.material_override = sm
 
+## Akaryakıt tabelası (C&C'den gelen "AKARYAKIT" dokusu): Türkçe dışındaki dillerde "FUEL"
+static func localize_signs(root: Node) -> void:
+	if TranslationServer.get_locale().begins_with("tr"):
+		return
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = m
+		for i in mi.mesh.get_surface_count():
+			var mat = mi.get_active_material(i)
+			if mat is BaseMaterial3D and mat.albedo_texture != null and mat.albedo_texture.get_width() == 1024 and mat.albedo_texture.get_height() == 256:
+				var nm: BaseMaterial3D = mat.duplicate()
+				nm.albedo_texture = load("res://assets/harbor/lobby/fuel_sign_en.png")
+				mi.set_surface_override_material(i, nm)
+
 static func dress(root: Node, country: String, hull_name := "") -> void:
 	set_hull_name(root, hull_name)
 	_flag(root, country)

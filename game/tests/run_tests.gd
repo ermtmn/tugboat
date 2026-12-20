@@ -453,22 +453,33 @@ func t16_water_cannon() -> void:
 	check(side.pos.distance_to(s0) < 0.5, "yandaki gemi etkilenmedi")
 
 func t17_only_reefs_sink() -> void:
-	print("F-T17 çarpışma ve mayın batırmaz, yalnız kayalık batırır")
+	print("F-T17 sahipsiz hasar batırmaz; kayalık ve rakibin darbesi batırır (ADR-0037)")
 	var w := empty_world()
 	var a := w.add_ship(ShipClasses.LIGHT, Vector2(0, 0), 0.0, "A", false)
 	a.spawn_protect = 0.0
 	var m0 := 1.0 / a.inv_mass()
 	for k in ["carpisma", "mayin", "girdap"]:
 		w.apply_damage(a, 999.0, null, k)
-	check(a.in_race(), "ağır hasara rağmen batmadı")
+	check(a.in_race(), "sahipsiz ağır hasara rağmen batmadı")
 	check(1.0 / a.inv_mass() < m0 * 0.7, "hasarlı römorkör daha kolay itilir")
 	w.apply_damage(a, 1.0, null, "kaya")
 	check(a.in_race(), "küçük kaya hasarı hemen batırmaz")
 	w.apply_damage(a, a.hp + 1.0, null, "kaya")
-	check(not a.in_race(), "kaya hasarı dayanıklılığı bitirince batırdı")
+	check(not a.in_race(), "kayalık dayanıklılığı bitince batırır")
+	# rakibin darbesi: gücü az tekne vurularak batar ve eleme vurana yazılır
+	var b := w.add_ship(ShipClasses.HEAVY, Vector2(10, 0), 0.0, "B", false)
+	var c := w.add_ship(ShipClasses.STANDARD, Vector2(20, 0), 0.0, "C", false)
+	b.spawn_protect = 0.0
+	c.spawn_protect = 0.0
+	w.apply_damage(c, c.max_hp * 0.85, b, "carpisma")
+	check(c.in_race(), "güçlü tekne tek darbede batmaz")
+	w.apply_damage(c, c.max_hp * 0.2, b, "carpisma")
+	check(not c.in_race() and b.stat_elims == 1, "gücü biten tekne rakibin darbesiyle batar, eleme vurana")
+	var d := w.add_ship(ShipClasses.STANDARD, Vector2(30, 0), 0.0, "D", false)
+	d.spawn_protect = 0.0
+	w.apply_damage(d, 999.0, null, "girdap")
+	check(d.in_race(), "girdap batırmaz")
 
-
-## ADR-0036: lig, kupa, para, geliştirme
 func t24_economy() -> void:
 	check(Economy.league_index(0) == 0 and Economy.league_index(99) == 0 and Economy.league_index(100) == 1 and Economy.league_index(5000) == 5, "E1 lig sınırları")
 	check(Economy.trophy_delta(8, 50) == 0, "E2 Bronz ligde kupa kaybı yok")

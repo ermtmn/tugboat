@@ -18,7 +18,7 @@ const HIT_COOLDOWN := 0.5
 const SPAWN_PROTECT := 3.0
 const OVERLOAD_RATIO := 1.5       ## yay kuvveti talebi Fmax'ın 1,5 katını 0,75 s aşarsa kopar (v0.2)
 const MISS_COOLDOWN := 1.0
-const TIME_LIMIT := 240.0
+const TIME_LIMIT := 120.0   ## ADR-0037: 4 dk → 2 dk
 const PLACEMENT_POINTS := [1000, 700, 500, 350, 200, 150, 100, 50]
 const DIFFICULTY_MULT := [0.5, 1.0, 1.6]
 const DIFFICULTY_NAMES := ["Kolay", "Orta", "Zor"]
@@ -828,11 +828,13 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 	if tutorial and t.is_player:
 		amount *= 0.3
 		t.hp = maxf(t.hp - amount, t.max_hp * 0.2) + amount   # eğitimde oyuncu batmaz
-	# Gemi yalnız kayalığa değince batar (ADR-0026). Diğer hasarlar (çarpışma, mayın, girdap)
-	# dayanıklılığı düşürür: hasarlı römorkör daha kolay itilir ama batmaz.
+	# Kayalık her zaman batırır (ADR-0026). ADR-0037: bir rakibin darbesi de (çarpışma ya da onun
+	# ittiği/sürüklediği tekneyle mayın) son darbe olabilir: gücü biten tekne vurularak batırılır.
+	# Sahipsiz hasar (girdap, kimsenin itmediği mayın) dayanıklılığı %10'un altına indirmez.
 	if tutorial and kind == "kaya" and not t.is_player:
 		amount *= TUTORIAL_REEF_MULT
-	if kind == "kaya" and not (tutorial and t.is_player):
+	var by_rival: bool = source != null and source.is_ship() and source != t and kind in ["carpisma", "mayin"]
+	if (kind == "kaya" or by_rival) and not (tutorial and t.is_player):
 		t.hp = maxf(t.hp - amount, 0.0)
 	else:
 		t.hp = maxf(t.hp - amount, t.max_hp * 0.1)
@@ -875,7 +877,7 @@ func _check_end() -> void:
 	if alive_ships.size() <= 1 or (time >= TIME_LIMIT and not tutorial):
 		finished = true
 		end_time = time
-		alive_ships.sort_custom(func(x: SimBody, y: SimBody) -> bool: return x.hp > y.hp)
+		alive_ships.sort_custom(func(x: SimBody, y: SimBody) -> bool: return survivor_key(x) > survivor_key(y))
 		for i in alive_ships.size():
 			alive_ships[i].elim_rank = i + 1
 			alive_ships[i].elim_time = time
@@ -893,12 +895,17 @@ func finish_now() -> void:
 			alive_ships.append(s)
 	finished = true
 	end_time = time
-	alive_ships.sort_custom(func(x: SimBody, y: SimBody) -> bool: return x.hp > y.hp)
+	alive_ships.sort_custom(func(x: SimBody, y: SimBody) -> bool: return survivor_key(x) > survivor_key(y))
 	for i in alive_ships.size():
 		alive_ships[i].elim_rank = i + 1
 		alive_ships[i].elim_time = time
 	winner = alive_ships[0] if alive_ships.size() > 0 else null
 	_emit({"type": "match_end", "winner": winner})
+
+## Süre bitince hayatta kalanların sırası (ADR-0037): önce eleme sayısı, sonra kalan dayanıklılık yüzdesi
+## (mutlak can değil: ağır römorkör yalnız büyük canı yüzünden kazanmasın)
+static func survivor_key(s: SimBody) -> float:
+	return s.stat_elims * 1000.0 + s.hp / maxf(s.max_hp, 1.0) * 100.0
 
 ## docs/faz1/06 §3 puan sistemi
 func compute_score(s: SimBody) -> Dictionary:

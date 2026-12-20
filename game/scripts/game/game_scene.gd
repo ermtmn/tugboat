@@ -81,6 +81,11 @@ func _ready() -> void:
 	_start_countdown()
 	if "--endtest" in OS.get_cmdline_user_args():   # geliştirme: maç sonu ekranı (gerçek ödüllerle)
 		world.bots[world.player.id] = BotAI.new(2, 5)
+		world.player.max_hp *= 6.0
+		world.player.hp = world.player.max_hp
+		for k in world.bots:   # mağaza görüntüsü: rakipler kolay, oyuncu güçlü
+			if k != world.player.id:
+				world.bots[k] = BotAI.new(0, k)
 		for i in 60 * 300:
 			world.step(DT)
 			if world.finished:
@@ -838,7 +843,9 @@ func _show_end() -> void:
 	end_panel.scale = Vector2(0.85, 0.85)
 	end_panel.pivot_offset = end_panel.size * 0.5
 	create_tween().tween_property(end_panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
-	if world.tutorial:
+	if "--endtest" in OS.get_cmdline_user_args():
+		note.text = ""
+	elif world.tutorial:
 		note.text = "Eğitim tamam! Artık gerçek maçlara hazırsın."
 	elif config.get("autopilot", false) or fast_forward:
 		note.text = "Deneme maçı · sıralamaya gönderilmez"
