@@ -87,7 +87,11 @@ func flag() -> String:
 	return country if country != "" else Loc.device_country()
 
 func config() -> Dictionary:
-	return {"class": cls, "perk": perk, "difficulty": difficulty, "tutorial": matches == 0}
+	# ilk maç eğitim; sonraki 3 maç ısınma: botlar Kolay (puan çarpanı da Kolay'ınki) (ADR-0035)
+	var d := 0 if matches <= WARMUP_MATCHES else difficulty
+	return {"class": cls, "perk": perk, "difficulty": d, "tutorial": matches == 0}
+
+const WARMUP_MATCHES := 3
 
 # ------------------------------------------------------------------ seviye
 

@@ -61,6 +61,9 @@ var _assist_times := {}
 
 ## Eğitim maçı: 3 yavaş, saldırmayan bot; oyuncu az hasar alır ve batmaz (ilk maç kazanılsın)
 var tutorial := false
+## Eğitim maçı kolaylıkları (ADR-0035)
+const TUTORIAL_BOT_HP := 0.5
+const TUTORIAL_REEF_MULT := 2.0
 var _reef_hits := {}          ## bu adımda kayalığa değen gemi id → [gemi, çarpma hızı]
 
 ## Kayalık şerit (ADR-0030): rıhtım önü ve iki mendirek dibi boyunca U şeklinde tek parça taş dolgu.
@@ -106,6 +109,11 @@ func setup_match(player_class: String, player_perk: String, diff: int, seed_: in
 			var perk: String = ShipClasses.PERK_ORDER[rng.randi_range(0, ShipClasses.PERK_ORDER.size() - 1)]
 			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false, perk)
 			bots[s.id] = BotAI.new(BotAI.TUTORIAL if tutorial else diff, rng.randi())
+			if tutorial:
+				# eğitim (ADR-0035): botlar yarı dayanıklı, güçlendirmesiz
+				s.cls = ShipClasses.stats(cid, "")
+				s.max_hp *= TUTORIAL_BOT_HP
+				s.hp = s.max_hp
 		s.color = SHIP_COLORS[i % SHIP_COLORS.size()]
 		s.spawn_protect = SPAWN_PROTECT
 
@@ -782,6 +790,8 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 		t.hp = maxf(t.hp - amount, t.max_hp * 0.2) + amount   # eğitimde oyuncu batmaz
 	# Gemi yalnız kayalığa değince batar (ADR-0026). Diğer hasarlar (çarpışma, mayın, girdap)
 	# dayanıklılığı düşürür: hasarlı römorkör daha kolay itilir ama batmaz.
+	if tutorial and kind == "kaya" and not t.is_player:
+		amount *= TUTORIAL_REEF_MULT
 	if kind == "kaya" and not (tutorial and t.is_player):
 		t.hp = maxf(t.hp - amount, 0.0)
 	else:
