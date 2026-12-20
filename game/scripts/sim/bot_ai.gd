@@ -25,6 +25,8 @@ func _init(diff: int, seed_: int) -> void:
 	p = PARAMS[clampi(diff, 0, 3)]
 	rng.seed = seed_
 	think_t = rng.randf_range(0.0, p.think)
+	# çırpınma becerisi: eğitim botu çırpınmaz; diğerleri bazen geç fark eder
+	_wiggle_skill = [0.55, 0.75, 1.0, 0.0][clampi(diff, 0, 3)]
 
 func update(w: SimWorld, s: SimBody, dt: float) -> void:
 	think_t -= dt
@@ -33,6 +35,28 @@ func update(w: SimWorld, s: SimBody, dt: float) -> void:
 		think_t = p.think * rng.randf_range(0.8, 1.2)
 		_think(w, s)
 	s.input_dir = desired
+	# halatla yakalandıysa çırpınarak kurtulmaya çalış (zorluğa göre)
+	var hooked := false
+	for r in w.ropes:
+		if r.target == s and r.state == SimRope.State.ATTACHED and r.owner.is_ship():
+			hooked = true
+			break
+	if not hooked:
+		_hooked_for = 0.0
+	else:
+		_hooked_for += dt
+	if hooked and _wiggle_skill > 0.0 and _hooked_for > 1.6 - _wiggle_skill:   # tepki gecikmesi
+		_wiggle_t -= dt
+		if _wiggle_t <= 0.0:
+			_wiggle_t = rng.randf_range(0.3, 0.45) / _wiggle_skill
+			_wiggle_side = -_wiggle_side
+		var base := desired if desired.length() > 0.1 else s.forward()
+		s.input_dir = base.normalized().rotated(_wiggle_side * 1.3)
+
+var _wiggle_t := 0.0
+var _wiggle_side := 1.0
+var _wiggle_skill := 0.0
+var _hooked_for := 0.0
 
 func _think(w: SimWorld, s: SimBody) -> void:
 	var avoid := _avoidance(w, s)

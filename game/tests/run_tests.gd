@@ -19,6 +19,8 @@ func _init() -> void:
 	t19_perks_change_stats()
 	t20_auto_reel()
 	t21_reef_band_u_shape()
+	t22_struggle_escape()
+	t23_rope_barrier()
 	t13_determinism()
 	t_full_match_smoke()
 	t_score()
@@ -266,6 +268,57 @@ func t21_reef_band_u_shape() -> void:
 		if p.y > SimWorld.REEF_SOUTH_END + 0.5:
 			south += 1
 	check(north > 60 and west > 25 and east > 25 and south == 0, "kuzey %d, batı %d, doğu %d, güney %d" % [north, west, east, south])
+
+func t22_struggle_escape() -> void:
+	print("F-T22 halata yakalanan, joystick'i sağa-sola sallayarak kurtulur; sabit tutan kurtulamaz")
+	for wiggle in [true, false]:
+		var w := empty_world()
+		var a := w.add_ship(ShipClasses.STANDARD, Vector2(-8, 0), 0.0, "A", false)
+		var t := w.add_ship(ShipClasses.STANDARD, Vector2(8, 0), PI, "T", false)
+		a.spawn_protect = 0.0
+		t.spawn_protect = 0.0
+		w.fire_or_release(a)
+		run(w, 0.6)
+		var escaped_at := -1.0
+		var side := 1.0
+		for k in int(8.0 / DT):
+			if wiggle and k % 12 == 0:      # saniyede 5 sallama
+				side = -side
+			t.input_dir = Vector2(0, side) if wiggle else Vector2.RIGHT
+			w.step(DT)
+			for e in w.events:
+				if e.type == "escaped" and escaped_at < 0.0:
+					escaped_at = w.time
+			if escaped_at > 0.0:
+				break
+		if wiggle:
+			check(escaped_at > 0.0 and escaped_at < 5.0 and a.rope_out == null and not t.targetable(), "sallayan kurtuldu (%.1f s) ve kısa süre yeniden yakalanamaz" % escaped_at)
+		else:
+			check(escaped_at < 0.0 and a.rope_out != null, "sabit tutan kurtulamadı")
+
+func t23_rope_barrier() -> void:
+	print("F-T23 iki tekne arasındaki halattan üçüncü tekne geçemez")
+	var w := empty_world()
+	var a := w.add_ship(ShipClasses.HEAVY, Vector2(-7, 0), 0.0, "A", false)
+	var t := w.add_ship(ShipClasses.HEAVY, Vector2(7, 0), 0.0, "T", false)
+	var c := w.add_ship(ShipClasses.LIGHT, Vector2(0, -16), PI * 0.5, "C", false)
+	for b in [a, t, c]:
+		b.spawn_protect = 0.0
+	w.fire_or_release(a)
+	run(w, 0.8)
+	var crossed := false
+	for k in int(4.0 / DT):
+		c.input_dir = Vector2.DOWN             # güneye (+y) doğru halatın içinden geçmeye çalışır
+		a.input_dir = Vector2.ZERO
+		t.input_dir = Vector2.ZERO
+		w.step(DT)
+		var ab := t.pos - a.pos
+		var side := ab.cross(c.pos - a.pos)
+		var tt := (c.pos - a.pos).dot(ab) / ab.length_squared()
+		if side > 0.0 and tt > 0.1 and tt < 0.9 and a.rope_out != null:
+			crossed = true
+	check(a.rope_out != null and a.rope_out.target == t, "halat A ile T arasında bağlı kaldı")
+	check(not crossed, "üçüncü tekne halatın öbür tarafına geçemedi (c.y=%.1f)" % c.pos.y)
 
 func t13_determinism() -> void:
 	print("F-T13 aynı tohum aynı sonuç")

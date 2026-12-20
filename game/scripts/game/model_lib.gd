@@ -61,7 +61,7 @@ static func strip_pier(root: Node3D) -> void:
 				t = (c as Node3D).transform * t
 			c = c.get_parent()
 		var p := (t * mi.get_aabb()).get_center()
-		if p.x > 44.5 and p.x < 49.5 and p.z > -4.75 and p.z < 22.75:
+		if p.x > SimWorld.HARBOR_HW - 11.5 and p.x < SimWorld.HARBOR_HW - 6.5 and p.z > -4.75 and p.z < 22.75:
 			mi.queue_free()
 
 ## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.

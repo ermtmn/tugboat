@@ -38,6 +38,8 @@ var ability_t := 0.0                 ## etkin yeteneğin kalan süresi
 var untargetable_t := 0.0            ## halat kesici sonrası
 var spawn_protect := 0.0
 var reef_hit_cd := 0.0
+var struggle := 0.0                  ## halattan kurtulma göstergesi 0..1 (joystick'i sağa-sola sallayınca dolar)
+var _last_in := Vector2.ZERO
 var stun_t := 0.0                    ## halattan savrulduktan sonra dümen tutmaz (s)
 var elim_rank := 0                   ## 0 = hâlâ yarışta; 8 = ilk elenen
 var elim_time := 0.0

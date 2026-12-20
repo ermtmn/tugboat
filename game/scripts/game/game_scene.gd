@@ -25,6 +25,9 @@ var sea_mat: ShaderMaterial
 
 # arayüz
 var hud: CanvasLayer
+var escape_box: PanelContainer
+var escape_bar: ProgressBar
+var _esc_hl := false
 var controls: TouchControls
 var hp_bar: ProgressBar
 var hp_label: Label
@@ -402,10 +405,21 @@ func _build_hud() -> void:
 	hud.add_child(root)
 	var m := UiTheme.safe_margins(get_viewport())
 
-	# sol üst: can kartı
+	# sağ üst: küçük harita (duraklatın solunda); sol üst: can kartı (ADR-0033)
+	var mm := Minimap.new()
+	mm.world = world
+	var mw := 420.0
+	var mh := mw * SimWorld.ARENA.size.y / SimWorld.ARENA.size.x + 30.0
+	mm.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	mm.offset_right = -m.right - 110 - 16      # duraklat düğmesinin solunda
+	mm.offset_left = mm.offset_right - mw
+	mm.offset_top = m.top
+	mm.offset_bottom = m.top + mh
+	mm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(mm)
 	var card := UiTheme.panel(Color(0.04, 0.14, 0.24, 0.82), 26)
 	card.position = Vector2(m.left, m.top)
-	card.custom_minimum_size = Vector2(500, 0)
+	card.custom_minimum_size = Vector2(360, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(card)
 	var pv := VBoxContainer.new()
@@ -414,7 +428,7 @@ func _build_hud() -> void:
 	hp_label = UiTheme.label("", 32, UiTheme.WHITE, true)
 	pv.add_child(hp_label)
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(420, 30)
+	hp_bar.custom_minimum_size = Vector2(300, 30)
 	hp_bar.show_percentage = false
 	var bg := UiTheme.box(Color(0, 0, 0, 0.35), 15)
 	bg.content_margin_top = 0
@@ -449,6 +463,31 @@ func _build_hud() -> void:
 	pause_btn.offset_bottom = m.top + 110
 	pause_btn.pressed.connect(func(): _set_paused(true))
 	root.add_child(pause_btn)
+
+	# halattan kurtulma göstergesi (oyuncu yakalanınca alt ortada)
+	escape_box = PanelContainer.new()
+	var esb := UiTheme.box(Color(0.55, 0.08, 0.08, 0.88), 30, 4)
+	esb.content_margin_left = 30
+	esb.content_margin_right = 30
+	esb.content_margin_top = 14
+	esb.content_margin_bottom = 18
+	escape_box.add_theme_stylebox_override("panel", esb)
+	escape_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	escape_box.offset_top = -m.bottom - 260
+	escape_box.offset_bottom = -m.bottom - 150
+	escape_box.offset_left = -330
+	escape_box.offset_right = 330
+	escape_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	escape_box.visible = false
+	root.add_child(escape_box)
+	var ev := VBoxContainer.new()
+	ev.add_theme_constant_override("separation", 8)
+	escape_box.add_child(ev)
+	var et := UiTheme.label("HALATA YAKALANDIN!  Joystick'i sağa-sola salla", 32, UiTheme.WHITE, true)
+	et.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ev.add_child(et)
+	escape_bar = UiTheme.bar(UiTheme.YELLOW, Vector2(600, 30))
+	ev.add_child(escape_bar)
 
 	toast_box = VBoxContainer.new()
 	toast_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -846,11 +885,11 @@ func _store_scene() -> void:
 			p.heading = (t.pos - p.pos).angle()
 			world.fire_or_release(p)
 		"water", "sink":
-			t.pos = Vector2(-41.5, 1.0) if kind == "water" else Vector2(-46.5, 2.5)
+			t.pos = Vector2(-55.5, 1.0) if kind == "water" else Vector2(-60.5, 2.5)
 			t.heading = PI * 0.5
 			if kind == "sink":
 				t.vel = Vector2(-9, 0)
-			p.pos = Vector2(-31.5, 2.5)
+			p.pos = Vector2(-45.5, 2.5)
 			p.heading = PI
 			p.ability_cd = 0.0
 			world.use_ability(p)
@@ -901,8 +940,19 @@ func _consume_events() -> void:
 					Sfx.play("beep", -10.0, 0.7)
 			"rope_attached":
 				_sfx("rope_hit", e.target.pos if e.target is SimBody else e.ship.pos, 0.0)
-				if e.ship == world.player or e.target == world.player:
-					Sfx.haptic(25, 0.7)
+				if e.target == world.player:
+					# sana halat bağlandı: güçlü titreşim ve sarsıntı
+					Sfx.haptic(220, 1.0)
+					_shake = maxf(_shake, 0.45)
+				elif e.ship == world.player:
+					Sfx.haptic(40, 0.8)
+			"escaped":
+				_sfx("rope_snap", e.ship.pos, -2.0)
+				if e.ship == world.player:
+					_toast(tr("KURTULDUN!"), UiTheme.GREEN, 1.4)
+					Sfx.haptic(120, 1.0)
+			"rope_bump":
+				_sfx("bump", e.pos, -8.0)
 			"ability":
 				_sfx("ability", e.ship.pos, -2.0 if e.ship == world.player else -8.0)
 			"eliminated":
@@ -1065,20 +1115,37 @@ func _sync_effects(delta: float) -> void:
 			n.queue_free()
 			effects.erase(e)
 
+## Takip kamerası: tekneleri yakından gösterir (ADR-0033: 36/30 → 26/21)
+const CAM_OFFSET := Vector3(0, 26, 21)
+
 func _sync_camera(delta: float) -> void:
 	var p := world.player
 	var target := p.pos + p.vel * 0.4
-	target.x = clampf(target.x, -30.0, 30.0)
-	target.y = clampf(target.y, -10.0, 14.0)
+	target.x = clampf(target.x, -50.0, 50.0)
+	target.y = clampf(target.y, -14.0, 26.0)
 	cam_focus = cam_focus.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 	var f := MeshUtil.v3(cam_focus)
 	_shake = move_toward(_shake, 0.0, delta * 2.5)
 	var sh := Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * _shake * 0.6
-	camera.position = f + Vector3(0, 36, 30) + sh
+	camera.position = f + CAM_OFFSET + sh
 	camera.look_at(f + Vector3(0, 0, -2) + sh * 0.5, Vector3.UP)
 
 func _sync_hud() -> void:
 	var p := world.player
+	var hooked := false
+	for r in world.ropes:
+		if r.target == p and r.state == SimRope.State.ATTACHED and r.owner.is_ship():
+			hooked = true
+	escape_box.visible = hooked and p.in_race()
+	if hooked:
+		escape_bar.value = p.struggle * 100.0
+		escape_box.modulate.a = 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.012)
+	if hooked:
+		controls.highlight = "joy"
+		_esc_hl = true
+	elif _esc_hl:
+		controls.highlight = ""
+		_esc_hl = false
 	hp_bar.max_value = p.max_hp
 	hp_bar.value = p.hp
 	hp_fill.bg_color = UiTheme.RED.lerp(UiTheme.GREEN, clampf(p.hp / p.max_hp, 0.0, 1.0))

@@ -5,7 +5,10 @@ extends RefCounted
 ## Kurallar: docs/faz1/01-fizik-kural-kitabi.md
 
 ## Catch & Capital büyük liman havuzu: rıhtım (üst), iki mendirek (yanlar), dış mendirek + şamandıralı bariyer (alt)
-const ARENA := Rect2(-55.5, -27.25, 111.0, 54.5)
+## Liman havuzu (ADR-0033: C&C büyük liman HW 56 → 70, mendirek ağzı 12 m güneyde)
+const HARBOR_HW := 70.0
+const ARENA := Rect2(-69.5, -27.25, 139.0, 66.5)
+const CENTER := Vector2(0, 6)
 const HARBOR_Z_OFFSET := -21.25   ## liman modelinde z = sim y + 21,25
 const INCOMING_CAP := 20.0        ## kN, bir gövdeye gelen toplam halat kuvveti (§4.5)
 const MAX_SPEED_FACTOR := 2.0     ## §3.6
@@ -63,7 +66,7 @@ var _reef_hits := {}          ## bu adımda kayalığa değen gemi id → [gemi,
 ## Kayalık şerit (ADR-0030): rıhtım önü ve iki mendirek dibi boyunca U şeklinde tek parça taş dolgu.
 ## Çarpışma için şerit boyunca sık dizilmiş çemberlerle temsil edilir; değen tekne batar.
 const REEF_BAND := 3.2          ## şeridin duvardan suya taşma genişliği (m)
-const REEF_SOUTH_END := 23.0    ## mendirek dibindeki şeridin güneyde bittiği y
+const REEF_SOUTH_END := 35.0    ## mendirek dibindeki şeridin güneyde bittiği y
 const REEF_STEP := 1.4
 
 static func reef_band() -> Array[Dictionary]:
@@ -93,8 +96,8 @@ func setup_match(player_class: String, player_perk: String, diff: int, seed_: in
 	var classes: Array = ShipClasses.ORDER
 	for i in n:
 		var ang := PI * 0.5 + TAU * float(i) / float(n)
-		var p := Vector2(cos(ang) * 30.0, sin(ang) * 12.0)
-		var head := (-p).angle()
+		var p := CENTER + Vector2(cos(ang) * 38.0, sin(ang) * 15.0)
+		var head := (CENTER - p).angle()
 		var s: SimBody
 		if i == 0 and not player_is_bot:
 			s = add_ship(player_class, p, head, "Sen", true, player_perk)
@@ -112,11 +115,11 @@ func _build_default_arena() -> void:
 	rocks.assign(reef_band())
 	# rıhtımdan havuza uzanan beton iskele (kırılmaz)
 	piers = []   # iskele kaldırıldı (ADR-0025)
-	for p in [Vector2(-12, -6), Vector2(12, 6), Vector2(-40, -18), Vector2(36, 18), Vector2(-6, 21), Vector2(6, -21)]:
+	for p in [Vector2(-15, -1), Vector2(15, 13), Vector2(-50, -16), Vector2(45, 28), Vector2(-8, 32), Vector2(8, -20)]:
 		add_object(SimBody.Kind.BUOY, p)
-	add_object(SimBody.Kind.BARGE, Vector2(-22, -20), 0.3)
-	add_object(SimBody.Kind.BARGE, Vector2(24, 20), -0.4)
-	for p in [Vector2(-32, 6), Vector2(32, -6), Vector2(-12, -15), Vector2(12, 23), Vector2(-44, -14), Vector2(44, 18)]:
+	add_object(SimBody.Kind.BARGE, Vector2(-28, -18), 0.3)
+	add_object(SimBody.Kind.BARGE, Vector2(30, 30), -0.4)
+	for p in [Vector2(-40, 13), Vector2(40, -1), Vector2(-15, -12), Vector2(15, 34), Vector2(-55, -11), Vector2(55, 28)]:
 		add_object(SimBody.Kind.MINE, p)
 
 func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool, perk := "") -> SimBody:
@@ -267,9 +270,50 @@ func step(dt: float) -> void:
 	_water_jets(dt)
 	_integrate(dt)
 	_collide_bodies()
+	_rope_barriers()
 	_collide_static()
 	_sink_on_reefs(dt)
 	_check_end()
+
+## Gergin halat (ADR-0033): iki gövde arasındaki halat, başka bir teknenin içinden geçemeyeceği bir engeldir.
+## Halata dayanan tekne geri itilir; tepki halatın iki ucundaki gövdelere paylaştırılır.
+const ROPE_BARRIER_PUSH := 0.3
+
+func _rope_barriers() -> void:
+	for r in ropes:
+		if r.state != SimRope.State.ATTACHED or not r.target.alive:
+			continue
+		var a: Vector2 = r.owner.pos
+		var b: Vector2 = r.target.pos
+		if a.distance_to(b) < 1.0:
+			continue
+		for s in ships:
+			if s == r.owner or s == r.target or not s.alive or s.ghost:
+				continue
+			var cp: Array = Geom.closest_points_segments(s.seg_a(), s.seg_b(), a, b)
+			var ps: Vector2 = cp[0]
+			var pr: Vector2 = cp[1]
+			# uçlardaki gövdelerle zaten gövde çarpışması var; yalnız aradaki halata bak
+			var t := (pr - a).dot(b - a) / (b - a).length_squared()
+			if t < 0.08 or t > 0.92:
+				continue
+			var d := ps - pr
+			var dist := d.length()
+			var lim := s.radius + 0.25
+			if dist >= lim:
+				continue
+			var n := d / dist if dist > 0.001 else (b - a).orthogonal().normalized()
+			if dist <= 0.001 and n.dot(s.vel) > 0.0:
+				n = -n
+			s.pos += n * (lim - dist)
+			var imp := _bounce(s, n)
+			if imp > 0.0:
+				var k := imp * ROPE_BARRIER_PUSH * s.mass
+				r.owner.vel -= n * k * (1.0 - t) * r.owner.inv_mass()
+				if r.target.kind != SimBody.Kind.MINE:
+					r.target.vel -= n * k * t * r.target.inv_mass()
+				if imp > 2.0:
+					_emit({"type": "rope_bump", "ship": s, "pos": ps})
 
 ## Kayalığa değen gemi batar. Batıranın puanı: son çarpan ya da halatla sürükleyen.
 ## Kayalık hasarı (ADR-0031): değen tekne anında batmaz. Çarpma hızına göre darbe hasarı,
@@ -335,13 +379,39 @@ const HOOKED_THRUST := 0.15
 const HOOKED_DRAG := 0.4     ## çekilen teknenin su direnci çarpanı (motoru boşta, kolay sürüklenir)
 const OWNER_REACTION := 0.35 ## çeken römorkör halat kuvvetinin yalnız bu kadarını hisseder (çeki kancası/vinç)
 const STUN_TIME := 1.4
+## Halattan kurtulma (ADR-0033): yakalanan, joystick'i sağa-sola sallar; yön değişimi göstergeyi doldurur
+const STRUGGLE_GAIN := 0.045     ## yön değişimi (radyan) başına; hızlı sallamayla ~2–3 s, yavaşla ~4–5 s
+const STRUGGLE_DECAY := 0.12     ## saniyede boşalma
+const ESCAPE_IMMUNE := 2.5       ## kurtulduktan sonra yeniden halat yemez (s)
 const STUN_DRAG := 0.55      ## savrulan tekne hızını saniyede bu oranda korur
+
+func _update_struggle(dt: float, hooked: Dictionary) -> void:
+	for s in ships:
+		if not hooked.has(s.id) or not s.in_race():
+			s.struggle = 0.0
+			s._last_in = Vector2.ZERO
+			continue
+		if s.input_dir.length() > 0.55:
+			var d := s.input_dir.normalized()
+			if s._last_in != Vector2.ZERO:
+				s.struggle += absf(s._last_in.angle_to(d)) * STRUGGLE_GAIN
+			s._last_in = d
+		s.struggle = maxf(0.0, s.struggle - STRUGGLE_DECAY * dt)
+		if s.struggle >= 1.0:
+			for r in ropes.duplicate():
+				if r.target == s and r.state == SimRope.State.ATTACHED:
+					_break_rope(r, "kurtuldu")
+			s.struggle = 0.0
+			s._last_in = Vector2.ZERO
+			s.untargetable_t = ESCAPE_IMMUNE
+			_emit({"type": "escaped", "ship": s})
 
 func _apply_controls(dt: float) -> void:
 	var hooked := {}
 	for r in ropes:
 		if r.state == SimRope.State.ATTACHED and r.target.is_ship():
 			hooked[r.target.id] = true
+	_update_struggle(dt, hooked)
 	for s in bodies:
 		if not s.alive:
 			continue
@@ -480,7 +550,7 @@ func _update_hazard(dt: float) -> void:
 
 func _pick_hazard_pos() -> Vector2:
 	for i in 20:
-		var p := Vector2(rng.randf_range(-38, 38), rng.randf_range(-15, 15))
+		var p := CENTER + Vector2(rng.randf_range(-48, 48), rng.randf_range(-19, 19))
 		var ok := true
 		for r in rocks:
 			if p.distance_to(r.pos) < HAZARD_RADIUS + r.r:

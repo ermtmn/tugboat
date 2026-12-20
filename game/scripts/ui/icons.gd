@@ -17,11 +17,19 @@ static func _draw_one(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 	var w := maxf(2.0, s * 0.16)
 	match id:
 		"rope":
-			# halat kancası: üstte göz, gövde, kıvrık uç ve tırnak
-			ci.draw_arc(c + Vector2(0.1, -0.72) * s, s * 0.2, 0, TAU, 20, col, w * 0.8, true)
-			ci.draw_line(c + Vector2(0.1, -0.52) * s, c + Vector2(0.1, 0.3) * s, col, w * 1.1, true)
-			ci.draw_arc(c + Vector2(-0.22, 0.3) * s, s * 0.32, 0.0, PI * 1.05, 24, col, w * 1.1, true)
-			ci.draw_colored_polygon(_p(c, s, [[-0.62, 0.0], [-0.38, 0.12], [-0.6, 0.36]]), col)
+			# halat: S biçiminde kıvrılan kalın, bükülü halat (eğik örgü telleri) ve ucunda göz (ilmik)
+			var path := PackedVector2Array()
+			for k in 25:
+				var t := float(k) / 24.0
+				var x := lerpf(-0.72, 0.28, t)
+				var y := lerpf(0.72, -0.34, t) + sin(t * PI * 1.6) * 0.22
+				path.append(c + Vector2(x, y) * s)
+			_braid(ci, path, s * 0.17, col)
+			# uçta göz (ilmik): düzgün halka + bağlama sargısı
+			var eye_c := c + Vector2(0.5, -0.56) * s
+			ci.draw_arc(eye_c, s * 0.24, 0, TAU, 28, col, s * 0.15, true)
+			var tip := path[path.size() - 1]
+			ci.draw_line(tip, eye_c + Vector2(-0.12, 0.17) * s, col, s * 0.3, true)
 		"release":
 			ci.draw_arc(c + Vector2(0.22, -0.22) * s, s * 0.52, 0.5, TAU - 0.4, 40, col, w, true)
 			ci.draw_line(c + Vector2(-0.3, 0.3) * s, c + Vector2(-0.85, 0.85) * s, col, w, true)
@@ -129,3 +137,31 @@ static func _draw_one(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 			ci.draw_colored_polygon(_p(c, s, [[-0.55, -0.85], [0.75, -0.55], [-0.55, -0.1]]), col)
 		_:
 			ci.draw_circle(c, s * 0.5, col)
+
+
+## Bükülü halat: yol boyunca eğik, aralıklı teller (örgü görünümü)
+static func _braid(ci: CanvasItem, path: PackedVector2Array, hw: float, col: Color) -> void:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += path[i].distance_to(path[i - 1])
+	var step := hw * 1.05
+	var dist := 0.0
+	var i := 1
+	var seg_start := 0.0
+	var dk := step * 0.5
+	while i < path.size():
+		var a := path[i - 1]
+		var b := path[i]
+		var L := a.distance_to(b)
+		while dk <= seg_start + L:
+			var p := a.lerp(b, (dk - seg_start) / maxf(L, 0.0001))
+			var d := (b - a).normalized()
+			var n := d.orthogonal()
+			var sk := d * hw * 0.75
+			var w2 := d * step * 0.36
+			var top := p + n * hw + sk
+			var bot := p - n * hw - sk
+			ci.draw_colored_polygon(PackedVector2Array([top - w2, top + w2, bot + w2, bot - w2]), col)
+			dk += step
+		seg_start += L
+		i += 1
