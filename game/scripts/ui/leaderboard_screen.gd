@@ -95,9 +95,6 @@ func _ready() -> void:
 	_me.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_me.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(_me)
-	var nm := UiTheme.button("ADIMI DEĞİŞTİR", UiTheme.NAVY_LIGHT, 32, Vector2(340, 96))
-	nm.pressed.connect(_rename)
-	bottom.add_child(nm)
 	var mine := UiTheme.button("BENİM SIRAM", UiTheme.ORANGE, 36, Vector2(360, 96))
 	mine.pressed.connect(_find_me)
 	bottom.add_child(mine)
@@ -290,6 +287,3 @@ func _ask_report(target: String, name: String) -> void:
 	h.add_child(yes)
 	add_child(d)
 
-func _rename() -> void:
-	var d := NameDialog.new()
-	add_child(d)
