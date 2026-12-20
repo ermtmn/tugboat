@@ -13,7 +13,22 @@ var wake: MeshInstance3D
 var label: Label3D
 var hp_back: MeshInstance3D
 var hp_fill: MeshInstance3D
-var hp_fill_mat: StandardMaterial3D
+var hp_fill_mat: ShaderMaterial
+
+## Kameraya dönük can çubuğu dolgusu: "frac" kadarı soldan doldurulur (billboard ölçeği yok saydığı için)
+const HP_SHADER := """
+shader_type spatial;
+render_mode unshaded, depth_test_disabled, cull_disabled, shadows_disabled;
+uniform float frac = 1.0;
+uniform vec4 col : source_color = vec4(0.3, 0.9, 0.35, 1.0);
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	if (UV.x > frac) { discard; }
+	ALBEDO = col.rgb * (0.85 + 0.3 * (1.0 - UV.y));
+}
+"""
 var tag: Label3D
 var sink_t := 0.0
 
@@ -84,10 +99,10 @@ func setup(b: SimBody) -> void:
 	tag.modulate = Color(0.7, 0.9, 1.0)
 	add_child(tag)
 	hp_back = _bar(Color(0.1, 0.1, 0.1, 0.8), 3.0)
-	hp_fill_mat = MeshUtil.mat(Color(0.3, 0.9, 0.3))
-	hp_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hp_fill_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	hp_fill_mat.no_depth_test = true
+	var hsh := Shader.new()
+	hsh.code = HP_SHADER
+	hp_fill_mat = ShaderMaterial.new()
+	hp_fill_mat.shader = hsh
 	hp_fill_mat.render_priority = 2
 	hp_fill = MeshInstance3D.new()
 	var fq := QuadMesh.new()
@@ -141,8 +156,8 @@ func sync(time: float, delta: float) -> void:
 	rotation = Vector3(0, -b.heading, 0)
 	rotation.z = tl.x * 0.8 + clampf(fwd, 0.0, 14.0) * 0.006 - dmg * dmg * 0.05
 	rotation.x = -tl.y * 0.8 + clampf(lat, -4.0, 4.0) * 0.025 + dmg * dmg * 0.16
-	hp_fill.scale = Vector3(maxf(frac, 0.001), 1, 1)
-	hp_fill_mat.albedo_color = Color(0.92, 0.22, 0.18) if frac < 0.3 else (Color(1.0, 0.78, 0.15) if frac < 0.6 else Color(0.3, 0.9, 0.35))
+	hp_fill_mat.set_shader_parameter("frac", frac)
+	hp_fill_mat.set_shader_parameter("col", Color(0.92, 0.22, 0.18) if frac < 0.3 else (Color(1.0, 0.78, 0.15) if frac < 0.6 else Color(0.3, 0.9, 0.35)))
 	var spraying := b.ability_active(ShipClasses.ABILITY_WATER) and b.in_race()
 	jet.active = spraying
 	if spraying:
