@@ -64,6 +64,11 @@ static func strip_pier(root: Node3D) -> void:
 		if p.x > SimWorld.HARBOR_HW - 11.5 and p.x < SimWorld.HARBOR_HW - 6.5 and p.z > -4.75 and p.z < 22.75:
 			mi.queue_free()
 
+## Liman modelinin kendi (tabelasız) akaryakıt kulübesini siler (lobide yerine C&C'nin tabelalı kulübesi var; maçta hiç yok)
+static func strip_fuel_kiosk(harbor: Node3D) -> void:
+	var fx := SimWorld.HARBOR_HW * 0.42
+	strip_region(harbor, AABB(Vector3(fx - 4.0, 1.85, -12.6), Vector3(8.0, 6.0, 4.3)))
+
 ## Birleşik ağlardan bir bölgeyi siler: ağırlık merkezi kutunun (liman yerel koordinatı) içinde kalan üçgenler atılır.
 static func strip_region(root: Node3D, box: AABB) -> void:
 	for n in root.find_children("*", "MeshInstance3D", true, false):

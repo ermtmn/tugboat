@@ -306,6 +306,7 @@ func _build_arena() -> void:
 	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
 	ModelLib.strip_signs(harbor)
 	ModelLib.strip_pier(harbor)
+	ModelLib.strip_fuel_kiosk(harbor)
 	CCMaterials.apply(harbor)
 	add_child(harbor)
 	# liman ağzında yüzer bariyer (arena sınırı)
@@ -878,6 +879,9 @@ func _store_scene() -> void:
 		for k in others.size():
 			others[k].hp = others[k].max_hp * [0.15, 0.4, 0.7, 1.0][k % 4]
 	match kind:
+		"kiosk":
+			p.pos = Vector2(29, -18)
+			p.heading = -PI * 0.5
 		"tow":
 			t.pos = Vector2(2, -18)
 			t.heading = 0.3
