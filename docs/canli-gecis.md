@@ -21,7 +21,7 @@ Yayına göndermeden ("Add for Review") önce sırayla bitirilir. App Store Conn
 - [ ] TestFlight'ta Sandbox hesabıyla dene: satın al, uygulamayı sil-kur, "Satın almaları geri yükle"
 
 ## App Store sayfası
-- [ ] App Privacy: AdMob verileri eklendi (aşağıdaki liste) ve "Used for Tracking"
+- [x] App Privacy: AdMob verileri eklendi (aşağıdaki liste) ve "Used for Tracking"
 - [ ] Age Rating: reklam sorusu güncel
 - [ ] Ekran görüntüleri yeni oyunla yeniden çekildi (lobi, harita seçimi, maç, maç sonu) — EN ve TR
 - [ ] Açıklama metni: ilerleme, limanlar, etkinlik, reklamsız paketi
