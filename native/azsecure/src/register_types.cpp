@@ -1,3 +1,4 @@
+#include "az_monetize.h"
 #include "az_secure.h"
 
 #include <gdextension_interface.h>
@@ -12,6 +13,7 @@ static void initialize_azsecure(ModuleInitializationLevel level) {
 		return;
 	}
 	GDREGISTER_CLASS(AzSecure);
+	GDREGISTER_CLASS(AzMonetize);
 }
 
 static void uninitialize_azsecure(ModuleInitializationLevel level) {

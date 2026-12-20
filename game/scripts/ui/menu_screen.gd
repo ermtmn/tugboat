@@ -23,7 +23,16 @@ var _profile_name: Label
 var _level_lbl: Label
 var _xp_bar: ProgressBar
 var _xp_lbl: Label
-var _best_lbl: Label
+var _league_btn: Button
+var _league_icon: IconSprite
+var _trophy_lbl: Label
+var _league_lbl: Label
+var _coin_btn: Button
+var _coin_lbl: Label
+var _side := {}          ## yan menü düğmeleri: id → {btn, dot}
+var _map_lbl: Label
+var _map_sub: Label
+var _map_icon: IconSprite
 var _bars := {}
 var _cls_desc: Label
 var _ab_desc: Label
@@ -50,7 +59,6 @@ func _ready() -> void:
 	if "--store" in OS.get_cmdline_user_args():   # geliştirme: mağaza ekran görüntüsü
 		Online.player_name = "Reis" if TranslationServer.get_locale().begins_with("tr") else "Captain Rex"
 		Online.best_all = 4820
-		Profile.xp = 1340
 		Profile.name_asked = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.theme()
@@ -61,6 +69,7 @@ func _ready() -> void:
 	_lobby.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_lobby)
 	_build_top(m)
+	_build_side(m)
 	_build_bottom(m)
 	_build_picker(m)
 	_refresh()
@@ -81,6 +90,11 @@ func _ready() -> void:
 		_show_picker(true)
 	if "--settings" in OS.get_cmdline_user_args():
 		add_child(SettingsDialog.new())
+	var a := OS.get_cmdline_user_args()
+	if "--dlg" in a:   # geliştirme: pencere ekran görüntüsü
+		var d: UiDialog = {"quests": QuestsDialog, "road": RoadDialog, "upgrade": UpgradeDialog, "shop": ShopDialog,
+			"map": MapDialog, "league": LeagueDialog}[a[a.find("--dlg") + 1]].new()
+		_open(d)
 
 # ------------------------------------------------------------------ 3D sahne
 
@@ -205,6 +219,8 @@ func _set_boat() -> void:
 	# lobide teknenin gerçek boyu (sınıfa göre) — 2,2 kat büyütülmüş oyun ölçüsü
 	_ship_node = ModelLib.fit(d.model, d.length * 1.8, d.width * 1.8)
 	ModelLib.dress(_ship_node, Profile.flag(), _hull_text())
+	ModelLib.set_paint(_ship_node, Profile.paint)
+	_ship_node.set_meta("paint", Profile.paint)
 	_ship_node.rotation.y = 2.3
 	_holder.add_child(_ship_node)
 
@@ -279,9 +295,56 @@ func _build_top(m: Dictionary) -> void:
 	_xp_lbl = UiTheme.label("", 26, Color(1, 1, 1, 0.6))
 	xr.add_child(_xp_lbl)
 
-	_best_lbl = UiTheme.label("", 26, Color(1, 0.85, 0.3, 0.9), true)
-	_best_lbl.position = Vector2(m.left + 18, m.top + 106)
-	_lobby.add_child(_best_lbl)
+	# profilin altında: lig ve kupa (dokununca lig tablosu)
+	_league_btn = Button.new()
+	UiTheme.style_glass_button(_league_btn)
+	_league_btn.position = Vector2(m.left, m.top + 108)
+	_league_btn.custom_minimum_size = Vector2(430, 76)
+	_league_btn.pressed.connect(func(): _open(LeagueDialog.new()))
+	_lobby.add_child(_league_btn)
+	var lh2 := HBoxContainer.new()
+	lh2.position = Vector2(18, 10)
+	lh2.add_theme_constant_override("separation", 12)
+	lh2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_league_btn.add_child(lh2)
+	_league_icon = UiDialog.icon("trophy", UiTheme.YELLOW, 52)
+	lh2.add_child(_league_icon)
+	_trophy_lbl = UiTheme.label("0", 36, UiTheme.WHITE, true)
+	_trophy_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	lh2.add_child(_trophy_lbl)
+	_league_lbl = UiTheme.label("", 28, UiTheme.YELLOW, true)
+	_league_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lh2.add_child(_league_lbl)
+	# üst orta: para (dokununca mağaza)
+	_coin_btn = Button.new()
+	UiTheme.style_glass_button(_coin_btn)
+	_coin_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_coin_btn.offset_top = m.top
+	_coin_btn.offset_left = -150
+	_coin_btn.offset_right = 150
+	_coin_btn.offset_bottom = m.top + 84
+	_coin_btn.pressed.connect(func(): _open(ShopDialog.new()))
+	_lobby.add_child(_coin_btn)
+	var chh := HBoxContainer.new()
+	chh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	chh.alignment = BoxContainer.ALIGNMENT_CENTER
+	chh.add_theme_constant_override("separation", 10)
+	chh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coin_btn.add_child(chh)
+	chh.add_child(UiDialog.icon("coin", UiTheme.YELLOW, 50))
+	_coin_lbl = UiTheme.label("0", 40, UiTheme.WHITE, true)
+	_coin_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	chh.add_child(_coin_lbl)
+	var plus := PanelContainer.new()
+	plus.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.GREEN, 20))
+	plus.custom_minimum_size = Vector2(40, 40)
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pl_ := UiTheme.label("+", 34, UiTheme.WHITE, true)
+	pl_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl_.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	plus.add_child(pl_)
+	chh.add_child(plus)
 
 	# sağ üst: yalnız simgeli yuvarlak cam düğmeler
 	var tr_box := HBoxContainer.new()
@@ -331,6 +394,113 @@ func _build_top(m: Dictionary) -> void:
 		d.closed.connect(_on_settings_closed)
 		add_child(d))
 	tr_box.add_child(st)
+
+# ------------------------------------------------------------------ yan menü (ADR-0036)
+
+const SIDE := [
+	["quests", "list", "GÖREVLER", Color("4cd964")],
+	["road", "star", "ÖDÜL YOLU", Color("ffd23f")],
+	["upgrade", "wrench", "GELİŞTİR", Color("1fb5c4")],
+	["shop", "bag", "MAĞAZA", Color("ff8a1f")],
+]
+
+func _build_side(m: Dictionary) -> void:
+	if Profile.matches == 0:
+		return   # eğitimden önce sade lobi
+	var v := VBoxContainer.new()
+	v.position = Vector2(m.left, m.top + 200)
+	v.add_theme_constant_override("separation", 12)
+	_lobby.add_child(v)
+	for it in SIDE:
+		var b := Button.new()
+		UiTheme.style_glass_button(b)
+		b.custom_minimum_size = Vector2(300, 78)
+		v.add_child(b)
+		var h := HBoxContainer.new()
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 16
+		h.add_theme_constant_override("separation", 14)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(h)
+		var ic := UiDialog.icon(it[1], it[3], 46)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+		var l := UiTheme.label(it[2], 30, UiTheme.WHITE, true)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(l)
+		# kırmızı nokta: alınacak ödül var
+		var dot := PanelContainer.new()
+		dot.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.RED, 18))
+		dot.custom_minimum_size = Vector2(36, 36)
+		dot.position = Vector2(300 - 30, -8)
+		dot.size = Vector2(36, 36)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var dl := UiTheme.label("!", 26, UiTheme.WHITE, true)
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		dl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		dot.add_child(dl)
+		dot.visible = false
+		b.add_child(dot)
+		var id: String = it[0]
+		b.pressed.connect(func(): _open_side(id))
+		_side[id] = {"btn": b, "dot": dot, "lbl": dl}
+
+func _open_side(id: String) -> void:
+	var d: UiDialog
+	if id == "quests":
+		d = QuestsDialog.new()
+	elif id == "road":
+		d = RoadDialog.new()
+	elif id == "upgrade":
+		d = UpgradeDialog.new()
+	else:
+		d = ShopDialog.new()
+	_open(d)
+
+func _open(d: UiDialog) -> void:
+	Sfx.tap()
+	d.closed.connect(_refresh)
+	add_child(d)
+
+func _event_open() -> bool:
+	return Profile.level().level >= Maps.EVENT_LEVEL
+
+func _refresh_side() -> void:
+	if _coin_lbl != null:
+		_coin_lbl.text = UiDialog._fmt(Profile.coins)
+	var lg := Economy.league(Profile.trophies)
+	if _trophy_lbl != null:
+		_trophy_lbl.text = str(Profile.trophies)
+		_league_lbl.text = Loc.up(tr(lg.name)) + " " + tr("LİG")
+		_league_lbl.add_theme_color_override("font_color", lg.color)
+		_league_icon.color = lg.color
+		_league_icon.queue_redraw()
+	if _side.has("quests"):
+		var n := Profile.quests_ready() + (1 if Profile.daily_status().can else 0)
+		_side.quests.dot.visible = n > 0
+		_side.quests.lbl.text = str(n)
+		var can_up := false
+		for u in Economy.UPGRADE_ORDER:
+			var c := Economy.upgrade_cost(int(Profile.upgrades.get(u, 0)))
+			if c > 0 and Profile.coins >= c:
+				can_up = true
+		_side.upgrade.dot.visible = can_up
+		_side.upgrade.lbl.text = "!"
+	if _map_lbl != null:
+		if Profile.event_mode and _event_open():
+			var ev := Maps.current_event()
+			_map_sub.text = tr("HAFTALIK ETKİNLİK")
+			_map_lbl.text = Loc.up(tr(ev.name))
+			_map_icon.icon_id = "crown"
+			_map_icon.color = ev.color
+		else:
+			var md := Maps.get_map(Profile.map)
+			_map_sub.text = tr("HARİTA")
+			_map_lbl.text = Loc.up(tr(md.name))
+			_map_icon.icon_id = "map"
+			_map_icon.color = md.color
+		_map_icon.queue_redraw()
 
 ## Cam şerit içindeki seçilebilir hap düğme
 func _pill(text: String, g: ButtonGroup, on: bool, size: Vector2) -> Button:
@@ -422,7 +592,7 @@ func _build_bottom(m: Dictionary) -> void:
 	rv.offset_right = -m.right
 	rv.offset_bottom = -m.bottom
 	rv.offset_left = -m.right - 420
-	rv.offset_top = -m.bottom - 230
+	rv.offset_top = -m.bottom - 380
 	rv.alignment = BoxContainer.ALIGNMENT_END
 	rv.add_theme_constant_override("separation", 14)
 	_lobby.add_child(rv)
@@ -431,6 +601,37 @@ func _build_bottom(m: Dictionary) -> void:
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		rv.add_child(hint)
 		rv.move_child(hint, 0)
+	if Profile.matches > 0:
+		var mb := Button.new()
+		UiTheme.style_glass_button(mb)
+		mb.custom_minimum_size = Vector2(0, 96)
+		mb.pressed.connect(func(): _open(MapDialog.new()))
+		rv.add_child(mb)
+		var mh := HBoxContainer.new()
+		mh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mh.offset_left = 18
+		mh.offset_right = -18
+		mh.add_theme_constant_override("separation", 14)
+		mh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mb.add_child(mh)
+		_map_icon = UiDialog.icon("map", UiTheme.TEAL, 52)
+		_map_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mh.add_child(_map_icon)
+		var mv := VBoxContainer.new()
+		mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mv.add_theme_constant_override("separation", -6)
+		mv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mh.add_child(mv)
+		_map_sub = UiTheme.label("", 22, UiTheme.YELLOW, true)
+		mv.add_child(_map_sub)
+		_map_lbl = UiTheme.label("", 36, UiTheme.WHITE, true)
+		_map_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		mv.add_child(_map_lbl)
+		var chv := UiTheme.label("›", 56, Color(1, 1, 1, 0.6), true)
+		chv.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		chv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mh.add_child(chv)
 	var play := Button.new()
 	play.text = "OYNA"
 	play.custom_minimum_size = Vector2(0, 132)
@@ -438,7 +639,7 @@ func _build_bottom(m: Dictionary) -> void:
 	play.pressed.connect(func():
 		Sfx.play("play")
 		Sfx.haptic(30, 0.8)
-		start_requested.emit(Profile.config()))
+		start_requested.emit(Profile.config(Profile.event_mode and _event_open())))
 	rv.add_child(play)
 	play.pivot_offset = Vector2(210, 66)
 	var tw := play.create_tween().set_loops()
@@ -644,7 +845,39 @@ func _make_card(id: String, g: ButtonGroup) -> Control:
 			Profile.save()
 			_refresh())
 	_cards[id] = {"btn": b, "vals": vals, "bars": bars, "badge": badge}
+	if not Profile.unlocked("class", id):
+		_lock_overlay(b, Economy.unlock_level("class", id), 30)
 	return b
+
+## Kilitli seçim: karartma, kilit ve "SEVİYE N" (dokununca bilgi)
+func _lock_overlay(b: Button, lv: int, radius: int) -> void:
+	b.disabled = true
+	b.button_pressed = false
+	var big := b.custom_minimum_size.y > 200
+	var cover := Button.new()
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.focus_mode = Control.FOCUS_NONE
+	var sb := UiTheme.box(Color(0.02, 0.05, 0.1, 0.62 if big else 0.9), radius)
+	for k in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		cover.add_theme_stylebox_override(k, sb)
+	cover.pressed.connect(func():
+		Sfx.play("beep", -8.0)
+		Ads.notice(tr("SEVİYE %d'de açılır") % lv))
+	b.add_child(cover)
+	var box: BoxContainer = VBoxContainer.new() if big else HBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 10)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.add_child(box)
+	var ic := UiDialog.icon("lock", UiTheme.WHITE, 64 if big else 36)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(ic)
+	var l := UiTheme.label(tr("SEVİYE %d") % lv, 38 if big else 28, UiTheme.YELLOW, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(l)
 
 func _boat_thumb(sv: SubViewport, id: String) -> void:
 	var d: Dictionary = ShipClasses.DATA[id]
@@ -669,6 +902,7 @@ func _boat_thumb(sv: SubViewport, id: String) -> void:
 	root.add_child(fill)
 	var b := ModelLib.fit(d.model, d.length * 1.6, d.width * 1.6)
 	ModelLib.dress(b, Profile.flag(), _hull_text())
+	ModelLib.set_paint(b, Profile.paint)
 	b.rotation.y = 3.05
 	root.add_child(b)
 	_thumbs.append([sv, b])
@@ -716,6 +950,8 @@ func _make_perk_chip(a: String, g: ButtonGroup) -> Control:
 			Profile.perk = aid
 			Profile.save()
 			_refresh())
+	if not Profile.unlocked("perk", a):
+		_lock_overlay(b, Economy.unlock_level("perk", a), 24)
 	return b
 
 func _show_picker(on: bool) -> void:
@@ -729,7 +965,7 @@ func _show_picker(on: bool) -> void:
 func _refresh() -> void:
 	var d: Dictionary = ShipClasses.DATA[Profile.cls]
 	var ab: Dictionary = ShipClasses.PERKS[Profile.perk]
-	var st := ShipClasses.stats(Profile.cls, Profile.perk)
+	_refresh_side()
 	_boat_lbl.text = Loc.up(tr(d.name))
 	_ab_lbl.text = tr(ab.name)
 	(_ab_icon as IconSprite).icon_id = ab.icon
@@ -737,7 +973,7 @@ func _refresh() -> void:
 	# kartlar: güçlendirmeli değerler, artış yeşil "+%"
 	for cid in _cards:
 		var cd: Dictionary = ShipClasses.DATA[cid]
-		var cs := ShipClasses.stats(cid, Profile.perk)
+		var cs := ShipClasses.stats(cid, Profile.perk, Profile.upgrades)
 		var card: Dictionary = _cards[cid]
 		card.badge.visible = cid == Profile.cls
 		for r in STAT_ROWS:
@@ -754,8 +990,7 @@ func _refresh() -> void:
 	_profile_name.add_theme_color_override("font_color", UiTheme.WHITE if Online.player_name != "" else UiTheme.YELLOW)
 	_xp_bar.value = lv.frac * 100.0
 	_xp_lbl.text = tr("%d / %d XP") % [lv.into, lv.need]
-	_best_lbl.text = (tr("EN İYİ SKOR  %s") % LeaderboardScreen.fmt(Online.best_all)) if Online.best_all > 0 else ""
-	if _ship_node == null or _ship_node.get_meta("cls", "") != Profile.cls:
+	if _ship_node == null or _ship_node.get_meta("cls", "") != Profile.cls or _ship_node.get_meta("paint", "") != Profile.paint:
 		_set_boat()
 		_ship_node.set_meta("cls", Profile.cls)
 	if _hull_shown != _hull_text():

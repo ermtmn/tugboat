@@ -55,7 +55,7 @@ var _key_ability := false
 func _ready() -> void:
 	world = SimWorld.new()
 	world.tutorial = config.get("tutorial", false)
-	world.setup_match(config["class"], config.get("perk", ""), config["difficulty"], randi())
+	world.setup_match(config["class"], config.get("perk", ""), config["difficulty"], randi(), false, config)
 	if config.get("autopilot", false):
 		world.bots[world.player.id] = BotAI.new(2, 99)
 	var pool := ["tr", "de", "gb", "us", "it", "fr", "es", "nl", "gr", "no", "jp", "br", "pt", "se", "dk", "pl", "ua", "ca", "au", "kr"]
@@ -63,6 +63,10 @@ func _ready() -> void:
 	for s in world.ships:
 		s.display_name = tr(s.display_name)
 		s.flag = Profile.flag() if s.is_player else pool.pop_back()
+		if s.is_player:
+			s.paint = String(config.get("paint", "klasik"))
+		elif randf() < 0.45:
+			s.paint = Economy.PAINTS[randi_range(1, Economy.PAINTS.size() - 1)][0]
 	_build_environment()
 	_build_arena()
 	for s in world.ships:
@@ -72,8 +76,18 @@ func _ready() -> void:
 		v.setup(s)
 		ship_views[s.id] = v
 	rope_mat = MeshUtil.mat(Color(0.85, 0.75, 0.5), 0.9)
+	_mood_lights()
 	_build_hud()
 	_start_countdown()
+	if "--endtest" in OS.get_cmdline_user_args():   # geliştirme: maç sonu ekranı (gerçek ödüllerle)
+		world.bots[world.player.id] = BotAI.new(2, 5)
+		for i in 60 * 300:
+			world.step(DT)
+			if world.finished:
+				break
+		world.events.clear()
+		_countdown = 0.0
+		_show_end.call_deferred()
 	cam_focus = world.player.pos
 	Sfx.music("battle")
 	if not config.get("autopilot", false) and not fast_forward:
@@ -225,15 +239,31 @@ func _nearest_hazard(from: Vector2) -> Vector2:
 			out = rk.pos
 	return out
 
+var night := false
+var storm := false
+var _rain: GPUParticles3D
+var wind_box: PanelContainer
+var wind_arrow: Control
+
 func _build_environment() -> void:
-	Ocean.setup(2.0, 0.6, true)
+	night = bool(world.map_def.get("night", false)) or bool(world.mods.get("night", false))
+	storm = bool(world.map_def.get("storm", false))
+	Ocean.setup(6.0 if storm else 2.0, 0.6, true)
 	var env := WorldEnvironment.new()
 	env.environment = make_environment()
+	if night or storm:
+		_mood(env.environment)
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 155, 0)
 	sun.light_color = Color(1.0, 0.96, 0.9)
 	sun.light_energy = 1.25
+	if night:
+		sun.light_color = Color(0.55, 0.65, 0.95)
+		sun.light_energy = 0.55
+	elif storm:
+		sun.light_color = Color(0.8, 0.85, 0.9)
+		sun.light_energy = 0.7
 	sun.shadow_enabled = Profile.quality == "high"
 	sun.directional_shadow_max_distance = 140.0
 	sun.shadow_bias = 0.06
@@ -244,6 +274,74 @@ func _build_environment() -> void:
 	camera.far = 1500.0
 	add_child(camera)
 	camera.current = true
+
+## Gece / fırtına havası (ADR-0036)
+func _mood(e: Environment) -> void:
+	var sm: ProceduralSkyMaterial = e.sky.sky_material
+	if night:
+		sm.sky_top_color = Color(0.02, 0.03, 0.08)
+		sm.sky_horizon_color = Color(0.07, 0.09, 0.16)
+		sm.ground_horizon_color = Color(0.07, 0.09, 0.16)
+		sm.ground_bottom_color = Color(0.02, 0.03, 0.05)
+		e.ambient_light_energy = 0.5
+		e.fog_light_color = Color(0.06, 0.08, 0.14)
+		e.fog_density = 0.004
+		e.glow_enabled = Profile.quality == "high"
+		e.glow_intensity = 0.9
+		e.glow_bloom = 0.15
+	if storm:
+		sm.sky_top_color = Color(0.25, 0.28, 0.32) if not night else sm.sky_top_color
+		sm.sky_horizon_color = Color(0.45, 0.5, 0.55) if not night else sm.sky_horizon_color
+		sm.ground_horizon_color = sm.sky_horizon_color
+		e.ambient_light_energy = 0.6 if not night else 0.3
+		e.fog_light_color = Color(0.45, 0.5, 0.55) if not night else e.fog_light_color
+		e.fog_density = 0.006
+
+## Gece: rıhtım fenerleri ve teknelerin direk ışığı; fırtına: kameraya bağlı yağmur
+func _mood_lights() -> void:
+	if night:
+		var x := -60.0
+		while x <= 60.0:
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.78, 0.45)
+			l.light_energy = 2.2
+			l.omni_range = 16.0
+			l.position = Vector3(x, 5.0, SimWorld.ARENA.position.y - 3.0)
+			add_child(l)
+			x += 20.0 if Profile.quality == "high" else 40.0
+		for id in ship_views:
+			var v: Node3D = ship_views[id]
+			var b: SimBody = v.body
+			var ml := OmniLight3D.new()
+			ml.light_color = Color(1, 0.95, 0.8) if b.is_player else Color(1, 0.85, 0.6)
+			ml.light_energy = 2.6 if b.is_player else 1.4
+			ml.omni_range = 11.0 if b.is_player else 7.0
+			ml.position = Vector3(0, 4.0, 0)
+			v.add_child(ml)
+	if storm:
+		_rain = GPUParticles3D.new()
+		_rain.amount = 1400 if Profile.quality == "high" else 600
+		_rain.lifetime = 0.9
+		_rain.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 60, 80))
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(38, 1, 30)
+		pm.direction = Vector3(0.25, -1, 0.1)
+		pm.spread = 3.0
+		pm.initial_velocity_min = 32.0
+		pm.initial_velocity_max = 40.0
+		pm.gravity = Vector3.ZERO
+		_rain.process_material = pm
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.04, 1.1)
+		var rm := StandardMaterial3D.new()
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rm.albedo_color = Color(0.8, 0.85, 0.95, 0.35)
+		rm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		qm.material = rm
+		_rain.draw_pass_1 = qm
+		add_child(_rain)
 
 ## Gökyüzü, sis ve ton eşleme (C&C: ACES, öğle ışığı, hafif pus)
 static func make_environment() -> Environment:
@@ -291,6 +389,18 @@ func _build_arena() -> void:
 	sea.position = Vector3(r.get_center().x, 0.0, r.get_center().y)
 	sea_mat = sea.mesh.material
 	add_child(sea)
+	if night:
+		sea_mat.set_shader_parameter("uSunCol", Vector3(0.8, 0.9, 1.25))
+		sea_mat.set_shader_parameter("uDeep", Color(0.02, 0.08, 0.15))
+		sea_mat.set_shader_parameter("uShal", Color(0.05, 0.2, 0.3))
+		sea_mat.set_shader_parameter("uSkyTop", Color(0.06, 0.09, 0.2))
+		sea_mat.set_shader_parameter("uSkyHor", Color(0.18, 0.24, 0.38))
+	elif storm:
+		sea_mat.set_shader_parameter("uSunCol", Vector3(1.2, 1.2, 1.25))
+		sea_mat.set_shader_parameter("uDeep", Color(0.04, 0.12, 0.16))
+		sea_mat.set_shader_parameter("uShal", Color(0.12, 0.3, 0.34))
+		sea_mat.set_shader_parameter("uSkyTop", Color(0.3, 0.33, 0.37))
+		sea_mat.set_shader_parameter("uSkyHor", Color(0.5, 0.54, 0.58))
 	var far := MeshInstance3D.new()
 	var fm := PlaneMesh.new()
 	fm.size = Vector2(3000, 3000)
@@ -299,7 +409,9 @@ func _build_arena() -> void:
 	fmat.roughness = 0.2
 	fm.material = fmat
 	far.mesh = fm
-	far.position.y = -0.6
+	far.position.y = -0.6 if not storm else -2.5
+	if night:
+		fmat.albedo_color = Color(0.0, 0.03, 0.06)
 	add_child(far)
 	# Catch & Capital büyük limanı: rıhtım, mendirekler, fenerler, iskele, liman yapıları
 	var harbor: Node3D = load("res://assets/harbor/harbor.glb").instantiate()
@@ -323,8 +435,14 @@ func _build_arena() -> void:
 		fl.scale = Vector3(1.0, 0.7, 1.0)
 		add_child(fl)
 		fx += 3.0
-	# U şeklinde taş dolgu kayalık (ADR-0030)
+	# U şeklinde taş dolgu kayalık (ADR-0030) + haritanın kaya adacıkları
 	add_child(Riprap.build())
+	var isl := []
+	for rk in world.rocks:
+		if rk.get("island", false):
+			isl.append(rk)
+	if not isl.is_empty():
+		add_child(Riprap.islands(isl))
 	# nesneler
 	for b in world.bodies:
 		if b.is_ship():
@@ -418,6 +536,28 @@ func _build_hud() -> void:
 	mm.offset_bottom = m.top + mh
 	mm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(mm)
+	if float(world.map_def.wind) > 0.0:   # fırtına: rüzgâr yönü göstergesi (haritanın altında)
+		wind_box = UiTheme.panel(Color(0.04, 0.14, 0.24, 0.82), 22)
+		wind_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		wind_box.offset_right = mm.offset_right
+		wind_box.offset_left = mm.offset_right - 200
+		wind_box.offset_top = mm.offset_bottom + 10
+		wind_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(wind_box)
+		var wh := HBoxContainer.new()
+		wh.add_theme_constant_override("separation", 10)
+		wind_box.add_child(wh)
+		var wi := IconSprite.new()
+		wi.icon_id = "wind"
+		wi.color = Color("9fd3ff")
+		wi.custom_minimum_size = Vector2(40, 40)
+		wh.add_child(wi)
+		wind_arrow = IconSprite.new()
+		(wind_arrow as IconSprite).icon_id = "arrow"
+		(wind_arrow as IconSprite).color = UiTheme.WHITE
+		wind_arrow.custom_minimum_size = Vector2(44, 44)
+		wind_arrow.pivot_offset = Vector2(22, 22)
+		wh.add_child(wind_arrow)
 	var card := UiTheme.panel(Color(0.04, 0.14, 0.24, 0.82), 26)
 	card.position = Vector2(m.left, m.top)
 	card.custom_minimum_size = Vector2(360, 0)
@@ -556,7 +696,7 @@ func _build_hud() -> void:
 	# maç sonu
 	end_layer = _overlay(root)
 	end_panel = UiTheme.panel()
-	end_panel.custom_minimum_size = Vector2(980, 0)
+	end_panel.custom_minimum_size = Vector2(1320, 0)
 	end_layer.get_child(1).add_child(end_panel)
 	end_layer.visible = false
 
@@ -631,6 +771,23 @@ func _show_end() -> void:
 	top.add_child(tv)
 	tv.add_child(UiTheme.label(tr("EĞİTİM TAMAM!") if world.tutorial and sc.rank == 1 else tr("KAZANDIN!") if sc.rank == 1 else tr("%d. SIRA") % sc.rank, 84, UiTheme.YELLOW, true, 16))
 	tv.add_child(UiTheme.label(Loc.up(tr(world.player.cls.name)), 34, Color(1, 1, 1, 0.8)))
+	var real_match: bool = not config.get("autopilot", false) and not fast_forward
+	Sfx.engine(false)
+	Sfx.play("win" if sc.rank == 1 else ("win" if sc.rank <= 3 else "lose"), -2.0, 1.0 if sc.rank == 1 else 0.85)
+	var res := {}
+	if real_match:
+		var p := world.player
+		res = Profile.add_match({"score": int(sc.total), "rank": sc.rank, "n": world.ships.size(), "elims": p.stat_elims,
+			"water": p.stat_water_hits, "ropes": p.stat_ropes, "damage": int(p.stat_damage),
+			"event": config.has("event"), "tutorial": world.tutorial})
+	# iki sütun: solda puan dökümü, sağda kazanılanlar (XP, para, kupa) ve ödüllü teklifler
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 40)
+	v.add_child(cols)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(560, 0)
+	left.add_theme_constant_override("separation", 0)
+	cols.add_child(left)
 	var rows := [
 		["Sıralama", sc.placement], ["Elemeler", sc.elims], ["Verilen hasar", sc.damage],
 		["Tehlikeye çarptırma", sc.hazard], ["Hayatta kalma", sc.survival],
@@ -638,42 +795,44 @@ func _show_end() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("v_separation", 0)
-	v.add_child(grid)
+	left.add_child(grid)
 	for r in rows:
-		var a := UiTheme.label(r[0], 30)
-		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(a)
-		var b := UiTheme.label("+%d" % r[1], 30, UiTheme.WHITE, true)
-		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		grid.add_child(b)
-	grid.add_child(UiTheme.label("Zorluk çarpanı", 34))
-	var mm := UiTheme.label("×" + str(sc.multiplier).replace(".", ","), 34, UiTheme.YELLOW, true)
+		var la := UiTheme.label(r[0], 28)
+		la.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(la)
+		var lb := UiTheme.label("+%d" % r[1], 28, UiTheme.WHITE, true)
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(lb)
+	grid.add_child(UiTheme.label("Zorluk çarpanı", 30))
+	var mm := UiTheme.label("×" + str(sc.multiplier).replace(".", ","), 30, UiTheme.YELLOW, true)
 	mm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	grid.add_child(mm)
-	var tot := UiTheme.label(tr("%d PUAN") % sc.total, 80, UiTheme.TEAL.lightened(0.3), true, 16)
+	var tot := UiTheme.label(tr("%d PUAN") % sc.total, 70, UiTheme.TEAL.lightened(0.3), true, 16)
 	tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(tot)
-	var real_match: bool = not config.get("autopilot", false) and not fast_forward
-	Sfx.engine(false)
-	Sfx.play("win" if sc.rank == 1 else ("win" if sc.rank <= 3 else "lose"), -2.0, 1.0 if sc.rank == 1 else 0.85)
+	left.add_child(tot)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(620, 0)
+	right.add_theme_constant_override("separation", 14)
+	cols.add_child(right)
 	if real_match:
-		_add_xp_row(v, Profile.add_match(int(sc.total)))
-	var note := UiTheme.label("", 32, Color(1, 1, 1, 0.8), true)
+		_add_xp_row(right, res)
+		_add_gains(right, res)
+	var note := UiTheme.label("", 30, Color(1, 1, 1, 0.8), true)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.custom_minimum_size = Vector2(0, 50)
+	note.custom_minimum_size = Vector2(0, 46)
 	v.add_child(note)
 	var h2 := HBoxContainer.new()
 	h2.alignment = BoxContainer.ALIGNMENT_CENTER
 	h2.add_theme_constant_override("separation", 24)
 	v.add_child(h2)
 	var again := UiTheme.button("TEKRAR OYNA", UiTheme.ORANGE, 44, Vector2(420, 120))
-	again.pressed.connect(func(): restart.emit())
+	again.pressed.connect(func(): _leave_end(restart))
 	h2.add_child(again)
 	var home := UiTheme.button("ANA MENÜ", UiTheme.NAVY_LIGHT, 44, Vector2(360, 120))
-	home.pressed.connect(func(): exit_to_menu.emit())
+	home.pressed.connect(func(): _leave_end(exit_to_menu))
 	h2.add_child(home)
 	var lbb := UiTheme.button("SIRALAMA", UiTheme.TEAL, 40, Vector2(300, 120))
-	lbb.pressed.connect(func(): open_leaderboard.emit())
+	lbb.pressed.connect(func(): _leave_end(open_leaderboard))
 	h2.add_child(lbb)
 	end_layer.visible = true
 	end_panel.scale = Vector2(0.85, 0.85)
@@ -686,6 +845,110 @@ func _show_end() -> void:
 	else:
 		_submit_online(sc, note, lbb)
 
+var _rewarded_used := false
+var _leaving := false
+
+## Maç sonundan çıkış: sırası geldiyse önce ara reklam (ödüllü izlendiyse gösterilmez)
+func _leave_end(sig: Signal) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if not _rewarded_used and not config.get("autopilot", false) and not fast_forward:
+		await Ads.maybe_interstitial()
+	sig.emit()
+
+## Para, kupa ve ödüllü teklif düğmeleri
+func _add_gains(v: VBoxContainer, res: Dictionary) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 28)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(h)
+	var coin_lbl := _gain_chip(h, "coin", UiTheme.YELLOW, "+%d" % int(res.coins))
+	var lg := Economy.league(int(res.trophies_total))
+	var tstr := ("+%d" if int(res.trophies) >= 0 else "%d") % int(res.trophies)
+	var tro_lbl: Label = null
+	if not world.tutorial and not config.has("event"):
+		tro_lbl = _gain_chip(h, "trophy", lg.color, tstr)
+		var lgl := UiTheme.label(tr(lg.name), 30, lg.color, true)
+		h.add_child(lgl)
+	elif config.has("event"):
+		h.add_child(UiTheme.label("Etkinlik ×1,5", 30, UiTheme.TEAL, true))
+	# ödüllü teklifler
+	var offers := HBoxContainer.new()
+	offers.alignment = BoxContainer.ALIGNMENT_CENTER
+	offers.add_theme_constant_override("separation", 16)
+	v.add_child(offers)
+	if int(res.coins) > 0 and Profile.offer_left("double") > 0:
+		var b := _offer_button("2 KAT PARA", UiTheme.GREEN)
+		b.pressed.connect(func():
+			b.disabled = true
+			if await Ads.rewarded("double"):
+				_rewarded_used = true
+				Profile.coins += int(res.coins)
+				Profile.save()
+				coin_lbl.text = "+%d" % (int(res.coins) * 2)
+				Sfx.play("levelup", -6.0)
+				b.queue_free()
+			else:
+				b.disabled = false)
+		offers.add_child(b)
+	if int(res.trophies) < 0 and Profile.offer_left("shield") > 0 and tro_lbl != null:
+		var b2 := _offer_button("KUPANI KORU", UiTheme.PURPLE)
+		b2.pressed.connect(func():
+			b2.disabled = true
+			if await Ads.rewarded("shield"):
+				_rewarded_used = true
+				Profile.trophies -= int(res.trophies)
+				Profile.save()
+				tro_lbl.text = "+0"
+				Sfx.play("levelup", -6.0)
+				b2.queue_free()
+			else:
+				b2.disabled = false)
+		offers.add_child(b2)
+	# açılanlar, görevler, lig
+	var msgs := []
+	if res.league_up:
+		msgs.append([tr("%s LİGE YÜKSELDİN!") % Loc.up(tr(lg.name)), lg.color])
+	for rw in res.rewards:
+		msgs.append([tr("SEVİYE %d ÖDÜLÜ: %s") % [rw.level, Economy.reward_text(rw.reward)], UiTheme.YELLOW])
+	for q in res.quests_done:
+		msgs.append([tr("Görev tamam: %s") % Quests.text(q), UiTheme.GREEN])
+	var tw := create_tween()
+	tw.tween_interval(1.4)
+	for m in msgs:
+		tw.tween_callback(func(): _toast(m[0], m[1], 2.0))
+		tw.tween_interval(1.9)
+
+func _gain_chip(parent: Control, icon: String, col: Color, text: String) -> Label:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	parent.add_child(h)
+	var ic := IconSprite.new()
+	ic.icon_id = icon
+	ic.color = col
+	ic.custom_minimum_size = Vector2(44, 44)
+	h.add_child(ic)
+	var l := UiTheme.label(text, 44, UiTheme.WHITE, true)
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	h.add_child(l)
+	return l
+
+## Ödüllü teklif: Reklamsız pakette video simgesi yerine doğrudan "AL"
+func _offer_button(text: String, col: Color) -> Button:
+	var b := UiTheme.button(text, col, 30, Vector2(290, 84))
+	if not Profile.remove_ads:
+		var ic := IconSprite.new()
+		ic.icon_id = "video"
+		ic.color = UiTheme.WHITE
+		ic.position = Vector2(14, 22)
+		ic.size = Vector2(40, 40)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ic)
+		b.add_theme_constant_override("h_separation", 0)
+		b.text = "    " + tr(text)
+	return b
+
 ## XP çubuğu: önceki seviyeden dolarak ilerler; seviye atlarsa kutlar.
 func _add_xp_row(v: VBoxContainer, xr: Dictionary) -> void:
 	var h := HBoxContainer.new()
@@ -694,7 +957,7 @@ func _add_xp_row(v: VBoxContainer, xr: Dictionary) -> void:
 	v.add_child(h)
 	var lv := UiTheme.label(tr("SEVİYE %d") % xr.before.level, 32, UiTheme.WHITE, true)
 	h.add_child(lv)
-	var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(520, 30))
+	var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(330, 30))
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.value = xr.before.frac * 100.0
 	h.add_child(bar)
@@ -793,6 +1056,35 @@ func _start_countdown() -> void:
 	_cd_label.pivot_offset = get_viewport().get_visible_rect().size * 0.5
 	_cd_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	hud.add_child(_cd_label)
+	# liman / etkinlik adı (geri sayım boyunca)
+	if not world.tutorial:
+		var ev_name := ""
+		for ev in Maps.EVENTS:
+			if ev.id == config.get("event", ""):
+				ev_name = tr(ev.name)
+		var title := ev_name if ev_name != "" else tr(world.map_def.name)
+		var ml := UiTheme.label(Loc.up(title), 54, UiTheme.WHITE, true, 14)
+		ml.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		ml.offset_top = 150
+		ml.offset_left = -600
+		ml.offset_right = 600
+		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(ml)
+		var sub := UiTheme.label(tr(world.map_def.desc) if ev_name == "" else tr("Haftalık etkinlik · ×1,5 para"), 30, Color(1, 1, 1, 0.85), true, 10)
+		sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		sub.offset_top = 222
+		sub.offset_left = -700
+		sub.offset_right = 700
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(sub)
+		var tw := create_tween()
+		tw.tween_interval(3.6)
+		tw.tween_property(ml, "modulate:a", 0.0, 0.5)
+		tw.parallel().tween_property(sub, "modulate:a", 0.0, 0.5)
+		tw.tween_callback(ml.queue_free)
+		tw.tween_callback(sub.queue_free)
 
 func _tick_countdown(delta: float) -> void:
 	_countdown -= delta
@@ -977,6 +1269,9 @@ func _consume_events() -> void:
 					ghost_panel.visible = not world.finished
 					Sfx.haptic(250, 1.0)
 					_shake = 1.0
+			"wind_shift":
+				_toast("RÜZGÂR DÖNDÜ!", Color("9fd3ff"), 1.6)
+				Sfx.play("beep", -8.0, 0.7)
 			"hazard_warning":
 				_toast("GİRDAP GELİYOR!", UiTheme.YELLOW, 2.0)
 				Sfx.play("beep", -4.0)
@@ -1132,9 +1427,13 @@ func _sync_camera(delta: float) -> void:
 	_shake = move_toward(_shake, 0.0, delta * 2.5)
 	var sh := Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * _shake * 0.6
 	camera.position = f + CAM_OFFSET + sh
+	if _rain != null:
+		_rain.position = f + Vector3(0, 22, 4)
 	camera.look_at(f + Vector3(0, 0, -2) + sh * 0.5, Vector3.UP)
 
 func _sync_hud() -> void:
+	if wind_arrow != null:
+		wind_arrow.rotation = world.wind.angle()
 	var p := world.player
 	var hooked := false
 	for r in world.ropes:

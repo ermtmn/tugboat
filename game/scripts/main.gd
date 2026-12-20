@@ -24,7 +24,13 @@ func _ready() -> void:
 	elif "--iconshot" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/dev/icon_scene.gd").new())
 	elif "--play" in OS.get_cmdline_user_args():
-		_start(Profile.config())
+		var a := OS.get_cmdline_user_args()
+		var c := Profile.config("--event" in a)
+		if "--map" in a:
+			c["map"] = a[a.find("--map") + 1]
+		if "--night" in a:
+			c["mods"] = {"night": true}
+		_start(c)
 	elif "--leaderboard" in OS.get_cmdline_user_args():
 		show_leaderboard()
 	else:
@@ -65,7 +71,9 @@ func _start(cfg: Dictionary) -> void:
 	g.config = cfg
 	g.exit_to_menu.connect(show_menu)
 	g.open_leaderboard.connect(show_leaderboard)
-	g.restart.connect(func(): _start(last_config))
+	g.restart.connect(func():
+		# yeniden oyna: lig/geliştirme değişmiş olabilir, ayarlar profilden tazelenir
+		_start(last_config if last_config.get("autopilot", false) else Profile.config(last_config.has("event"))))
 	if "--ff" in OS.get_cmdline_user_args():
 		g.fast_forward = true
 	_swap(g)

@@ -135,6 +135,49 @@ static func _draw_one(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 		"flag":
 			ci.draw_line(c + Vector2(-0.6, -0.9) * s, c + Vector2(-0.6, 0.9) * s, col, w * 0.8, true)
 			ci.draw_colored_polygon(_p(c, s, [[-0.55, -0.85], [0.75, -0.55], [-0.55, -0.1]]), col)
+		"coin":
+			ci.draw_circle(c, s * 0.9, col)
+			ci.draw_arc(c, s * 0.66, 0, TAU, 32, col.darkened(0.25), w * 0.55, true)
+			ci.draw_rect(Rect2(c + Vector2(-0.12, -0.42) * s, Vector2(0.24, 0.84) * s), col.darkened(0.25))
+		"gift":
+			ci.draw_rect(Rect2(c + Vector2(-0.8, -0.2) * s, Vector2(1.6, 1.05) * s), col)
+			ci.draw_rect(Rect2(c + Vector2(-0.92, -0.5) * s, Vector2(1.84, 0.36) * s), col)
+			ci.draw_arc(c + Vector2(-0.28, -0.62) * s, s * 0.26, PI * 0.9, PI * 2.1, 16, col, w * 0.7, true)
+			ci.draw_arc(c + Vector2(0.28, -0.62) * s, s * 0.26, PI * 0.9, PI * 2.1, 16, col, w * 0.7, true)
+			ci.draw_rect(Rect2(c + Vector2(-0.1, -0.5) * s, Vector2(0.2, 1.35) * s), Color(0, 0, 0, 0.25 * col.a))
+		"wrench":
+			ci.draw_line(c + Vector2(-0.65, 0.65) * s, c + Vector2(0.2, -0.2) * s, col, w * 1.6, true)
+			ci.draw_arc(c + Vector2(0.38, -0.38) * s, s * 0.38, PI * 0.95, PI * 2.55, 20, col, w * 1.1, true)
+			ci.draw_circle(c + Vector2(-0.65, 0.65) * s, s * 0.2, col)
+		"map":
+			ci.draw_colored_polygon(_p(c, s, [[-0.9, -0.6], [-0.3, -0.85], [0.3, -0.6], [0.9, -0.85], [0.9, 0.6], [0.3, 0.85], [-0.3, 0.6], [-0.9, 0.85]]), col)
+			ci.draw_line(c + Vector2(-0.3, -0.85) * s, c + Vector2(-0.3, 0.6) * s, Color(0, 0, 0, 0.3 * col.a), w * 0.5)
+			ci.draw_line(c + Vector2(0.3, -0.6) * s, c + Vector2(0.3, 0.85) * s, Color(0, 0, 0, 0.3 * col.a), w * 0.5)
+		"bag":
+			ci.draw_colored_polygon(_p(c, s, [[-0.8, -0.35], [0.8, -0.35], [0.7, 0.9], [-0.7, 0.9]]), col)
+			ci.draw_arc(c + Vector2(0, -0.35) * s, s * 0.4, PI, TAU, 16, col, w * 0.8, true)
+		"list":
+			for i in 3:
+				var y := -0.6 + i * 0.6
+				ci.draw_circle(c + Vector2(-0.7, y) * s, s * 0.15, col)
+				ci.draw_line(c + Vector2(-0.35, y) * s, c + Vector2(0.85, y) * s, col, w * 0.9, true)
+		"lock":
+			ci.draw_rect(Rect2(c + Vector2(-0.7, -0.1) * s, Vector2(1.4, 1.0) * s), col)
+			ci.draw_arc(c + Vector2(0, -0.15) * s, s * 0.42, PI, TAU, 16, col, w * 0.9, true)
+			ci.draw_line(c + Vector2(-0.42, -0.15) * s, c + Vector2(-0.42, -0.05) * s, col, w * 0.9)
+			ci.draw_line(c + Vector2(0.42, -0.15) * s, c + Vector2(0.42, -0.05) * s, col, w * 0.9)
+		"video":
+			ci.draw_rect(Rect2(c + Vector2(-0.9, -0.6) * s, Vector2(1.8, 1.2) * s), col)
+			ci.draw_colored_polygon(_p(c, s, [[-0.25, -0.35], [0.4, 0.0], [-0.25, 0.35]]), Color(0, 0, 0, 0.45 * col.a))
+		"wind":
+			ci.draw_polyline(_p(c, s, [[-0.9, -0.3], [0.4, -0.3], [0.6, -0.5], [0.45, -0.75]]), col, w * 0.8, true)
+			ci.draw_polyline(_p(c, s, [[-0.9, 0.05], [0.7, 0.05], [0.9, 0.3], [0.7, 0.55]]), col, w * 0.8, true)
+			ci.draw_line(c + Vector2(-0.6, 0.4) * s, c + Vector2(0.2, 0.4) * s, col, w * 0.8, true)
+		"arrow":
+			ci.draw_line(c + Vector2(-0.8, 0) * s, c + Vector2(0.45, 0) * s, col, w * 1.1, true)
+			ci.draw_colored_polygon(_p(c, s, [[0.9, 0.0], [0.25, -0.5], [0.25, 0.5]]), col)
+		"crown":
+			ci.draw_colored_polygon(_p(c, s, [[-0.9, 0.6], [-0.9, -0.5], [-0.45, 0.0], [0.0, -0.75], [0.45, 0.0], [0.9, -0.5], [0.9, 0.6]]), col)
 		_:
 			ci.draw_circle(c, s * 0.5, col)
 

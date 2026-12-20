@@ -62,10 +62,14 @@ static func get_class_data(id: String) -> Dictionary:
 	return DATA[id]
 
 ## Sınıf değerlerine güçlendirmeyi uygular (simülasyon ve seçim ekranı aynı sayıları kullanır)
-static func stats(id: String, perk: String) -> Dictionary:
+static func stats(id: String, perk: String, upgrades := {}) -> Dictionary:
 	var d: Dictionary = DATA[id].duplicate()
 	if PERKS.has(perk):
 		var mul: Dictionary = PERKS[perk].mul
 		for k in mul:
 			d[k] = float(d[k]) * float(mul[k])
+	if not upgrades.is_empty():   # tekne geliştirme kademeleri (ADR-0036)
+		var um := Economy.upgrade_mul(upgrades)
+		for k in um:
+			d[k] = float(d[k]) * float(um[k])
 	return d

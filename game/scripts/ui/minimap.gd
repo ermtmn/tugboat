@@ -34,11 +34,14 @@ func _draw() -> void:
 	draw_rect(Rect2(tl, Vector2(br.x - tl.x, bw)), rock)
 	draw_rect(Rect2(tl, Vector2(bw, south - tl.y)), rock)
 	draw_rect(Rect2(Vector2(br.x - bw, tl.y), Vector2(bw, south - tl.y)), rock)
+	for rk in world.rocks:   # kaya adacıkları
+		if rk.get("island", false):
+			draw_circle(_map(rk.pos), float(rk.r) * k, rock)
 	# girdap
 	if world.hazard_enabled and world.hazard.get("state", "") in ["warn", "active"]:
 		var hc := _map(world.hazard.pos)
 		var pulse := 0.5 + 0.5 * sin(_t * 8.0)
-		draw_circle(hc, SimWorld.HAZARD_RADIUS * k, Color(0.9, 0.2, 0.2, 0.25 + 0.2 * pulse))
+		draw_circle(hc, float(world.hazard.r) * k, Color(0.9, 0.2, 0.2, 0.25 + 0.2 * pulse))
 	# nesneler
 	for b in world.bodies:
 		if not b.alive:

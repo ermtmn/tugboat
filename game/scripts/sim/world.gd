@@ -51,6 +51,12 @@ var end_time := 0.0
 var winner: SimBody = null
 
 var hazard_enabled := true
+## Liman / etkinlik (ADR-0036)
+var map_id := Maps.DEFAULT
+var map_def: Dictionary = Maps.DATA[Maps.DEFAULT]
+var mods := {}
+var wind := Vector2.ZERO           ## m/s² tüm teknelere (fırtına)
+var _wind_t := 0.0
 var hazard := {"state": "idle", "t": 8.0, "pos": Vector2.ZERO, "r": HAZARD_RADIUS}
 
 var _next_id := 1
@@ -91,9 +97,21 @@ const WATER_RANGE := 18.0
 const WATER_HALF_ANGLE := 24.0
 const WATER_FORCE := 30.0
 
-func setup_match(player_class: String, player_perk: String, diff: int, seed_: int, player_is_bot := false) -> void:
+## opts: map, mods, upgrades (oyuncu), bot_upgrades (kademe), paint
+func setup_match(player_class: String, player_perk: String, diff: int, seed_: int, player_is_bot := false, opts := {}) -> void:
 	rng.seed = seed_
 	difficulty = diff
+	map_id = String(opts.get("map", Maps.DEFAULT))
+	map_def = Maps.get_map(map_id)
+	mods = opts.get("mods", {})
+	hazard.r = float(map_def.get("hazard_r", HAZARD_RADIUS))
+	if float(map_def.wind) > 0.0:
+		wind = Vector2.from_angle(rng.randf() * TAU) * float(map_def.wind)
+		_wind_t = rng.randf_range(16.0, 22.0)
+	var up_player: Dictionary = opts.get("upgrades", {})
+	var up_bot := Economy.uniform_upgrades(int(opts.get("bot_upgrades", 0)))
+	if mods.has("all_class"):
+		player_class = String(mods.all_class)
 	_build_default_arena()
 	var n := 4 if tutorial else 8
 	var classes: Array = ShipClasses.ORDER
@@ -103,11 +121,13 @@ func setup_match(player_class: String, player_perk: String, diff: int, seed_: in
 		var head := (CENTER - p).angle()
 		var s: SimBody
 		if i == 0 and not player_is_bot:
-			s = add_ship(player_class, p, head, "Sen", true, player_perk)
+			s = add_ship(player_class, p, head, "Sen", true, player_perk, up_player)
 		else:
 			var cid: String = classes[rng.randi_range(0, classes.size() - 1)]
+			if mods.has("all_class"):
+				cid = String(mods.all_class)
 			var perk: String = ShipClasses.PERK_ORDER[rng.randi_range(0, ShipClasses.PERK_ORDER.size() - 1)]
-			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false, perk)
+			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false, perk, up_bot)
 			bots[s.id] = BotAI.new(BotAI.TUTORIAL if tutorial else diff, rng.randi())
 			if tutorial:
 				# eğitim (ADR-0035): botlar yarı dayanıklı, güçlendirmesiz
@@ -123,21 +143,23 @@ func _build_default_arena() -> void:
 	rocks.assign(reef_band())
 	# rıhtımdan havuza uzanan beton iskele (kırılmaz)
 	piers = []   # iskele kaldırıldı (ADR-0025)
-	for p in [Vector2(-15, -1), Vector2(15, 13), Vector2(-50, -16), Vector2(45, 28), Vector2(-8, 32), Vector2(8, -20)]:
+	for isl in map_def.islands:   # kaya adacıkları (Taş Adalar)
+		rocks.append({"pos": isl[0], "r": float(isl[1]), "island": true})
+	for p in map_def.buoys:
 		add_object(SimBody.Kind.BUOY, p)
-	add_object(SimBody.Kind.BARGE, Vector2(-28, -18), 0.3)
-	add_object(SimBody.Kind.BARGE, Vector2(30, 30), -0.4)
-	for p in [Vector2(-40, 13), Vector2(40, -1), Vector2(-15, -12), Vector2(15, 34), Vector2(-55, -11), Vector2(55, 28)]:
+	for bg in map_def.barges:
+		add_object(SimBody.Kind.BARGE, bg[0], bg[1])
+	for p in map_def.mines:
 		add_object(SimBody.Kind.MINE, p)
 
-func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool, perk := "") -> SimBody:
+func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_player_: bool, perk := "", upgrades := {}) -> SimBody:
 	var s := SimBody.new()
 	s.id = _next_id
 	_next_id += 1
 	s.kind = SimBody.Kind.SHIP
 	s.class_id = class_id
 	s.perk = perk
-	s.cls = ShipClasses.stats(class_id, perk)
+	s.cls = ShipClasses.stats(class_id, perk, upgrades)
 	s.pos = p
 	s.heading = head
 	s.mass = s.cls.mass
@@ -214,8 +236,9 @@ func use_ability(s: SimBody) -> void:
 		return
 	var a: Dictionary = ShipClasses.ABILITIES[ShipClasses.ABILITY_WATER]
 	s.ability = ShipClasses.ABILITY_WATER
-	s.ability_cd = a.cooldown
+	s.ability_cd = a.cooldown * float(mods.get("water_cd", 1.0))
 	s.ability_t = a.duration
+	s.water_hit_ids.clear()
 	_emit({"type": "ability", "ship": s, "ability": s.ability})
 
 ## §4.1 akıllı hedef seçimi
@@ -273,8 +296,9 @@ func step(dt: float) -> void:
 			bots[s.id].update(self, s, dt)
 	_apply_controls(dt)
 	_update_ropes(dt)
-	if hazard_enabled:
+	if hazard_enabled and float(map_def.hazard) > 0.0:
 		_update_hazard(dt)
+	_update_wind(dt)
 	_water_jets(dt)
 	_integrate(dt)
 	_collide_bodies()
@@ -282,6 +306,19 @@ func step(dt: float) -> void:
 	_collide_static()
 	_sink_on_reefs(dt)
 	_check_end()
+
+## Fırtına: rüzgâr bütün yarıştaki teknelere sabit ivme verir; yönü 16–22 s'de bir döner.
+func _update_wind(dt: float) -> void:
+	if float(map_def.wind) <= 0.0:
+		return
+	_wind_t -= dt
+	if _wind_t <= 0.0:
+		_wind_t = rng.randf_range(16.0, 22.0)
+		wind = wind.rotated(rng.randf_range(0.9, 2.2) * (1.0 if rng.randf() < 0.5 else -1.0))
+		_emit({"type": "wind_shift", "dir": wind})
+	for s in ships:
+		if s.in_race() and not s.anchored():
+			s.vel += wind * dt
 
 ## Gergin halat (ADR-0033): iki gövde arasındaki halat, başka bir teknenin içinden geçemeyeceği bir engeldir.
 ## Halata dayanan tekne geri itilir; tepki halatın iki ucundaki gövdelere paylaştırılır.
@@ -363,11 +400,14 @@ func _water_jets(dt: float) -> void:
 			var dir := d / dist
 			if fwd.dot(dir) < cos_lim:
 				continue
-			var push := (fwd + dir).normalized() * WATER_FORCE * (1.0 - 0.5 * dist / WATER_RANGE)
+			var push := (fwd + dir).normalized() * WATER_FORCE * float(mods.get("water_force", 1.0)) * (1.0 - 0.5 * dist / WATER_RANGE)
 			o.vel += push * o.inv_mass() * dt
 			if o.is_ship():
 				o.last_hitter = s
 				o.last_hit_time = time
+				if not s.water_hit_ids.has(o.id):
+					s.water_hit_ids[o.id] = true
+					s.stat_water_hits += 1
 		s.vel -= fwd * 2.5 * dt
 
 func _update_timers(dt: float) -> void:
@@ -553,7 +593,7 @@ func _update_hazard(dt: float) -> void:
 					apply_damage(b, HAZARD_DPS * dt, null, "girdap")
 			if hazard.t <= 0.0:
 				hazard.state = "idle"
-				hazard.t = rng.randf_range(9.0, 14.0)
+				hazard.t = rng.randf_range(9.0, 14.0) / float(map_def.hazard)
 				_emit({"type": "hazard_end"})
 
 func _pick_hazard_pos() -> Vector2:

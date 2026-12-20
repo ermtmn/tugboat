@@ -51,6 +51,9 @@ var stat_damage := 0.0
 var stat_elims := 0
 var stat_hazard_assists := 0
 var stat_ropes := 0
+var stat_water_hits := 0
+var paint := "klasik"
+var water_hit_ids := {}
 
 func is_ship() -> bool:
 	return kind == Kind.SHIP

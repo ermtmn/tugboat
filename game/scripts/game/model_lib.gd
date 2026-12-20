@@ -113,6 +113,39 @@ static func strip_region(root: Node3D, box: AABB) -> void:
 
 ## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.
 ## Modeldeki "NamePlate_*_w###_h##" yer işaretleri ve "FlagCloth" örtüsü kullanılır.
+## Gövde boyası (ADR-0036): hull_f ağındaki koyu lacivert borda rengini seçilen boyayla değiştirir
+## (kırmızı karina ve sarı şerit kalır). "klasik" = modelin kendi rengi.
+const PAINT_SHADER := """
+shader_type spatial;
+uniform vec4 paint : source_color = vec4(0.6, 0.1, 0.1, 1.0);
+uniform float rough = 0.6;
+void fragment() {
+	vec3 c = COLOR.rgb;
+	float k = 1.0 - smoothstep(0.02, 0.05, distance(c, vec3(0.01, 0.04, 0.09)));
+	ALBEDO = mix(c, paint.rgb, k);
+	ROUGHNESS = rough;
+}
+"""
+static var _paint_shader: Shader
+
+static func set_paint(root: Node, paint_id: String) -> void:
+	var p := Economy.paint(paint_id)
+	for m in root.find_children("hull_f*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = m
+		if p[0] == "klasik":
+			mi.material_override = null
+			continue
+		if _paint_shader == null:
+			_paint_shader = Shader.new()
+			_paint_shader.code = PAINT_SHADER
+		var sm := ShaderMaterial.new()
+		sm.shader = _paint_shader
+		sm.set_shader_parameter("paint", p[2])
+		var base = mi.get_active_material(0)
+		if base is BaseMaterial3D:
+			sm.set_shader_parameter("rough", base.roughness)
+		mi.material_override = sm
+
 static func dress(root: Node, country: String, hull_name := "") -> void:
 	set_hull_name(root, hull_name)
 	_flag(root, country)

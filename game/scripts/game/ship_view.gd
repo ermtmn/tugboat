@@ -43,6 +43,7 @@ func setup(b: SimBody) -> void:
 	if b.is_player:
 		hull = Online.player_name
 	ModelLib.dress(model, b.flag, Loc.up(hull))
+	ModelLib.set_paint(model, b.paint)
 	add_child(model)
 	# takım rengi halkası (oyuncu: sarı ve kalın)
 	ring = MeshInstance3D.new()

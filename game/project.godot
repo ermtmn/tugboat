@@ -20,6 +20,8 @@ boot_splash/show_image=true
 Profile="*res://scripts/core/profile.gd"
 Sfx="*res://scripts/core/sfx.gd"
 Online="*res://scripts/online/online.gd"
+Ads="*res://scripts/online/ads.gd"
+Store="*res://scripts/online/store.gd"
 
 [display]
 

@@ -91,6 +91,66 @@ static func build(rng_seed := 7) -> Node3D:
 	root.add_child(fm)
 	return root
 
+## Kaya adacıkları (Taş Adalar haritası): her biri {pos, r}; dış kenarında köpük halkası
+static func islands(list: Array, rng_seed := 11) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Islands"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fst := SurfaceTool.new()
+	fst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for isl in list:
+		var c: Vector2 = isl.pos
+		var R: float = isl.r
+		# alt set
+		_rock(st, Vector3(c.x, -0.9, c.y), Vector3(R * 2.0, 1.6, R * 2.0), Basis(), Color(0.25, 0.26, 0.25), rng)
+		var n := int(R * 3.2)
+		for i in n:
+			var a := TAU * float(i) / n + rng.randf_range(-0.2, 0.2)
+			var d := R * rng.randf_range(0.35, 0.8)
+			var p := c + Vector2.from_angle(a) * d
+			var size := rng.randf_range(1.3, 2.1)
+			var col := Color(0.36, 0.35, 0.33).lerp(Color(0.22, 0.22, 0.21), rng.randf())
+			_rock(st, Vector3(p.x, rng.randf_range(-0.2, 0.3), p.y), Vector3(size, size * 0.7, size),
+				Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))), col, rng)
+		for i in 3:   # tepe
+			var p := c + Vector2.from_angle(rng.randf() * TAU) * R * 0.25
+			var size := rng.randf_range(1.8, 2.6)
+			_rock(st, Vector3(p.x, 0.5 + i * 0.25, p.y), Vector3(size, size * 0.8, size), Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)),
+				Color(0.33, 0.32, 0.3), rng)
+		# köpük halkası
+		var seg := 28
+		var r0 := R - 0.3
+		var r1 := R + 1.8
+		for i in seg:
+			var a0 := TAU * i / seg
+			var a1 := TAU * (i + 1) / seg
+			var q := [c + Vector2.from_angle(a0) * r0, c + Vector2.from_angle(a1) * r0, c + Vector2.from_angle(a1) * r1, c + Vector2.from_angle(a0) * r1]
+			var L := TAU * R
+			var uvs := [Vector2(L * i / seg, 0), Vector2(L * (i + 1) / seg, 0), Vector2(L * (i + 1) / seg, 1), Vector2(L * i / seg, 1)]
+			for k in [0, 1, 2, 0, 2, 3]:
+				fst.set_uv(uvs[k])
+				fst.add_vertex(Vector3(q[k].x, 0.16, q[k].y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var rm: ShaderMaterial = CCMaterials.material("rock").duplicate()
+	rm.set_shader_parameter("tRep", 0.2)
+	rm.set_shader_parameter("tS", 0.6)
+	mi.material_override = rm
+	root.add_child(mi)
+	var fm := MeshInstance3D.new()
+	fm.mesh = fst.commit()
+	var sh := Shader.new()
+	sh.code = FOAM_SHADER
+	var smat := ShaderMaterial.new()
+	smat.shader = sh
+	fm.material_override = smat
+	fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(fm)
+	return root
+
 ## Düzensiz kaya: gürültüyle bozulmuş alçak çokgenli küre (köşeli yüzler kaya gibi görünür)
 static func _rock(st: SurfaceTool, c: Vector3, size: Vector3, b: Basis, col: Color, rng: RandomNumberGenerator) -> void:
 	var lat := 5

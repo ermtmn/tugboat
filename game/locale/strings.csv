@@ -210,3 +210,120 @@ Halat,Rope,Halat
 +%30 menzil,+30% range,+%30 menzil
 HALATA YAKALANDIN!  Joystick'i sağa-sola salla,YOU'RE HOOKED!  Shake the joystick left-right,HALATA YAKALANDIN!  Joystick'i sağa-sola salla
 KURTULDUN!,BROKE FREE!,KURTULDUN!
+Bronz,Bronze,Bronz
+Gümüş,Silver,Gümüş
+Altın,Gold,Altın
+Platin,Platinum,Platin
+Elmas,Diamond,Elmas
+Efsane,Legend,Efsane
+Motor,Engine,Motor
+Gövde,Hull,Gövde
+Vinç,Winch,Vinç
+Kademe başına +%4 hız ve hızlanma,+4% speed and acceleration per tier,Kademe başına +%4 hız ve hızlanma
+Kademe başına +%5 dayanıklılık,+5% durability per tier,Kademe başına +%5 dayanıklılık
+Kademe başına +%5 çekiş,+5% pull per tier,Kademe başına +%5 çekiş
+Klasik,Classic,Klasik
+Liman Kırmızısı,Harbor Red,Liman Kırmızısı
+Lacivert,Navy,Lacivert
+Yosun Yeşili,Moss Green,Yosun Yeşili
+Turuncu,Orange,Turuncu
+Kar Beyazı,Snow White,Kar Beyazı
+Gece Moru,Night Purple,Gece Moru
+%s römorkör,%s tug,%s römorkör
+%s boya,%s paint,%s boya
+%d para,%d coins,%d para
+Liman,Harbor,Liman
+Klasik liman havuzu. Rakibi kayalığa götür!,The classic harbor basin. Drag rivals onto the rocks!,Klasik liman havuzu. Rakibi kayalığa götür!
+Mayınlı Körfez,Mine Bay,Mayınlı Körfez
+Havuz mayın dolu: rakibi mayınların üstüne sür,The basin is full of mines: push rivals onto them,Havuz mayın dolu: rakibi mayınların üstüne sür
+Girdap Koyu,Whirlpool Cove,Girdap Koyu
+"Girdaplar sık ve büyük açılır, içine düşen döner",Big whirlpools open often and spin whatever falls in,"Girdaplar sık ve büyük açılır, içine düşen döner"
+Taş Adalar,Rock Islands,Taş Adalar
+Havuzun ortasında kaya adacıkları: dar geçitlerde dikkat,Rock islets in the middle: watch the narrow passages,Havuzun ortasında kaya adacıkları: dar geçitlerde dikkat
+Gece Limanı,Night Harbor,Gece Limanı
+Karanlıkta yalnız fenerler ve mayın ışıkları yol gösterir,In the dark only lamps and mine lights guide you,Karanlıkta yalnız fenerler ve mayın ışıkları yol gösterir
+"Rüzgâr tekneleri sürükler, yönü arada değişir",Wind drags the boats and shifts direction now and then,"Rüzgâr tekneleri sürükler, yönü arada değişir"
+Su Savaşı,Water Wars,Su Savaşı
+Su topu 3 kat sık ve daha güçlü,Water cannon fires 3× as often and harder,Su topu 3 kat sık ve daha güçlü
+Ağır Siklet,Heavyweights,Ağır Siklet
+Herkes Ağır römorkörle yarışır,Everyone races the Heavy tug,Herkes Ağır römorkörle yarışır
+Mayın Gecesi,Mine Night,Mayın Gecesi
+"Mayınlı körfez, zifiri karanlıkta",Mine Bay in pitch darkness,"Mayınlı körfez, zifiri karanlıkta"
+Fırtına Gecesi,Storm Night,Fırtına Gecesi
+Rüzgâr ve karanlık bir arada,Wind and darkness together,Rüzgâr ve karanlık bir arada
+%d maç oyna,Play %d matches,%d maç oyna
+%d maç kazan,Win %d match,%d maç kazan
+%d kez ilk 3'e gir,Finish top 3 %d times,%d kez ilk 3'e gir
+%d tekneyi kayalığa götür,Sink %d boats on the rocks,%d tekneyi kayalığa götür
+Su topuyla %d tekne it,Push %d boats with the water cannon,Su topuyla %d tekne it
+Halatla %d tekne yakala,Hook %d boats with the rope,Halatla %d tekne yakala
+%d hasar ver,Deal %d damage,%d hasar ver
+HARİTA SEÇ,CHOOSE MAP,HARİTA SEÇ
+HARİTA,MAP,HARİTA
+HAFTALIK ETKİNLİK,WEEKLY EVENT,HAFTALIK ETKİNLİK
+HAFTALIK ETKİNLİK · %d gün %d sa kaldı,WEEKLY EVENT · %d d %d h left,HAFTALIK ETKİNLİK · %d gün %d sa kaldı
+"×1,5 para, kupa değişmez","×1.5 coins, trophies unchanged","×1,5 para, kupa değişmez"
+"Haftalık etkinlik · ×1,5 para",Weekly event · ×1.5 coins,"Haftalık etkinlik · ×1,5 para"
+SEVİYE %d'de açılır,Unlocks at LEVEL %d,SEVİYE %d'de açılır
+GÖREVLER,QUESTS,GÖREVLER
+GÜNLÜK ÖDÜL,DAILY REWARD,GÜNLÜK ÖDÜL
+"Her gün gir, ödül büyüsün","Log in daily, the reward grows","Her gün gir, ödül büyüsün"
+%d. GÜN,DAY %d,%d. GÜN
+AL  +%d,CLAIM  +%d,AL  +%d
+2 KAT AL  +%d,CLAIM 2×  +%d,2 KAT AL  +%d
+Yarın %d. gün ödülü seni bekliyor,Day %d reward waits for you tomorrow,Yarın %d. gün ödülü seni bekliyor
+GÜNÜN GÖREVLERİ,TODAY'S QUESTS,GÜNÜN GÖREVLERİ
+Yenilenmesine %d sa %d dk,Refreshes in %d h %d min,Yenilenmesine %d sa %d dk
+ALINDI ✓,CLAIMED ✓,ALINDI ✓
+ÖDÜL YOLU,REWARD ROAD,ÖDÜL YOLU
+"Maç oyna, XP topla, ödülleri aç","Play, earn XP, unlock rewards","Maç oyna, XP topla, ödülleri aç"
+AÇILDI ✓,UNLOCKED ✓,AÇILDI ✓
+SIRADAKİ,NEXT,SIRADAKİ
+LİGLER,LEAGUES,LİGLER
+%d KUPA,%d TROPHIES,%d KUPA
+En yüksek: %d,Best: %d,En yüksek: %d
+Sonraki lige %d kupa,%d trophies to next league,Sonraki lige %d kupa
+"İlk 4 kupa kazandırır, son sıralar kupa kaybettirir (Bronz ligde kayıp yok). Lig yükseldikçe rakipler zorlaşır, puanın da artar.","Top 4 earn trophies, the last places lose some (no losses in Bronze). Higher leagues bring tougher rivals and bigger scores.","İlk 4 kupa kazandırır, son sıralar kupa kaybettirir (Bronz ligde kayıp yok). Lig yükseldikçe rakipler zorlaşır, puanın da artar."
+Kolay rakipler,Easy rivals,Kolay rakipler
+Orta rakipler,Medium rivals,Orta rakipler
+Zor rakipler,Hard rivals,Zor rakipler
+%d+ kupa,%d+ trophies,%d+ kupa
+BURADASIN,YOU ARE HERE,BURADASIN
+GELİŞTİR,UPGRADE,GELİŞTİR
+Geliştirmeler bütün römorkörlerine işler,Upgrades apply to all your tugs,Geliştirmeler bütün römorkörlerine işler
+KADEME %d / %d,TIER %d / %d,KADEME %d / %d
+EN ÜST,MAXED,EN ÜST
+Yeterli paran yok,Not enough coins,Yeterli paran yok
+GÖVDE BOYASI,HULL PAINT,GÖVDE BOYASI
+SEÇ,SELECT,SEÇ
+MAĞAZA,SHOP,MAĞAZA
+REKLAMSIZ,NO ADS,REKLAMSIZ
+Maç arası reklamlar tamamen kalkar,No more ads between matches,Maç arası reklamlar tamamen kalkar
+"2 kat para, kupa koruma ve günlük ödül ×2 video izlemeden alınır","2× coins, trophy shield and 2× daily reward without watching videos","2 kat para, kupa koruma ve günlük ödül ×2 video izlemeden alınır"
+"Bir kez al, bütün cihazlarında geri yükle","Buy once, restore on all your devices","Bir kez al, bütün cihazlarında geri yükle"
+SAHİPSİN ✓,OWNED ✓,SAHİPSİN ✓
+SATIN AL  %s,BUY  %s,SATIN AL  %s
+ŞU AN KULLANILAMIYOR,NOT AVAILABLE RIGHT NOW,ŞU AN KULLANILAMIYOR
+SATIN ALMALARI GERİ YÜKLE,RESTORE PURCHASES,SATIN ALMALARI GERİ YÜKLE
+BEDAVA %d PARA,FREE %d COINS,BEDAVA %d PARA
+Bugün kalan: %d / %d,Left today: %d / %d,Bugün kalan: %d / %d
+İZLE VE AL,WATCH & CLAIM,İZLE VE AL
+AL,CLAIM,AL
+Yarın yenilenir,Refreshes tomorrow,Yarın yenilenir
+"Reklam şu an hazır değil, birazdan tekrar dene","Ad not ready yet, try again shortly","Reklam şu an hazır değil, birazdan tekrar dene"
+Mağaza şu an kullanılamıyor,Store not available right now,Mağaza şu an kullanılamıyor
+Satın alma tamamlanamadı,Purchase could not be completed,Satın alma tamamlanamadı
+Geri yüklenecek satın alma bulunamadı,No purchases to restore,Geri yüklenecek satın alma bulunamadı
+Teşekkürler! Reklamlar kaldırıldı,Thanks! Ads removed,Teşekkürler! Reklamlar kaldırıldı
+Reklamsız paket geri yüklendi,No Ads pack restored,Reklamsız paket geri yüklendi
+LİG,LEAGUE,LİG
+"Etkinlik ×1,5",Event ×1.5,"Etkinlik ×1,5"
+2 KAT PARA,2× COINS,2 KAT PARA
+KUPANI KORU,KEEP TROPHIES,KUPANI KORU
+%s LİGE YÜKSELDİN!,PROMOTED TO %s LEAGUE!,%s LİGE YÜKSELDİN!
+SEVİYE %d ÖDÜLÜ: %s,LEVEL %d REWARD: %s,SEVİYE %d ÖDÜLÜ: %s
+Görev tamam: %s,Quest complete: %s,Görev tamam: %s
+RÜZGÂR DÖNDÜ!,WIND SHIFTED!,RÜZGÂR DÖNDÜ!
+REKLAM GİZLİLİK SEÇENEKLERİ,AD PRIVACY OPTIONS,REKLAM GİZLİLİK SEÇENEKLERİ
+GÖRÜNTÜLE,VIEW,GÖRÜNTÜLE
+ÖDÜL,REWARD,ÖDÜL

@@ -17,6 +17,25 @@ var difficulty := 1             ## zorluk seçimi kaldırıldı: herkes Normal (
 var xp := 0
 var matches := 0
 var name_asked := false
+# ilerleme ekonomisi (ADR-0036)
+var coins := 0
+var trophies := 0
+var best_trophies := 0
+var upgrades := {"motor": 0, "zirh": 0, "vinc": 0}
+var paint := "klasik"
+var owned_paints: Array = ["klasik"]
+var map := Maps.DEFAULT
+var road_claimed := 1            ## ödülü verilmiş en yüksek seviye
+var quest_date := ""
+var quest_list: Array = []
+var daily_last := ""
+var daily_streak := 0            ## art arda alınan gün sayısı (0..7, 7'den sonra başa döner)
+var offer_date := ""
+var offer_counts := {}
+var remove_ads := false
+var event_mode := false          ## lobide haftalık etkinlik seçili
+var since_interstitial := 0
+var last_interstitial := 0.0
 
 func _ready() -> void:
 	var cf := ConfigFile.new()
@@ -32,12 +51,43 @@ func _ready() -> void:
 		xp = cf.get_value("p", "xp", 0)
 		matches = cf.get_value("p", "matches", 0)
 		name_asked = cf.get_value("p", "name_asked", false)
+		coins = cf.get_value("e", "coins", 0)
+		trophies = cf.get_value("e", "trophies", 0)
+		best_trophies = cf.get_value("e", "best_trophies", trophies)
+		upgrades = cf.get_value("e", "upgrades", upgrades)
+		paint = cf.get_value("e", "paint", paint)
+		owned_paints = cf.get_value("e", "owned_paints", owned_paints)
+		map = cf.get_value("e", "map", map)
+		road_claimed = cf.get_value("e", "road_claimed", level().level)
+		quest_date = cf.get_value("e", "quest_date", "")
+		quest_list = cf.get_value("e", "quest_list", [])
+		daily_last = cf.get_value("e", "daily_last", "")
+		daily_streak = cf.get_value("e", "daily_streak", 0)
+		offer_date = cf.get_value("e", "offer_date", "")
+		offer_counts = cf.get_value("e", "offer_counts", {})
+		remove_ads = cf.get_value("e", "remove_ads", false)
+		since_interstitial = cf.get_value("e", "since_interstitial", 0)
+		last_interstitial = cf.get_value("e", "last_interstitial", 0.0)
+		event_mode = cf.get_value("e", "event_mode", false)
 	else:
 		quality = _default_quality()
 	if not ShipClasses.DATA.has(cls):
 		cls = ShipClasses.STANDARD
 	if not ShipClasses.PERKS.has(perk):
 		perk = ShipClasses.PERK_ARMOR
+	if not Maps.DATA.has(map):
+		map = Maps.DEFAULT
+	var dargs := OS.get_cmdline_user_args()
+	if "--store" in dargs or "--rich" in dargs:
+		_dev_rich()
+	if "--lvl" in dargs:   # geliştirme: belirli seviyede profil (kaydedilmez)
+		var want := int(dargs[dargs.find("--lvl") + 1])
+		xp = 0
+		for L in range(1, want):
+			xp += need(L)
+		matches = 10
+		road_claimed = want
+	_fix_locks()
 	Loc.apply(lang)
 	if "--en" in OS.get_cmdline_user_args():   # geliştirme: İngilizce ekran görüntüsü
 		Loc.apply("en")
@@ -53,6 +103,22 @@ func reset_progress() -> void:
 	xp = 0
 	matches = 0
 	name_asked = false
+	coins = 0
+	trophies = 0
+	best_trophies = 0
+	upgrades = {"motor": 0, "zirh": 0, "vinc": 0}
+	paint = "klasik"
+	owned_paints = ["klasik"]
+	map = Maps.DEFAULT
+	road_claimed = 1
+	quest_date = ""
+	quest_list = []
+	daily_last = ""
+	daily_streak = 0
+	offer_date = ""
+	offer_counts = {}
+	since_interstitial = 0
+	# remove_ads bir satın almadır: silinmez (Apple "geri yükle" ile de döner)
 	save()
 	changed.emit()
 
@@ -79,6 +145,10 @@ func save() -> void:
 	cf.set_value("p", "xp", xp)
 	cf.set_value("p", "matches", matches)
 	cf.set_value("p", "name_asked", name_asked)
+	for k in ["coins", "trophies", "best_trophies", "upgrades", "paint", "owned_paints", "map", "road_claimed",
+			"quest_date", "quest_list", "daily_last", "daily_streak", "offer_date", "offer_counts", "remove_ads",
+			"since_interstitial", "last_interstitial", "event_mode"]:
+		cf.set_value("e", k, get(k))
 	cf.save(SAVE)
 	changed.emit()
 
@@ -86,10 +156,19 @@ func save() -> void:
 func flag() -> String:
 	return country if country != "" else Loc.device_country()
 
-func config() -> Dictionary:
-	# ilk maç eğitim; sonraki 3 maç ısınma: botlar Kolay (puan çarpanı da Kolay'ınki) (ADR-0035)
-	var d := 0 if matches <= WARMUP_MATCHES else difficulty
-	return {"class": cls, "perk": perk, "difficulty": d, "tutorial": matches == 0}
+func config(event := false) -> Dictionary:
+	# ilk maç eğitim; sonraki 3 maç ısınma: botlar Kolay (ADR-0035). Sonra zorluk ligden gelir (ADR-0036).
+	var lg := Economy.league(trophies)
+	var d: int = 0 if matches <= WARMUP_MATCHES else int(lg.bot_diff)
+	var c := {"class": cls, "perk": perk, "difficulty": d, "tutorial": matches == 0,
+		"map": Maps.DEFAULT if matches == 0 else map, "upgrades": upgrades.duplicate(), "paint": paint,
+		"bot_upgrades": 0 if matches <= WARMUP_MATCHES else int(lg.bot_upg)}
+	if event and matches > 0:
+		var ev := Maps.current_event()
+		c["event"] = ev.id
+		c["map"] = ev.map
+		c["mods"] = ev.mods
+	return c
 
 const WARMUP_MATCHES := 3
 
@@ -114,10 +193,169 @@ func level() -> Dictionary:
 static func xp_for(score: int) -> int:
 	return 20 + int(score / 30)
 
-func add_match(score: int) -> Dictionary:
+## Maç sonucu: XP, para, kupa, görev ilerlemesi ve seviye ödülleri.
+## r: {score, rank, n, elims, water, ropes, damage, event, tutorial}
+func add_match(r: Dictionary) -> Dictionary:
 	var before := level()
-	var gain := xp_for(score)
+	var gain := xp_for(int(r.score))
 	xp += gain
+	var warm := matches <= WARMUP_MATCHES
 	matches += 1
+	var mult := Maps.EVENT_COIN_MULT if r.get("event", false) else 1.0
+	var earned := 50 if r.get("tutorial", false) else Economy.coins_for(int(r.rank), int(r.elims), int(r.get("n", 8)), mult)
+	coins += earned
+	var td := 0
+	if not r.get("event", false) and not r.get("tutorial", false):
+		td = Economy.trophy_delta(int(r.rank), trophies, int(r.get("n", 8)))
+		if warm:
+			td = maxi(td, 0)
+	var league_before := Economy.league_index(trophies)
+	trophies += td
+	best_trophies = maxi(best_trophies, trophies)
+	# görevler
+	ensure_quests()
+	var done := []
+	var add := {"matches": 1, "wins": 1 if int(r.rank) == 1 else 0, "top3": 1 if int(r.rank) <= 3 else 0,
+		"elims": int(r.elims), "water": int(r.get("water", 0)), "ropes": int(r.get("ropes", 0)), "damage": int(r.get("damage", 0))}
+	for q in quest_list:
+		var d := Quests.def(q.id)
+		if q.claimed or int(q.prog) >= int(d.goal):
+			continue
+		q.prog = mini(int(q.prog) + int(add.get(d.stat, 0)), int(d.goal))
+		if int(q.prog) >= int(d.goal):
+			done.append(q.id)
+	since_interstitial += 1
+	# seviye ödülleri (para ödülleri hemen eklenir; diğerleri seviyeyle açılır)
+	var after := level()
+	var rewards := []
+	while road_claimed < after.level:
+		road_claimed += 1
+		var rw := Economy.reward_at(road_claimed)
+		if rw.type == "coins":
+			coins += int(rw.amount)
+		elif rw.type == "paint" and not owned_paints.has(rw.id):
+			owned_paints.append(rw.id)
+		rewards.append({"level": road_claimed, "reward": rw})
 	save()
-	return {"gain": gain, "before": before, "after": level()}
+	return {"gain": gain, "before": before, "after": after, "coins": earned, "trophies": td,
+		"trophies_total": trophies, "league_up": Economy.league_index(trophies) > league_before,
+		"league_down": Economy.league_index(trophies) < league_before, "quests_done": done, "rewards": rewards}
+
+# ------------------------------------------------------------------ açılanlar
+
+func unlocked(type: String, id: String) -> bool:
+	if type == "paint":
+		return owned_paints.has(id)
+	return level().level >= Economy.unlock_level(type, id)
+
+## Seviyesi yetmeyen seçimleri ilk açık olana çevirir
+func _fix_locks() -> void:
+	if not unlocked("class", cls):
+		cls = ShipClasses.STANDARD
+	if not unlocked("perk", perk):
+		perk = ShipClasses.PERK_ARMOR
+	if not unlocked("map", map):
+		map = Maps.DEFAULT
+	if not owned_paints.has(paint):
+		paint = "klasik"
+
+## Mağaza görüntüleri / geliştirme: zengin, ilerlemiş bir profil (kaydedilmez)
+func _dev_rich() -> void:
+	xp = 3200
+	matches = 40
+	coins = 1840
+	trophies = 420
+	best_trophies = 460
+	road_claimed = level().level
+	upgrades = {"motor": 2, "zirh": 1, "vinc": 1}
+	owned_paints = ["klasik", "kirmizi", "turuncu"]
+
+func spend(amount: int) -> bool:
+	if amount < 0 or coins < amount:
+		return false
+	coins -= amount
+	save()
+	return true
+
+func buy_upgrade(u: String) -> bool:
+	var lv := int(upgrades.get(u, 0))
+	var cost := Economy.upgrade_cost(lv)
+	if cost < 0 or not spend(cost):
+		return false
+	upgrades[u] = lv + 1
+	save()
+	return true
+
+func buy_paint(id: String) -> bool:
+	if owned_paints.has(id):
+		return true
+	var p := Economy.paint(id)
+	if int(p[3]) <= 0 or not spend(int(p[3])):
+		return false
+	owned_paints.append(id)
+	paint = id
+	save()
+	return true
+
+# ------------------------------------------------------------------ görevler ve giriş ödülü
+
+func ensure_quests() -> void:
+	var t := Quests.today()
+	if quest_date != t:
+		quest_date = t
+		quest_list = Quests.generate(t)
+
+## Görev ödülünü alır; para miktarını döndürür (0 = alınamaz)
+func claim_quest(i: int) -> int:
+	ensure_quests()
+	if i < 0 or i >= quest_list.size():
+		return 0
+	var q: Dictionary = quest_list[i]
+	var d := Quests.def(q.id)
+	if q.claimed or int(q.prog) < int(d.goal):
+		return 0
+	q.claimed = true
+	coins += int(d.coins)
+	save()
+	return int(d.coins)
+
+func quests_ready() -> int:
+	ensure_quests()
+	var n := 0
+	for q in quest_list:
+		if not q.claimed and int(q.prog) >= int(Quests.def(q.id).goal):
+			n += 1
+	return n
+
+## {"can": bool, "day": 0..6 (bugün alınacak gün), "amount": int}
+func daily_status() -> Dictionary:
+	var t := Quests.today()
+	var gap := Quests.days_between(daily_last, t)
+	var streak := daily_streak if gap <= 1 else 0
+	var day := streak % Quests.DAILY.size()
+	if gap == 0:
+		day = (daily_streak - 1) % Quests.DAILY.size()
+	return {"can": gap >= 1, "day": day, "amount": Quests.DAILY[day], "streak": streak}
+
+func claim_daily(double := false) -> int:
+	var st := daily_status()
+	if not st.can:
+		return 0
+	var amt: int = int(st.amount) * (2 if double else 1)
+	daily_streak = int(st.streak) + 1
+	daily_last = Quests.today()
+	coins += amt
+	save()
+	return amt
+
+## Ödüllü teklifler: günlük kalan hak
+func offer_left(kind: String) -> int:
+	if offer_date != Quests.today():
+		offer_date = Quests.today()
+		offer_counts = {}
+	return maxi(int(Economy.OFFER_LIMITS.get(kind, 0)) - int(offer_counts.get(kind, 0)), 0)
+
+func use_offer(kind: String) -> void:
+	offer_left(kind)
+	offer_counts[kind] = int(offer_counts.get(kind, 0)) + 1
+	save()

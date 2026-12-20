@@ -103,6 +103,10 @@ func haptic(ms := 20, amplitude := -1.0) -> void:
 		Input.vibrate_handheld(ms, amplitude)
 
 ## Düğme sesi + hafif titreşim
+## Tam ekran reklam sırasında oyunun sesini kıs (AdMob: reklam sesiyle çakışmasın)
+func pause_all(on: bool) -> void:
+	AudioServer.set_bus_mute(0, on)
+
 func tap() -> void:
 	play("click", -10.0)
 	haptic(12, 0.4)

@@ -28,6 +28,9 @@ func _init() -> void:
 	t15_reef_sinks()
 	t16_water_cannon()
 	t17_only_reefs_sink()
+	t24_economy()
+	t25_maps()
+	t26_quests_daily()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -463,3 +466,79 @@ func t17_only_reefs_sink() -> void:
 	check(a.in_race(), "küçük kaya hasarı hemen batırmaz")
 	w.apply_damage(a, a.hp + 1.0, null, "kaya")
 	check(not a.in_race(), "kaya hasarı dayanıklılığı bitirince batırdı")
+
+
+## ADR-0036: lig, kupa, para, geliştirme
+func t24_economy() -> void:
+	check(Economy.league_index(0) == 0 and Economy.league_index(99) == 0 and Economy.league_index(100) == 1 and Economy.league_index(5000) == 5, "E1 lig sınırları")
+	check(Economy.trophy_delta(8, 50) == 0, "E2 Bronz ligde kupa kaybı yok")
+	check(Economy.trophy_delta(8, 200) == -6 and Economy.trophy_delta(1, 200) == 12, "E3 sıraya göre kupa")
+	check(Economy.trophy_delta(8, 101) == -6 and Economy.trophy_delta(8, 3) == 0, "E4 kupa eksiye düşmez")
+	check(Economy.coins_for(1, 2) == 80 and Economy.coins_for(8, 0) == 10, "E5 maç parası")
+	var m := Economy.upgrade_mul({"motor": 5, "zirh": 2, "vinc": 0})
+	check(is_equal_approx(m.vmax, 1.2) and is_equal_approx(m.hp, 1.1) and is_equal_approx(m.fmax, 1.0), "E6 geliştirme çarpanları")
+	var a := ShipClasses.stats(ShipClasses.STANDARD, "", {"motor": 5})
+	check(is_equal_approx(a.vmax, 11.0 * 1.2), "E7 geliştirme sınıf değerine işler")
+	check(Economy.upgrade_cost(0) == 150 and Economy.upgrade_cost(5) == -1, "E8 geliştirme fiyatı / en üst")
+	check(Economy.reward_at(2).type == "class" and Economy.reward_at(13).type == "coins", "E9 ödül yolu")
+
+## ADR-0036: limanlar ve etkinlik düzenleri
+func t25_maps() -> void:
+	var w := SimWorld.new()
+	w.setup_match(ShipClasses.STANDARD, "", 1, 3, true, {"map": "adalar"})
+	var isl := 0
+	for r in w.rocks:
+		if r.get("island", false):
+			isl += 1
+	check(isl == 5, "M1 Taş Adalar: 5 kaya adacığı")
+	var mines := 0
+	var w2 := SimWorld.new()
+	w2.setup_match(ShipClasses.STANDARD, "", 1, 3, true, {"map": "mayin"})
+	for b in w2.bodies:
+		if b.kind == SimBody.Kind.MINE:
+			mines += 1
+	check(mines == 14, "M2 Mayınlı Körfez: 14 mayın")
+	var w3 := SimWorld.new()
+	w3.setup_match(ShipClasses.STANDARD, "", 1, 3, false, {"map": "liman", "mods": {"all_class": ShipClasses.HEAVY}})
+	var all_heavy := true
+	for sh in w3.ships:
+		if sh.cls.name != "Ağır":
+			all_heavy = false
+	check(all_heavy, "M3 Ağır Siklet: herkes ağır römorkör")
+	# fırtına: rüzgâr duran tekneyi sürükler
+	var w4 := SimWorld.new()
+	w4.setup_match(ShipClasses.STANDARD, "", 1, 3, false, {"map": "firtina"})
+	w4.hazard_enabled = false
+	for k in w4.bots.keys():
+		w4.bots.erase(k)
+	var p := w4.player
+	p.spawn_protect = 0.0
+	var p0 := p.pos
+	run(w4, 2.0)
+	check(p.pos.distance_to(p0) > 1.0 and w4.wind.length() > 2.0, "M4 fırtına rüzgârı tekneyi sürükler")
+	# su savaşı: su topu bekleme süresi kısalır
+	var w5 := SimWorld.new()
+	w5.setup_match(ShipClasses.STANDARD, "", 1, 3, false, {"mods": {"water_cd": 0.33}})
+	w5.use_ability(w5.player)
+	check(w5.player.ability_cd < 3.0, "M5 Su Savaşı: kısa bekleme")
+	# her harita kurulabilir ve kısa bir maç sorunsuz döner
+	var ok := true
+	for id in Maps.ORDER:
+		var wm := SimWorld.new()
+		wm.setup_match(ShipClasses.STANDARD, "", 1, 9, true, {"map": id, "bot_upgrades": 3})
+		run(wm, 20.0)
+		if wm.ships.size() != 8:
+			ok = false
+	check(ok, "M6 bütün haritalarda maç döner")
+
+## ADR-0036: günlük görevler ve giriş ödülü hesapları
+func t26_quests_daily() -> void:
+	var a := Quests.generate("2026-12-20")
+	var b := Quests.generate("2026-12-20")
+	check(a.size() == 3 and str(a) == str(b), "Q1 günün görevleri tarihle sabit")
+	var ids := {}
+	for q in a:
+		ids[q.id] = true
+	check(ids.size() == 3, "Q2 aynı görev iki kez çıkmaz")
+	check(Quests.days_between("2026-12-19", "2026-12-20") == 1 and Quests.days_between("2026-12-31", "2027-01-01") == 1, "Q3 gün farkı")
+	check(Maps.week_index(1766275200.0) != Maps.week_index(1766275200.0 + 7 * 86400.0), "Q4 etkinlik her hafta değişir")
