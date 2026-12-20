@@ -11,4 +11,5 @@
   - Kit cepheleri eşzamansız yüklendiği için betik, cephe takımlarını bekler.
   - Sahil güvenlik bölgesinde yazı levhaları (canvas dokulu yüzeyler) atlanır.
   - Çıktılar `assets/harbor/lobby/b_{fuel,bank,sg}.glb`.
+- **Çift kulübe yok:** Liman modelinin kendi tabelasız akaryakıt kulübesi lobide `ModelLib.strip_region` ile silinir (üçgen düzeyinde, birleşik ağdan).
 - **Kamera:** Lobi kamerası binalar görünsün diye biraz kaldırıldı (eğim 0,33 → 0,24).

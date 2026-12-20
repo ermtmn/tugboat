@@ -64,6 +64,48 @@ static func strip_pier(root: Node3D) -> void:
 		if p.x > SimWorld.HARBOR_HW - 11.5 and p.x < SimWorld.HARBOR_HW - 6.5 and p.z > -4.75 and p.z < 22.75:
 			mi.queue_free()
 
+## Birleşik ağlardan bir bölgeyi siler: ağırlık merkezi kutunun (liman yerel koordinatı) içinde kalan üçgenler atılır.
+static func strip_region(root: Node3D, box: AABB) -> void:
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var t := Transform3D.IDENTITY
+		var c: Node = mi
+		while c != null and c != root:
+			if c is Node3D:
+				t = (c as Node3D).transform * t
+			c = c.get_parent()
+		if not (t * mi.get_aabb()).intersects(box):
+			continue
+		var src := mi.mesh
+		var out := ArrayMesh.new()
+		var changed := false
+		for si in src.get_surface_count():
+			var arr := src.surface_get_arrays(si)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			if idx.is_empty():
+				idx.resize(verts.size())
+				for k in verts.size():
+					idx[k] = k
+			var keep := PackedInt32Array()
+			for k in range(0, idx.size(), 3):
+				var cen := t * ((verts[idx[k]] + verts[idx[k + 1]] + verts[idx[k + 2]]) / 3.0)
+				if box.has_point(cen):
+					changed = true
+					continue
+				keep.append(idx[k])
+				keep.append(idx[k + 1])
+				keep.append(idx[k + 2])
+			if keep.is_empty():
+				continue
+			arr[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(si))
+		if changed:
+			mi.mesh = out
+
 ## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.
 ## Modeldeki "NamePlate_*_w###_h##" yer işaretleri ve "FlagCloth" örtüsü kullanılır.
 static func dress(root: Node, country: String, hull_name := "") -> void:

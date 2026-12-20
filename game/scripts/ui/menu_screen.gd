@@ -117,6 +117,9 @@ func _build_scene() -> void:
 	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
 	ModelLib.strip_signs(harbor)
 	ModelLib.strip_pier(harbor)
+	# liman modelinin kendi (tabelasız) akaryakıt kulübesi: yerine C&C'deki tabelalı kulübe konuyor
+	var fx := SimWorld.HARBOR_HW * 0.42
+	ModelLib.strip_region(harbor, AABB(Vector3(fx - 4.0, 1.85, -12.6), Vector3(8.0, 6.0, 4.3)))
 	CCMaterials.apply(harbor)
 	root.add_child(harbor)
 	# yalnız ana menüde: rıhtımda C&C'den banka (AZALEASAN BANK), sahil güvenlik (yazısız) ve akaryakıt (ADR-0034)
