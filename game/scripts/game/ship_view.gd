@@ -23,7 +23,11 @@ func setup(b: SimBody) -> void:
 	var W: float = b.cls.width
 	var hl := L * 0.5
 	model = ModelLib.fit(b.cls.model, L * 1.05, W * 1.05)
-	ModelLib.dress(model, b.flag)
+	# bordada teknenin adı: botlarda kendi adı, oyuncuda kaptan adı (yoksa sınıf adı)
+	var hull := b.display_name
+	if b.is_player:
+		hull = Online.player_name if Online.player_name != "" else tr(ShipClasses.DATA[b.class_id].name)
+	ModelLib.dress(model, b.flag, Loc.up(hull))
 	add_child(model)
 	# takım rengi halkası (oyuncu: sarı ve kalın)
 	ring = MeshInstance3D.new()
