@@ -19,6 +19,8 @@ func _ready() -> void:
 	elif "--orbittest" in OS.get_cmdline_user_args():
 		show_menu()
 		add_child(load("res://scripts/dev/t_orbit.gd").new())
+	elif "--boatshot" in OS.get_cmdline_user_args():
+		add_child(load("res://scripts/dev/boat_shot.gd").new())
 	elif "--iconshot" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/dev/icon_scene.gd").new())
 	elif "--play" in OS.get_cmdline_user_args():

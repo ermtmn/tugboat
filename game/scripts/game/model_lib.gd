@@ -66,8 +66,8 @@ static func strip_pier(root: Node3D) -> void:
 
 ## Römorkörün bordasına adını (dile göre, Türkçe harflerle) yazar ve bayrağını takar.
 ## Modeldeki "NamePlate_*_w###_h##" yer işaretleri ve "FlagCloth" örtüsü kullanılır.
-static func dress(root: Node, country: String) -> void:
-	var text := Loc.up(TranslationServer.translate("RÖMORKÖR"))
+static func dress(root: Node, country: String, hull_name := "") -> void:
+	var text := hull_name if hull_name != "" else Loc.up(TranslationServer.translate("RÖMORKÖR"))
 	for n in root.find_children("NamePlate_*", "", true, false):
 		var parts := String(n.name).split("_")
 		var w := 4.0

@@ -190,7 +190,7 @@ func _set_boat() -> void:
 		_ship_node.queue_free()
 	# lobide teknenin gerçek boyu (sınıfa göre) — 2,2 kat büyütülmüş oyun ölçüsü
 	_ship_node = ModelLib.fit(d.model, d.length * 1.8, d.width * 1.8)
-	ModelLib.dress(_ship_node, Profile.flag())
+	ModelLib.dress(_ship_node, Profile.flag(), Loc.up(tr(d.name)))
 	_ship_node.rotation.y = 2.3
 	_holder.add_child(_ship_node)
 
@@ -433,138 +433,269 @@ func _build_bottom(m: Dictionary) -> void:
 
 # ------------------------------------------------------------------ römorkör seçimi
 
+## Tekne seçimi (tasarım B, ADR-0032): dört römorkör kartı yan yana, altta güçlendirmeler ve TAMAM.
+var _cards := {}          ## sınıf → {"btn", "vals": {stat: Label}, "bars": {stat: ProgressBar}}
+const STAT_ROWS := [["vmax", "Hız", "lightning", 16.5, "%.0f"], ["fmax", "Çekiş", "reel", 19.0, "%.1f"],
+	["hp", "Dayanıklılık", "shield", 190.0, "%.0f"], ["rope_range", "Halat", "rope", 34.0, "%.0f m"]]
+
 func _build_picker(m: Dictionary) -> void:
 	_picker = Control.new()
 	_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_picker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picker.mouse_filter = Control.MOUSE_FILTER_STOP
 	_picker.visible = false
 	add_child(_picker)
-	# sol: sınıflar
-	var lp := UiTheme.panel()
-	var lp_sb := UiTheme.glass(30, 0.7)
-	lp_sb.content_margin_left = 28
-	lp_sb.content_margin_right = 28
-	lp_sb.content_margin_top = 22
-	lp_sb.content_margin_bottom = 24
-	lp.add_theme_stylebox_override("panel", lp_sb)
-	lp.position = Vector2(m.left, m.top)
-	lp.custom_minimum_size = Vector2(500, 0)
-	_picker.add_child(lp)
-	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 12)
-	lp.add_child(lv)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 16)
-	lv.add_child(hb)
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.09, 0.16, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picker.add_child(dim)
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = m.left
+	root.offset_right = -m.right
+	root.offset_top = m.top
+	root.offset_bottom = -m.bottom
+	root.add_theme_constant_override("separation", 18)
+	_picker.add_child(root)
+	# başlık
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 20)
+	root.add_child(top)
 	var back := IconButton.make("back", UiTheme.NAVY_LIGHT, Vector2(96, 96))
+	UiTheme.style_glass_button(back)
 	back.pressed.connect(func(): _show_picker(false))
-	hb.add_child(back)
-	hb.add_child(UiTheme.label("RÖMORKÖRLER", 46, UiTheme.YELLOW, true, 10))
+	top.add_child(back)
+	var ttl := UiTheme.label("RÖMORKÖRÜNÜ SEÇ", 60, UiTheme.YELLOW, true)
+	ttl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(ttl)
+	# kartlar
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	root.add_child(row)
 	var g := ButtonGroup.new()
-	var colors := {ShipClasses.LIGHT: Color("c8102e"), ShipClasses.STANDARD: Color("1d3557"), ShipClasses.HEAVY: Color("23282d"), ShipClasses.SUPPORT: Color("e2571e")}
 	for id in ShipClasses.ORDER:
-		var d: Dictionary = ShipClasses.DATA[id]
-		var b := UiTheme.toggle(Loc.up(tr(d.name)), g, Profile.cls == id, 40)
-		b.custom_minimum_size = Vector2(0, 112)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var sw := ColorRect.new()
-		sw.color = colors[id]
-		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sw.custom_minimum_size = Vector2(16, 64)
-		sw.position = Vector2(-6, 18)
-		b.add_child(sw)
-		var cid: String = id
-		b.toggled.connect(func(on: bool):
-			if on:
-				Profile.cls = cid
-				Profile.save()
-				_refresh())
-		lv.add_child(b)
-	_cls_desc = UiTheme.label("", 30, Color(1, 1, 1, 0.85))
-	_cls_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_cls_desc.custom_minimum_size = Vector2(420, 0)
-	lv.add_child(_cls_desc)
-
-	# sağ: özellikler + yetenek
-	var rp := UiTheme.panel()
-	var rp_sb := UiTheme.glass(30, 0.7)
-	rp_sb.content_margin_left = 28
-	rp_sb.content_margin_right = 28
-	rp_sb.content_margin_top = 22
-	rp_sb.content_margin_bottom = 24
-	rp.add_theme_stylebox_override("panel", rp_sb)
-	rp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	rp.offset_right = -m.right
-	rp.offset_left = -m.right - 640
-	rp.offset_top = m.top
-	_picker.add_child(rp)
-	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 10)
-	rp.add_child(rv)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 8)
-	rv.add_child(grid)
-	for key in [["hiz", "Hız"], ["guc", "Çekiş gücü"], ["can", "Dayanıklılık"], ["halat", "Halat menzili"]]:
-		var l := UiTheme.label(key[1], 28)
-		l.custom_minimum_size = Vector2(210, 0)
-		grid.add_child(l)
-		var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(280, 24))
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grid.add_child(bar)
-		_bars[key[0]] = bar
-		var vl := UiTheme.label("", 26, UiTheme.WHITE, true)
-		vl.custom_minimum_size = Vector2(140, 0)
-		vl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		grid.add_child(vl)
-		_bar_vals[key[0]] = vl
-	rv.add_child(UiTheme.label("GÜÇLENDİRME", 36, UiTheme.YELLOW, true))
-	var ag := HBoxContainer.new()
-	ag.add_theme_constant_override("separation", 12)
-	rv.add_child(ag)
+		row.add_child(_make_card(id, g))
+	# alt: güçlendirmeler + TAMAM
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 14)
+	root.add_child(bottom)
+	var pl := VBoxContainer.new()
+	pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pl.add_child(UiTheme.label("GÜÇLENDİRME", 28, Color(1, 1, 1, 0.75), true))
+	var wn := UiTheme.label("+ her römorkörde su topu", 22, Color(0.6, 0.9, 1.0, 0.85))
+	pl.add_child(wn)
+	bottom.add_child(pl)
 	var abg := ButtonGroup.new()
 	for a in ShipClasses.PERK_ORDER:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 4)
-		ag.add_child(col)
-		var b := IconButton.make(ShipClasses.PERKS[a].icon, UiTheme.NAVY_LIGHT, Vector2(124, 108))
-		b.toggle_mode = true
-		b.button_group = abg
-		b.button_pressed = Profile.perk == a
-		col.add_child(b)
-		var nl := UiTheme.label(ShipClasses.PERKS[a].name, 22, Color(1, 1, 1, 0.85), true)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.custom_minimum_size = Vector2(124, 0)
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(nl)
-		var sel := UiTheme.box(UiTheme.PURPLE, 28, 10, UiTheme.PURPLE.darkened(0.4))
-		sel.content_margin_top = 19
-		b.add_theme_stylebox_override("pressed", sel)
-		b.add_theme_stylebox_override("hover_pressed", sel)
-		var aid: String = a
-		b.toggled.connect(func(on: bool):
-			if on:
-				Profile.perk = aid
-				Profile.save()
-				_refresh())
-	_ab_desc = UiTheme.label("", 30, UiTheme.WHITE, true)
-	_ab_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ab_desc.custom_minimum_size = Vector2(560, 90)
-	rv.add_child(_ab_desc)
-	var wn := UiTheme.label("Her römorkörde SU TOPU vardır: önündeki tekneleri iter.", 24, Color(0.6, 0.9, 1.0, 0.9))
-	wn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	wn.custom_minimum_size = Vector2(560, 0)
-	rv.add_child(wn)
-	# sağ alt: TAMAM
-	var ok := UiTheme.button("TAMAM", UiTheme.GREEN, 50, Vector2(380, 130))
-	ok.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	ok.offset_right = -m.right
-	ok.offset_bottom = -m.bottom
-	ok.offset_left = -m.right - 342
-	ok.offset_top = -m.bottom - 110
+		bottom.add_child(_make_perk_chip(a, abg))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(sp)
+	var ok := UiTheme.button("TAMAM", UiTheme.GREEN, 50, Vector2(330, 116))
 	ok.pressed.connect(func(): _show_picker(false))
-	_picker.add_child(ok)
+	bottom.add_child(ok)
+	_ab_desc = null
+	_cls_desc = null
+
+func _card_style(sel: bool) -> StyleBoxFlat:
+	var sb := UiTheme.glass(30, 0.72 if not sel else 0.8)
+	if sel:
+		sb.bg_color = Color(0.1, 0.16, 0.26, 0.92)
+		sb.border_color = UiTheme.YELLOW
+		for k in ["left", "right", "top", "bottom"]:
+			sb.set("border_width_" + k, 5)
+		sb.shadow_color = Color(1.0, 0.82, 0.25, 0.35)
+		sb.shadow_size = 26
+		sb.shadow_offset = Vector2.ZERO
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
+	sb.content_margin_top = 18
+	sb.content_margin_bottom = 20
+	return sb
+
+func _make_card(id: String, g: ButtonGroup) -> Control:
+	var d: Dictionary = ShipClasses.DATA[id]
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = g
+	b.button_pressed = Profile.cls == id
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size = Vector2(380, 650)
+	b.focus_mode = Control.FOCUS_NONE
+	for k in ["normal", "hover", "disabled"]:
+		b.add_theme_stylebox_override(k, _card_style(false))
+	for k in ["pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(k, _card_style(true))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 22
+	v.offset_right = -22
+	v.offset_top = 18
+	v.offset_bottom = -20
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	# teknenin canlı görüntüsü (kendi küçük 3B sahnesi, bir kez çizilir)
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.custom_minimum_size = Vector2(0, 280)
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(svc)
+	var sv := SubViewport.new()
+	sv.own_world_3d = true
+	sv.transparent_bg = true
+	sv.msaa_3d = Viewport.MSAA_4X
+	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
+	svc.add_child(sv)
+	_boat_thumb(sv, id)
+	# ad + rol etiketi
+	var nh := HBoxContainer.new()
+	nh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nh)
+	var nm := UiTheme.label(Loc.up(tr(d.name)), 50, UiTheme.WHITE, true)
+	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nh.add_child(nm)
+	var tag := PanelContainer.new()
+	var tsb := UiTheme.box(d.role_color, 40)
+	tsb.content_margin_left = 16
+	tsb.content_margin_right = 16
+	tsb.content_margin_top = 2
+	tsb.content_margin_bottom = 2
+	tag.add_theme_stylebox_override("panel", tsb)
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tl := UiTheme.label(d.role, 22, UiTheme.NAVY if id != ShipClasses.HEAVY else UiTheme.WHITE, true)
+	tag.add_child(tl)
+	nh.add_child(tag)
+	var ds := UiTheme.label(d.desc, 24, Color(1, 1, 1, 0.75))
+	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(ds)
+	# özellik satırları
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(grid)
+	var vals := {}
+	var bars := {}
+	for r in STAT_ROWS:
+		var ic := IconSprite.new()
+		ic.icon_id = r[2]
+		ic.color = UiTheme.YELLOW
+		ic.custom_minimum_size = Vector2(34, 34)
+		grid.add_child(ic)
+		var ln := UiTheme.label(r[1], 24, Color(1, 1, 1, 0.85))
+		ln.custom_minimum_size = Vector2(150, 0)
+		grid.add_child(ln)
+		var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(110, 18))
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(bar)
+		bars[r[0]] = bar
+		var vl := UiTheme.label("", 24, UiTheme.WHITE, true)
+		vl.custom_minimum_size = Vector2(130, 0)
+		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		vl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		grid.add_child(vl)
+		vals[r[0]] = vl
+	# seçiliyken üstte "SEÇİLİ" rozeti
+	var badge := PanelContainer.new()
+	var bsb := UiTheme.box(UiTheme.YELLOW, 40)
+	bsb.content_margin_left = 18
+	bsb.content_margin_right = 18
+	badge.add_theme_stylebox_override("panel", bsb)
+	badge.add_child(UiTheme.label("SEÇİLİ", 22, UiTheme.NAVY, true))
+	badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	badge.offset_top = -20
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(badge)
+	var cid := id
+	b.toggled.connect(func(on: bool):
+		if on:
+			Sfx.play("select", -6.0)
+			Profile.cls = cid
+			Profile.save()
+			_refresh())
+	_cards[id] = {"btn": b, "vals": vals, "bars": bars, "badge": badge}
+	return b
+
+func _boat_thumb(sv: SubViewport, id: String) -> void:
+	var d: Dictionary = ShipClasses.DATA[id]
+	var root := Node3D.new()
+	sv.add_child(root)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.75, 0.82, 0.9)
+	e.ambient_light_energy = 0.9
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment = e
+	root.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, 130, 0)
+	sun.light_energy = 1.6
+	root.add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-20, -60, 0)
+	fill.light_energy = 0.5
+	root.add_child(fill)
+	var b := ModelLib.fit(d.model, d.length * 1.6, d.width * 1.6)
+	ModelLib.dress(b, Profile.flag(), Loc.up(tr(d.name)))
+	b.rotation.y = 3.05
+	root.add_child(b)
+	var cam := Camera3D.new()
+	cam.fov = 30
+	root.add_child(cam)
+	var k: float = 0.3 + 0.04 * float(d.length)        # büyük tekne biraz uzaktan
+	cam.look_at_from_position(Vector3(17, 11, 21) * k, Vector3(0, 1.3, 0))
+
+func _make_perk_chip(a: String, g: ButtonGroup) -> Control:
+	var p: Dictionary = ShipClasses.PERKS[a]
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = g
+	b.button_pressed = Profile.perk == a
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(250, 96)
+	UiTheme.style_glass_button(b)
+	var sel := UiTheme.box(UiTheme.PURPLE, 24, 6, UiTheme.PURPLE.darkened(0.4))
+	for k in ["pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(k, sel)
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 16
+	h.offset_right = -12
+	h.add_theme_constant_override("separation", 12)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	var ic := IconSprite.new()
+	ic.icon_id = p.icon
+	ic.custom_minimum_size = Vector2(44, 44)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	var tv := VBoxContainer.new()
+	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tv.add_theme_constant_override("separation", -4)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(tv)
+	tv.add_child(UiTheme.label(p.name, 26, UiTheme.WHITE, true))
+	tv.add_child(UiTheme.label(p.short, 22, Color(1, 1, 1, 0.8)))
+	var aid := a
+	b.toggled.connect(func(on: bool):
+		if on:
+			Sfx.play("select", -6.0)
+			Profile.perk = aid
+			Profile.save()
+			_refresh())
+	return b
 
 func _show_picker(on: bool) -> void:
 	_picker.visible = on
@@ -582,18 +713,20 @@ func _refresh() -> void:
 	_ab_lbl.text = tr(ab.name)
 	(_ab_icon as IconSprite).icon_id = ab.icon
 	_ab_icon.queue_redraw()
-	_cls_desc.text = tr(d.desc)
-	_ab_desc.text = "%s: %s" % [tr(ab.name), tr(ab.desc)]
-	# çubuklar güçlendirmeli değeri gösterir; artış yeşil "+%" ile yazılır
-	var rows := {"hiz": ["vmax", 16.5, "%.0f"], "guc": ["fmax", 19.0, "%.1f"], "can": ["hp", 190.0, "%.0f"], "halat": ["rope_range", 34.0, "%.0f m"]}
-	for k in rows:
-		var key: String = rows[k][0]
-		var base := float(d[key])
-		var val := float(st[key])
-		_bars[k].value = val / float(rows[k][1]) * 100.0
-		var lbl: Label = _bar_vals[k]
-		lbl.text = rows[k][2] % val + ("  +%d%%" % roundi((val / base - 1.0) * 100.0) if val > base + 0.001 else "")
-		lbl.add_theme_color_override("font_color", UiTheme.GREEN if val > base + 0.001 else UiTheme.WHITE)
+	# kartlar: güçlendirmeli değerler, artış yeşil "+%"
+	for cid in _cards:
+		var cd: Dictionary = ShipClasses.DATA[cid]
+		var cs := ShipClasses.stats(cid, Profile.perk)
+		var card: Dictionary = _cards[cid]
+		card.badge.visible = cid == Profile.cls
+		for r in STAT_ROWS:
+			var base := float(cd[r[0]])
+			var val := float(cs[r[0]])
+			(card.bars[r[0]] as ProgressBar).value = val / float(r[3]) * 100.0
+			var lbl: Label = card.vals[r[0]]
+			var up := val > base + 0.001
+			lbl.text = (r[4] % val) + (" +%d%%" % roundi((val / base - 1.0) * 100.0) if up else "")
+			lbl.add_theme_color_override("font_color", UiTheme.GREEN if up else UiTheme.WHITE)
 	var lv := Profile.level()
 	_level_lbl.text = str(lv.level)
 	_profile_name.text = Online.player_name if Online.player_name != "" else tr("Kaptan adını yaz")

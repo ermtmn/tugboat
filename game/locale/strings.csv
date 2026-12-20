@@ -195,3 +195,16 @@ Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca düm
 SU TOPU düğmesine bas: önündeki tekneyi su jetiyle it!,Tap WATER CANNON: blast the boat in front of you!,SU TOPU düğmesine bas: önündeki tekneyi su jetiyle it!
 GÖVDE AĞIR HASARLI! Kayalıktan uzaklaş,HULL BADLY DAMAGED! Get away from the rocks,GÖVDE AĞIR HASARLI! Kayalıktan uzaklaş
 BAŞLA!,GO!,BAŞLA!
+RÖMORKÖRÜNÜ SEÇ,CHOOSE YOUR TUG,RÖMORKÖRÜNÜ SEÇ
+SEÇİLİ,SELECTED,SEÇİLİ
+HIZLI,FAST,HIZLI
+DENGELİ,BALANCED,DENGELİ
+TANK,TANK,TANK
+HALATÇI,ROPER,HALATÇI
+Çekiş,Pull,Çekiş
+Halat,Rope,Halat
++ her römorkörde su topu,+ water cannon on every tug,+ her römorkörde su topu
++%35 dayanıklılık,+35% durability,+%35 dayanıklılık
++%15 hız,+15% speed,+%15 hız
++%35 çekiş,+35% pull,+%35 çekiş
++%30 menzil,+30% range,+%30 menzil

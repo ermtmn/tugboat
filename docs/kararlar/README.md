@@ -35,3 +35,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 - [0029 — App Attest ve Keychain](0029-app-attest-keychain.md)
 - [0030 — U kayalık, çekip savurma, su topu, 4 güçlendirme](0030-kayalik-halat-yetenek.md)
 - [0031 — Kademeli kaya hasarı, hasar göstergeleri, geri sayım](0031-kademeli-kaya-hasari-geri-sayim.md)
+- [0032 — Tekne seçimi kart düzeni, bordada sınıf adı](0032-tekne-secimi-kartlar.md)
