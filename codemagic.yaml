@@ -26,8 +26,8 @@ workflows:
         BUNDLE_ID: "com.azaleasan.tugboatarena"
         APP_STORE_APPLE_ID: 6847103531 # App Store Connect → Tugboat Arena → App Information → Apple ID
         # AdMob uygulama kimliği (AdMob → Apps → Tugboat Arena → App settings → App ID, "~" içerir).
-        # Gerçeği gelene kadar Google'ın resmî TEST kimliği: TestFlight'ta "Test Ad" etiketli reklamlar görünür.
-        GAD_APP_ID: "ca-app-pub-3940256099942544~1458002511"
+        # (Google test kimliği: ca-app-pub-3940256099942544~1458002511)
+        GAD_APP_ID: "ca-app-pub-7404929487301539~4210845654"
     # GitHub'da main dalına oyun değişikliği gönderilince kendiliğinden başlar.
     # Yalnız belge değişikliklerinde çalışmaz; bir commit'te derleme istenmiyorsa mesaja [skip ci] eklenir.
     # Elle başlatmak için Codemagic'te "Start new build" de kullanılabilir.

@@ -30,5 +30,5 @@ Haftalık etkinlik (seviye 4'ten): Su Savaşı, Ağır Siklet, Mayın Gecesi, F�
 - iOS: AdMob + UMP (AB izni) + ATT (izleme izni). Kod uygulama hedefinde (`native/azsecure/ios_app/AzMonetizeIOS.mm`);
   Codemagic'te `integrate.sh` Google SDK'larını (SPM zip'leri, sabit sürüm ve SHA-256) indirip Xcode projesine bağlar, Info.plist'e
   GADApplicationIdentifier, izleme izni metni ve SKAdNetwork listesini yazar. Eklentideki `AzMonetize` sınıfı C köprüsüyle çağırır.
-- Gerçek AdMob kimlikleri gelene kadar Google'ın resmî **test** kimlikleri kullanılır (`Ads.TEST_*`, `GAD_APP_ID`).
+- AdMob kimlikleri `Ads.REWARDED_ID`, `Ads.INTERSTITIAL_ID` ve codemagic `GAD_APP_ID` içinde (boşsa Google test birimleri). Geliştirici cihazı AdMob → Settings → Test devices ile eklenir.
   Masaüstünde reklam yoktur; ödüllü teklif izlenmiş sayılır (geliştirme).

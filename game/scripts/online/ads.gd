@@ -7,12 +7,12 @@ extends Node
 
 signal finished(kind: String, ok: bool)
 
-## AdMob kimlikleri. Gerçekleri gelene kadar Google'ın resmî TEST birimleri kullanılır (TestFlight'ta "Test Ad" görünür).
-## Gerçek kimlikler: AdMob → Apps → Tugboat Arena → Ad units. Uygulama kimliği codemagic.yaml'da (GAD_APP_ID).
+## AdMob kimlikleri (Tugboat Arena iOS). Boş bırakılırsa Google test birimleri kullanılır.
+## AdMob → Apps → Tugboat Arena → Ad units. Uygulama kimliği codemagic.yaml'da (GAD_APP_ID).
 const TEST_REWARDED := "ca-app-pub-3940256099942544/1712485313"
 const TEST_INTERSTITIAL := "ca-app-pub-3940256099942544/4411468910"
-const REWARDED_ID := ""        # ör. "ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN"
-const INTERSTITIAL_ID := ""
+const REWARDED_ID := "ca-app-pub-7404929487301539/3576420833"
+const INTERSTITIAL_ID := "ca-app-pub-7404929487301539/5747288601"
 
 var native: Object = null
 var started := false
