@@ -138,7 +138,8 @@ func _build_scene() -> void:
 	for bd in LOBBY_BUILDINGS:
 		var bm: Node3D = load(bd[0]).instantiate()
 		CCMaterials.apply(bm)
-		ModelLib.localize_signs(bm)
+		if String(bd[0]).ends_with("b_fuel.glb"):   # yalnız akaryakıt tabelası çevrilir (banka adı her dilde aynı)
+			ModelLib.localize_signs(bm)
 		bm.position = bd[1]
 		bm.rotation.y = bd[2]
 		root.add_child(bm)

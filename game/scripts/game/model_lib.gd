@@ -146,7 +146,7 @@ static func set_paint(root: Node, paint_id: String) -> void:
 			sm.set_shader_parameter("rough", base.roughness)
 		mi.material_override = sm
 
-## Akaryakıt tabelası (C&C'den gelen "AKARYAKIT" dokusu): Türkçe dışındaki dillerde "FUEL"
+## Akaryakıt kulübesinin tabelası ("AKARYAKIT"): Türkçe dışındaki dillerde "FUEL". Yalnız b_fuel.glb için çağrılır.
 static func localize_signs(root: Node) -> void:
 	if TranslationServer.get_locale().begins_with("tr"):
 		return
