@@ -34,3 +34,4 @@ Her karar numaralıdır ve değiştirilmez; değişirse yeni kayıt eskisinin ye
 - [0028 — Sıralama güvenliği](0028-sunucu-guvenligi.md)
 - [0029 — App Attest ve Keychain](0029-app-attest-keychain.md)
 - [0030 — U kayalık, çekip savurma, su topu, 4 güçlendirme](0030-kayalik-halat-yetenek.md)
+- [0031 — Kademeli kaya hasarı, hasar göstergeleri, geri sayım](0031-kademeli-kaya-hasari-geri-sayim.md)

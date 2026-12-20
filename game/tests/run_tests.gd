@@ -208,16 +208,19 @@ func t18_tow_to_reef() -> void:
 		w.fire_or_release(a)
 		run(w, 0.5)
 		var turned := false
-		var sank_at := -1.0
+		var hit_at := -1.0
+		var hp0 := t.hp
 		for k in int(16.0 / DT):
 			t.input_dir = Vector2.DOWN        # hedef tam güç kaçmaya çalışır
 			turned = turned or a.pos.y < c[2]
 			a.input_dir = Vector2.RIGHT if turned else Vector2.UP
 			w.step(DT)
-			if not t.alive:
-				sank_at = w.time
+			for e in w.events:
+				if e.type == "reef" and e.ship == t and hit_at < 0.0:
+					hit_at = w.time
+			if hit_at > 0.0:
 				break
-		check(sank_at > 0.0 and a.alive, "%s, kaçan %s'i kayalığa savurdu (%.1f s), kendisi batmadı" % [c[0], c[1], sank_at])
+		check(hit_at > 0.0 and t.hp < hp0 - 15.0 and a.hp == a.max_hp, "%s, kaçan %s'i kayalığa savurdu (%.1f s, hasar %.0f), kendisi çarpmadı" % [c[0], c[1], hit_at, hp0 - t.hp])
 
 func t19_perks_change_stats() -> void:
 	print("F-T19 güçlendirmeler değerleri değiştirir")
@@ -356,7 +359,7 @@ func t_online_helpers() -> void:
 	check(all_ok, "SIR-02 ad filtresi ve anahtar")
 
 func t15_reef_sinks() -> void:
-	print("F-T15 kayalığa itilen gemi batar, iten puanı alır")
+	print("F-T15 kayalığa itilen gemi önce hasar alır, dayanırsa sonunda batar; iten puanı alır")
 	var w := empty_world()
 	w.rocks = [{"pos": Vector2(10, 0), "r": 2.0}]
 	var t := w.add_ship(ShipClasses.LIGHT, Vector2(4, 0), 0.0, "T", false)
@@ -364,13 +367,18 @@ func t15_reef_sinks() -> void:
 	t.spawn_protect = 0.0
 	a.spawn_protect = 0.0
 	var sank := false
-	for k in int(5.0 / DT):
+	var first_hit_hp := -1.0
+	for k in int(12.0 / DT):
 		a.input_dir = Vector2.RIGHT
 		w.step(DT)
+		for e in w.events:
+			if e.type == "reef" and first_hit_hp < 0.0:
+				first_hit_hp = t.hp
 		if not t.in_race():
 			sank = true
 			break
-	check(sank, "kayalığa değen gemi battı")
+	check(first_hit_hp > 0.0, "ilk çarpmada batmadı, hasar aldı (kalan %.0f)" % first_hit_hp)
+	check(sank, "kayalığa dayanan gemi sonunda battı")
 	check(a.stat_elims >= 1 or t.last_hitter == a, "batma iten gemiye yazıldı")
 
 func t16_water_cannon() -> void:
@@ -399,4 +407,6 @@ func t17_only_reefs_sink() -> void:
 	check(a.in_race(), "ağır hasara rağmen batmadı")
 	check(1.0 / a.inv_mass() < m0 * 0.7, "hasarlı römorkör daha kolay itilir")
 	w.apply_damage(a, 1.0, null, "kaya")
-	check(not a.in_race(), "kayalık batırdı")
+	check(a.in_race(), "küçük kaya hasarı hemen batırmaz")
+	w.apply_damage(a, a.hp + 1.0, null, "kaya")
+	check(not a.in_race(), "kaya hasarı dayanıklılığı bitirince batırdı")

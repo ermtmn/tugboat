@@ -58,7 +58,7 @@ var _assist_times := {}
 
 ## Eğitim maçı: 3 yavaş, saldırmayan bot; oyuncu az hasar alır ve batmaz (ilk maç kazanılsın)
 var tutorial := false
-var _reef_sinks: Array[SimBody] = []
+var _reef_hits := {}          ## bu adımda kayalığa değen gemi id → [gemi, çarpma hızı]
 
 ## Kayalık şerit (ADR-0030): rıhtım önü ve iki mendirek dibi boyunca U şeklinde tek parça taş dolgu.
 ## Çarpışma için şerit boyunca sık dizilmiş çemberlerle temsil edilir; değen tekne batar.
@@ -268,18 +268,31 @@ func step(dt: float) -> void:
 	_integrate(dt)
 	_collide_bodies()
 	_collide_static()
-	_sink_on_reefs()
+	_sink_on_reefs(dt)
 	_check_end()
 
 ## Kayalığa değen gemi batar. Batıranın puanı: son çarpan ya da halatla sürükleyen.
-func _sink_on_reefs() -> void:
-	for b in _reef_sinks:
-		if not b.in_race() or (tutorial and b.is_player):   # eğitim maçında oyuncu kayalıktan seker
+## Kayalık hasarı (ADR-0031): değen tekne anında batmaz. Çarpma hızına göre darbe hasarı,
+## kayaya sürtündükçe de saniye başına hasar alır; dayanıklılığı biterse batar.
+const REEF_HIT_BASE := 10.0
+const REEF_HIT_K := 3.5       ## çarpma hızı (m/s) başına ek darbe hasarı
+const REEF_GRIND := 14.0      ## kayaya sürtünürken saniyede
+const REEF_HIT_CD := 0.5      ## aynı gemiye iki darbe arası (s)
+
+func _sink_on_reefs(dt: float) -> void:
+	for id in _reef_hits:
+		var b: SimBody = _reef_hits[id][0]
+		var imp: float = _reef_hits[id][1]
+		if not b.in_race():
 			continue
 		var src: SimBody = b.last_hitter if b.last_hitter != null and time - b.last_hit_time < 5.0 else null
-		_emit({"type": "reef", "ship": b, "pos": b.pos})
-		apply_damage(b, b.hp + 1.0, src, "kaya")
-	_reef_sinks.clear()
+		var dmg := REEF_GRIND * dt
+		if imp > 0.8 and b.reef_hit_cd <= 0.0:
+			b.reef_hit_cd = REEF_HIT_CD
+			dmg += REEF_HIT_BASE + REEF_HIT_K * imp
+			_emit({"type": "reef", "ship": b, "pos": b.pos, "impact": imp})
+		apply_damage(b, dmg, src, "kaya")
+	_reef_hits.clear()
 
 ## Su topu (FiFi monitörü): önündeki konide kalan cisimleri jet yönünde iter, atan hafifçe geri teper.
 func _water_jets(dt: float) -> void:
@@ -315,6 +328,7 @@ func _update_timers(dt: float) -> void:
 		s.untargetable_t = maxf(0.0, s.untargetable_t - dt)
 		s.spawn_protect = maxf(0.0, s.spawn_protect - dt)
 		s.stun_t = maxf(0.0, s.stun_t - dt)
+		s.reef_hit_cd = maxf(0.0, s.reef_hit_cd - dt)
 
 ## Halatla yakalanmış tekne: motoru kısmen boşa döner (çekilip götürülebilsin)
 const HOOKED_THRUST := 0.15
@@ -612,9 +626,10 @@ func _collide_static() -> void:
 			if dist < rs:
 				var n := d / dist if dist > 0.001 else Vector2.RIGHT
 				b.pos += n * (rs - dist)
-				worst = maxf(worst, _bounce(b, n))
-				if b.is_ship() and b.in_race() and b.spawn_protect <= 0.0 and not (tutorial and b.is_player):
-					_reef_sinks.append(b)
+				var imp_r := _bounce(b, n)
+				if b.is_ship() and b.in_race() and b.spawn_protect <= 0.0:
+					var prev: Array = _reef_hits.get(b.id, [b, 0.0])
+					_reef_hits[b.id] = [b, maxf(prev[1], imp_r)]
 		# iskeleler
 		for pier in piers:
 			if not pier.alive:
@@ -697,11 +712,11 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 		t.hp = maxf(t.hp - amount, t.max_hp * 0.2) + amount   # eğitimde oyuncu batmaz
 	# Gemi yalnız kayalığa değince batar (ADR-0026). Diğer hasarlar (çarpışma, mayın, girdap)
 	# dayanıklılığı düşürür: hasarlı römorkör daha kolay itilir ama batmaz.
-	if kind == "kaya":
-		t.hp = 0.0
+	if kind == "kaya" and not (tutorial and t.is_player):
+		t.hp = maxf(t.hp - amount, 0.0)
 	else:
 		t.hp = maxf(t.hp - amount, t.max_hp * 0.1)
-	if kind != "girdap" or amount >= 1.0:
+	if (kind != "girdap" and kind != "kaya") or amount >= 1.0:
 		_emit({"type": "hit", "ship": t, "amount": amount, "kind": kind, "source": source})
 	if t.hp <= 0.0:
 		_eliminate(t)

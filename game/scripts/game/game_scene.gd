@@ -70,6 +70,7 @@ func _ready() -> void:
 		ship_views[s.id] = v
 	rope_mat = MeshUtil.mat(Color(0.85, 0.75, 0.5), 0.9)
 	_build_hud()
+	_start_countdown()
 	cam_focus = world.player.pos
 	Sfx.music("battle")
 	if not config.get("autopilot", false) and not fast_forward:
@@ -732,9 +733,51 @@ func _unhandled_input(event: InputEvent) -> void:
 var _dbg_f := 0
 var _last_rope_len := 999.0
 
+## Maç başı geri sayımı: 3-2-1-BAŞLA! (simülasyon bekler, kamera ve deniz canlı)
+var _countdown := 3.0
+var _cd_label: Label
+var _cd_last := -1
+
+func _start_countdown() -> void:
+	var args := OS.get_cmdline_user_args()
+	if config.get("autopilot", false) or "--store" in args or "--ropeshot" in args or "--watershot" in args:
+		_countdown = 0.0
+		return
+	_cd_label = UiTheme.label("", 260, UiTheme.YELLOW, true)
+	_cd_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cd_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cd_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cd_label.add_theme_constant_override("outline_size", 36)
+	_cd_label.add_theme_color_override("font_outline_color", Color(0.04, 0.1, 0.18, 0.9))
+	_cd_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cd_label.pivot_offset = get_viewport().get_visible_rect().size * 0.5
+	_cd_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	hud.add_child(_cd_label)
+
+func _tick_countdown(delta: float) -> void:
+	_countdown -= delta
+	var n := ceili(_countdown)
+	if n != _cd_last:
+		_cd_last = n
+		_cd_label.text = str(n) if n > 0 else tr("BAŞLA!")
+		_cd_label.add_theme_color_override("font_color", UiTheme.YELLOW if n > 0 else UiTheme.GREEN)
+		_cd_label.scale = Vector2.ONE * 1.6
+		_cd_label.modulate.a = 1.0
+		var tw := create_tween()
+		tw.tween_property(_cd_label, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Sfx.play("beep", -2.0, 1.0 if n > 0 else 1.6)
+		Sfx.haptic(40 if n > 0 else 90, 0.8)
+		if n <= 0:
+			tw.tween_property(_cd_label, "modulate:a", 0.0, 0.5).set_delay(0.25)
+			tw.tween_callback(_cd_label.queue_free)
+
 func _physics_process(_delta: float) -> void:
 	if paused:
 		return
+	if _countdown > 0.0:
+		_tick_countdown(_delta)
+		if _countdown > 0.0:
+			return
 	var p := world.player
 	_dbg_f += 1
 	if "--watershot" in OS.get_cmdline_user_args() and _dbg_f > 20:
@@ -792,6 +835,9 @@ func _store_scene() -> void:
 		others[k].pos = spots[(k - 1) % spots.size()]
 		others[k].heading = randf() * TAU
 	var t := others[0]
+	if "--dmg" in args:      # geliştirme: hasar görüntüsü
+		for k in others.size():
+			others[k].hp = others[k].max_hp * [0.15, 0.4, 0.7, 1.0][k % 4]
 	match kind:
 		"tow":
 			t.pos = Vector2(2, -18)
@@ -819,10 +865,32 @@ func _store_scene() -> void:
 	for k in 20:
 		_sync_camera(1.0)
 
+## Teknenin üstünde yükselip kaybolan hasar sayısı
+func _float_text(at: Vector2, text: String, col: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 96
+	l.pixel_size = 0.012
+	l.outline_size = 18
+	l.modulate = col
+	l.outline_modulate = Color(0, 0, 0, 0.8)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = false
+	l.position = MeshUtil.v3(at, 5.5) + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.5, 0.5))
+	add_child(l)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y + 3.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "modulate:a", 0.0, 1.1).set_delay(0.35)
+	tw.tween_property(l, "outline_modulate:a", 0.0, 1.1).set_delay(0.35)
+	tw.chain().tween_callback(l.queue_free)
+
 func _consume_events() -> void:
 	for e in world.events:
 		match e.type:
 			"hit":
+				if e.amount >= 4.0 and e.ship.in_race():
+					_float_text(e.ship.pos, "-%d" % roundi(e.amount), Color(1.0, 0.35, 0.25) if e.kind == "kaya" else Color(1.0, 0.85, 0.3))
 				if e.ship == world.player and e.amount >= 3.0:
 					Sfx.haptic(clampi(int(e.amount * 4.0), 30, 120), 1.0)
 					_shake = maxf(_shake, clampf(e.amount * 0.05, 0.2, 1.0))
@@ -859,12 +927,14 @@ func _consume_events() -> void:
 				_toast("GİRDAP GELİYOR!", UiTheme.YELLOW, 2.0)
 				Sfx.play("beep", -4.0)
 			"reef":
-				_spawn_effect(e.pos, Color(0.9, 0.95, 1.0), 4.0)
-				_sfx("crash", e.pos, 0.0)
-				_sfx("splash", e.pos, 0.0)
+				_spawn_effect(e.pos, Color(0.9, 0.95, 1.0), clampf(1.5 + e.impact * 0.3, 1.5, 4.0))
+				_sfx("crash", e.pos, -6.0 + clampf(e.impact, 0.0, 6.0))
+				_sfx("splash", e.pos, -4.0)
 				if e.ship == world.player:
-					Sfx.haptic(300, 1.0)
-					_shake = 1.0
+					Sfx.haptic(clampi(int(60 + e.impact * 25.0), 60, 260), 1.0)
+					_shake = maxf(_shake, clampf(0.3 + e.impact * 0.08, 0.3, 1.0))
+					if world.player.hp < world.player.max_hp * 0.35:
+						_toast(tr("GÖVDE AĞIR HASARLI! Kayalıktan uzaklaş"), UiTheme.RED, 1.6)
 			"mine":
 				_spawn_effect(e.pos, Color(1, 0.6, 0.1), SimWorld.MINE_RADIUS)
 				_sfx("boom", e.pos, 0.0)

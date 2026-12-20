@@ -37,6 +37,7 @@ var ability_cd := 0.0
 var ability_t := 0.0                 ## etkin yeteneğin kalan süresi
 var untargetable_t := 0.0            ## halat kesici sonrası
 var spawn_protect := 0.0
+var reef_hit_cd := 0.0
 var stun_t := 0.0                    ## halattan savrulduktan sonra dümen tutmaz (s)
 var elim_rank := 0                   ## 0 = hâlâ yarışta; 8 = ilk elenen
 var elim_time := 0.0

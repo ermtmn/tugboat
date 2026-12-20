@@ -6,6 +6,7 @@ var body: SimBody
 var model: Node3D
 var ring: MeshInstance3D
 var jet: WaterJet
+var smoke: DamageSmoke
 var world: SimWorld                 ## su topunun vurduğu yeri bulmak için
 var _spray_t := 0.0
 var wake: MeshInstance3D
@@ -50,6 +51,9 @@ func setup(b: SimBody) -> void:
 	wake.visible = false
 	add_child(wake)
 	# su topu: köprü üstündeki yangın monitöründen ileri doğru kavisli su jeti
+	smoke = DamageSmoke.new()
+	smoke.position = Vector3(-L * 0.08, 3.3, 0)
+	add_child(smoke)
 	jet = WaterJet.new()
 	jet.position = Vector3(L * 0.12, 2.4, 0)
 	add_child(jet)
@@ -120,18 +124,21 @@ func sync(time: float, delta: float) -> void:
 		return
 	var L: float = b.cls.length
 	var W: float = b.cls.width
-	position = MeshUtil.v3(b.pos, Ocean.height(b.pos.x, b.pos.y) * 0.8)
+	var frac := clampf(b.hp / b.max_hp, 0.0, 1.0)
+	var dmg := 1.0 - frac
+	# hasar: suya gömülür ve yana yatar; %50 altında duman (ADR-0031)
+	position = MeshUtil.v3(b.pos, Ocean.height(b.pos.x, b.pos.y) * 0.8 - dmg * dmg * 0.55)
+	smoke.level = clampf((0.5 - frac) / 0.45, 0.0, 1.0) if b.in_race() else 0.0
 	var tl := Ocean.tilt(b.pos.x, b.pos.y, b.heading, L, W)
 	# hızlanınca baş kalkar, dönüşte dışa yatar
 	var fwd := b.vel.dot(b.forward())
 	var lat := b.vel.dot(b.forward().orthogonal())
 	rotation_order = EULER_ORDER_YXZ
 	rotation = Vector3(0, -b.heading, 0)
-	rotation.z = tl.x * 0.8 + clampf(fwd, 0.0, 14.0) * 0.006
-	rotation.x = -tl.y * 0.8 + clampf(lat, -4.0, 4.0) * 0.025
-	var frac := clampf(b.hp / b.max_hp, 0.0, 1.0)
+	rotation.z = tl.x * 0.8 + clampf(fwd, 0.0, 14.0) * 0.006 - dmg * dmg * 0.05
+	rotation.x = -tl.y * 0.8 + clampf(lat, -4.0, 4.0) * 0.025 + dmg * dmg * 0.16
 	hp_fill.scale = Vector3(maxf(frac, 0.001), 1, 1)
-	hp_fill_mat.albedo_color = Color(0.9, 0.25, 0.2).lerp(Color(0.3, 0.9, 0.3), frac)
+	hp_fill_mat.albedo_color = Color(0.92, 0.22, 0.18) if frac < 0.3 else (Color(1.0, 0.78, 0.15) if frac < 0.6 else Color(0.3, 0.9, 0.35))
 	var spraying := b.ability_active(ShipClasses.ABILITY_WATER) and b.in_race()
 	jet.active = spraying
 	if spraying:
