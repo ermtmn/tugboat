@@ -31,6 +31,7 @@ func _init() -> void:
 	t24_economy()
 	t25_maps()
 	t26_quests_daily()
+	t27_rope_limit()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -553,3 +554,28 @@ func t26_quests_daily() -> void:
 	check(ids.size() == 3, "Q2 aynı görev iki kez çıkmaz")
 	check(Quests.days_between("2026-12-19", "2026-12-20") == 1 and Quests.days_between("2026-12-31", "2027-01-01") == 1, "Q3 gün farkı")
 	check(Maps.week_index(1766275200.0) != Maps.week_index(1766275200.0 + 7 * 86400.0), "Q4 etkinlik her hafta değişir")
+
+
+## ADR-0038: halat lastik gibi uzamaz
+func t27_rope_limit() -> void:
+	var w := empty_world()
+	var a := w.add_ship(ShipClasses.STANDARD, Vector2(0, 0), 0.0, "A", false)
+	var b := w.add_ship(ShipClasses.STANDARD, Vector2(10, 0), 0.0, "B", false)
+	a.spawn_protect = 0.0
+	b.spawn_protect = 0.0
+	var r := SimRope.new()
+	r.owner = a
+	r.target = b
+	r.fmax = a.cls.fmax
+	r.state = SimRope.State.ATTACHED
+	r.length = 10.0
+	a.rope_out = r
+	w.ropes.append(r)
+	var worst := 0.0
+	for i in 180:   # iki tekne de tam gaz zıt yönlere kaçmaya çalışır
+		a.vel = Vector2(-12, 0)
+		b.vel = Vector2(12, 0)
+		w.step(DT)
+		if w.ropes.has(r):
+			worst = maxf(worst, a.pos.distance_to(b.pos) - r.length)
+	check(w.ropes.has(r) and worst <= SimRope.MAX_STRETCH + 0.05, "R1 halat boyunun en fazla 2,5 m üstüne uzar (%.2f)" % worst)

@@ -303,6 +303,7 @@ func step(dt: float) -> void:
 	_integrate(dt)
 	_collide_bodies()
 	_rope_barriers()
+	_rope_limits()   # konum güncellendikten sonra da: halat boyu kesin sınır
 	_collide_static()
 	_sink_on_reefs(dt)
 	_check_end()
@@ -553,6 +554,33 @@ func _update_ropes(dt: float) -> void:
 	for b in bodies:
 		if forces.has(b.id):
 			b.vel += forces[b.id] * b.inv_mass() * dt
+
+## Halat lastik gibi uzamaz (ADR-0038): iki uç arası halat boyu + MAX_STRETCH'i geçemez.
+## Geçerse iki gövde kütleleriyle orantılı geri çekilir ve birbirinden uzaklaşma hızları kesilir.
+func _rope_limits() -> void:
+	for r: SimRope in ropes:
+		if r.state != SimRope.State.ATTACHED:
+			continue
+		var o := r.owner
+		var t := r.target
+		var d := t.pos - o.pos
+		var dist := d.length()
+		var lim := r.length + SimRope.MAX_STRETCH
+		if dist <= lim or dist < 0.001:
+			continue
+		var n := d / dist
+		var wo := o.inv_mass()
+		var wt := t.inv_mass()
+		var w := wo + wt
+		if w <= 0.0:
+			continue
+		var ex := dist - lim
+		o.pos += n * ex * (wo / w)
+		t.pos -= n * ex * (wt / w)
+		var sep := (t.vel - o.vel).dot(n)
+		if sep > 0.0:
+			o.vel += n * sep * (wo / w)
+			t.vel -= n * sep * (wt / w)
 
 func _break_rope(r: SimRope, reason: String) -> void:
 	if not ropes.has(r):

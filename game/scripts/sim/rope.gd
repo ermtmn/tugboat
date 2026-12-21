@@ -14,6 +14,7 @@ const OVERLOAD_BREAK := 0.75
 const BLOCKED_BREAK := 1.0
 const RANGE_BREAK_FACTOR := 2.6
 const TOW_LENGTH := 2.5        ## iki gövde arasında kalan çeki boşluğu (m)
+const MAX_STRETCH := 2.5       ## halat boyunun en fazla bu kadar üstüne uzayabilir; ötesi gergin bağ (ADR-0038)
 
 var owner: SimBody
 var target: SimBody

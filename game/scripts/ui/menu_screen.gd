@@ -536,7 +536,7 @@ func _build_bottom(m: Dictionary) -> void:
 	_boat_btn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_boat_btn.offset_left = m.left
 	_boat_btn.offset_bottom = -m.bottom
-	_boat_btn.offset_top = -m.bottom - 140
+	_boat_btn.offset_top = -m.bottom - 160
 	_boat_btn.offset_right = m.left + 470
 	_boat_btn.pressed.connect(func():
 		Sfx.tap()
@@ -545,7 +545,7 @@ func _build_bottom(m: Dictionary) -> void:
 	var bv := VBoxContainer.new()
 	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bv.add_theme_constant_override("separation", 0)
-	bv.position = Vector2(104, 14)
+	bv.position = Vector2(104, 12)
 	_boat_btn.add_child(bv)
 	# solda tekne simgesi (sarı yuvarlak içinde): "dokun ve römorkörünü seç"
 	var bi := PanelContainer.new()
@@ -556,7 +556,7 @@ func _build_bottom(m: Dictionary) -> void:
 	bisb.content_margin_top = 0
 	bisb.content_margin_bottom = 0
 	bi.add_theme_stylebox_override("panel", bisb)
-	bi.position = Vector2(22, 38)
+	bi.position = Vector2(22, 48)
 	bi.size = Vector2(64, 64)
 	bi.custom_minimum_size = Vector2(64, 64)
 	_boat_btn.add_child(bi)
@@ -565,18 +565,19 @@ func _build_bottom(m: Dictionary) -> void:
 	bis.color = UiTheme.NAVY
 	bis.custom_minimum_size = Vector2(64, 64)
 	bi.add_child(bis)
-	bv.add_child(UiTheme.label("RÖMORKÖR SEÇ", 26, UiTheme.YELLOW, true))
-	_boat_lbl = UiTheme.label("", 46, UiTheme.WHITE, true)
+	bv.add_child(UiTheme.label("RÖMORKÖR SEÇ", 24, UiTheme.YELLOW, true))
+	_boat_lbl = UiTheme.label("", 42, UiTheme.WHITE, true)
 	bv.add_child(_boat_lbl)
 	var ah := HBoxContainer.new()
 	ah.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ah.add_theme_constant_override("separation", 8)
 	bv.add_child(ah)
 	_ab_icon = IconSprite.new()
-	_ab_icon.custom_minimum_size = Vector2(34, 34)
+	_ab_icon.custom_minimum_size = Vector2(30, 30)
+	_ab_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	(_ab_icon as IconSprite).color = UiTheme.YELLOW
 	ah.add_child(_ab_icon)
-	_ab_lbl = UiTheme.label("", 28, Color(1, 1, 1, 0.8))
+	_ab_lbl = UiTheme.label("", 26, Color(1, 1, 1, 0.8))
 	ah.add_child(_ab_lbl)
 	var chg := IconSprite.new()
 	chg.icon_id = "back"
@@ -584,7 +585,7 @@ func _build_bottom(m: Dictionary) -> void:
 	chg.custom_minimum_size = Vector2(30, 30)
 	chg.size = Vector2(30, 30)
 	chg.pivot_offset = Vector2(15, 15)
-	chg.position = Vector2(470 - 56, 55)
+	chg.position = Vector2(470 - 56, 65)
 	chg.color = Color(1, 1, 1, 0.6)
 	_boat_btn.add_child(chg)
 
