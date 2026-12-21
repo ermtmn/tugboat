@@ -749,6 +749,10 @@ func _toast(text: String, col := UiTheme.WHITE, dur := 2.2) -> void:
 	tw.tween_callback(wrap.queue_free)
 
 func _show_end() -> void:
+	for c in toast_box.get_children():   # maç içi uyarılar (ör. "gövde ağır hasarlı") ekranda kalmasın
+		c.queue_free()
+	for r in world.ropes.duplicate():
+		world._break_rope(r, "bitis")
 	_end_shown = true
 	ghost_panel.visible = false
 	pause_layer.visible = false
@@ -1145,7 +1149,7 @@ func _physics_process(_delta: float) -> void:
 	var kb := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
-	p.input_dir = kb.normalized() if kb != Vector2.ZERO else controls.joy
+	p.input_dir = kb.normalized() if kb != Vector2.ZERO and not world.finished else (controls.joy if not world.finished else Vector2.ZERO)
 	var steps := 8 if fast_forward and not world.finished else 1
 	for i in steps:
 		world.step(DT)

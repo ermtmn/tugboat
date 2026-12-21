@@ -292,7 +292,10 @@ func step(dt: float) -> void:
 	time += dt
 	_update_timers(dt)
 	for s in ships:
-		if s.alive and bots.has(s.id) and not s.ghost:
+		if finished:   # maç bitti: kimse sürmez, saldırmaz; tekneler süzülüp durur
+			s.input_dir = Vector2.ZERO
+			s.ability_t = 0.0
+		elif s.alive and bots.has(s.id) and not s.ghost:
 			bots[s.id].update(self, s, dt)
 	_apply_controls(dt)
 	_update_ropes(dt)
@@ -834,7 +837,7 @@ func _explode_mine(m: SimBody) -> void:
 # ------------------------------------------------------------------ hasar ve eleme
 
 func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scale := 1.0) -> void:
-	if not t.in_race() or amount <= 0.0 or t.spawn_protect > 0.0:
+	if finished or not t.in_race() or amount <= 0.0 or t.spawn_protect > 0.0:
 		return
 	amount *= scale
 	if source == t:

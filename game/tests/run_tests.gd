@@ -32,6 +32,7 @@ func _init() -> void:
 	t25_maps()
 	t26_quests_daily()
 	t27_rope_limit()
+	t28_frozen_after_end()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -579,3 +580,24 @@ func t27_rope_limit() -> void:
 		if w.ropes.has(r):
 			worst = maxf(worst, a.pos.distance_to(b.pos) - r.length)
 	check(w.ropes.has(r) and worst <= SimRope.MAX_STRETCH + 0.05, "R1 halat boyunun en fazla 2,5 m üstüne uzar (%.2f)" % worst)
+
+
+## Maç bitince botlar saldırmaz, kimse hasar almaz
+func t28_frozen_after_end() -> void:
+	var w := SimWorld.new()
+	w.setup_match(ShipClasses.STANDARD, "", 2, 5, true)
+	w.hazard_enabled = false
+	var t := 0
+	while not w.finished and t < 60 * 200:
+		w.step(DT)
+		t += 1
+	var hp := {}
+	for sh in w.ships:
+		hp[sh.id] = sh.hp
+	for i in 240:
+		w.step(DT)
+	var same := true
+	for sh in w.ships:
+		if not is_equal_approx(sh.hp, hp[sh.id]):
+			same = false
+	check(w.finished and same, "B1 maç bittikten sonra kimse hasar almaz")
