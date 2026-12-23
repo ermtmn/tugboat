@@ -8,6 +8,16 @@ var rng := RandomNumberGenerator.new()
 var shots := ""
 var skill := 1.0
 var seen_ui := {}
+## Oyuncu tipleri (--robotprofil acemi|normal|usta): tepki süresi, nişan şaşması, mayın/girdap dikkati, halat ve su topu isteği,
+## kayalık payı, çırpınmayı bilme, ustalık (savurma, zayıf hedef seçme, liman ve tekne değiştirme)
+const TYPES := {
+	"acemi": {"tmin": 0.5, "tmax": 0.95, "aim": 0.75, "mine": 0.3, "rope": 0.3, "water": 0.25, "reef": 3.5, "wig": 0.3, "pro": 0.0},
+	"normal": {"tmin": 0.22, "tmax": 0.4, "aim": 0.25, "mine": 0.75, "rope": 0.6, "water": 1.0, "reef": 7.0, "wig": 1.0, "pro": 0.0},
+	"usta": {"tmin": 0.13, "tmax": 0.22, "aim": 0.08, "mine": 0.97, "rope": 0.95, "water": 1.0, "reef": 8.0, "wig": 1.0, "pro": 1.0},
+	"pasif": {"tmin": 0.5, "tmax": 0.9, "aim": 0.0, "mine": 0.0, "rope": 0.0, "water": 0.0, "reef": 0.0, "wig": 0.0, "pro": 0.0},   # hiçbir şeye dokunmaz
+}
+var ty: Dictionary = TYPES.normal
+var tyname := "normal"
 
 func out(kind: String, msg: String) -> void:
 	print("R|%s|%.1f|%s" % [kind, t, msg])
@@ -18,6 +28,20 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	if "--robotseed" in a:
 		rng.seed = int(a[a.find("--robotseed") + 1])
+	if "--robotprofil" in a:
+		tyname = a[a.find("--robotprofil") + 1]
+		ty = TYPES[tyname]
+	if "--robotkupa" in a:   # ileri aşama: bu kupa ve seviyede başlat
+		Profile.trophies = int(a[a.find("--robotkupa") + 1])
+		Profile.best_trophies = Profile.trophies
+		Profile.matches = 40
+		Profile.name_asked = true
+		var lg := int(Economy.league(Profile.trophies).index)
+		var lv := [5, 9, 13, 18, 22, 25][lg] as int
+		Profile.xp = 0
+		for L in range(1, lv): Profile.xp += Profile.need(L)
+		Profile.road_claimed = lv
+		Profile.upgrades = {"motor": mini(lg, 5), "zirh": mini(lg, 5), "vinc": mini(lg, 5)}
 	if "--robotshots" in a:
 		shots = a[a.find("--robotshots") + 1]
 	# başsız kipte --resolution yok sayılıyor (kare ekran çıkıyordu): telefon/iPad boyutunu biz veririz
@@ -231,7 +255,17 @@ func lobby(k: int) -> void:
 					await tap(b2, "geliştir " + u); await wait(0.4)
 					out("İLERLEME", "%d. maçtan sonra geliştirme alındı (%d para)" % [Profile.matches, c])
 		await close_dlg("gelistir")
-	await tap(find_btn(tr("OYNA")), "OYNA")
+	if ty.pro > 0.0 and k >= 2:   # deneyimli oyuncu açılan liman ve tekneleri dener
+		var ms := Maps.ORDER.filter(func(x): return Maps.unlock_level(x) <= Profile.level().level)
+		Profile.map = ms[k % ms.size()]
+		var cs := ShipClasses.ORDER.filter(func(x): return Economy.unlock_level("class", x) <= Profile.level().level)
+		Profile.cls = cs[(k / 2) % cs.size()]
+	var ob := find_btn(tr("OYNA"))
+	if tyname == "acemi" and k % 3 == 0 and ob != null:   # sabırsız: iki kez üst üste basar
+		var op := ob.get_global_rect().get_center()
+		touch(3, op, true); touch(3, op, false)
+	if scr() is MenuScreen and is_instance_valid(ob) and not (tyname == "acemi" and k % 3 == 0):
+		await tap(ob, "OYNA")
 	await wait(1.4)
 
 ## Ad penceresi açıksa bir insan gibi adını yazar; bağlantı yoksa kapatır
@@ -294,6 +328,19 @@ func play(g: GameScene, k: int) -> void:
 		if t - began > 200.0:
 			out("HATA", tag + " bitmedi"); break
 		var dt := get_process_delta_time()
+		if k == 4 and w.time > 12.0 and not shot_done.has("bg"):   # telefon çaldı: oyun arka plana gidip gelir
+			shot_done.bg = 1
+			if joy_on: touch(1, home, false); joy_on = false
+			var wt := w.time
+			g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			await wait(5.0)
+			if w.time - wt > 0.5: out("HATA", "arka planda maç %.1f sn ilerledi" % (w.time - wt))
+			g.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+			await audit("duraklatma")
+			await tap(find_btn(tr("DEVAM")), "DEVAM")
+			continue
+		if tyname == "pasif": continue
+		if tyname == "acemi" and w.time < 2.5: continue   # ne yapacağını anlamaya çalışıyor
 		for tw in g.toast_box.get_children():
 			for l in tw.find_children("*", "Label", true, false):
 				if not m.toasts.has(l.text): m.toasts[l.text] = w.time
@@ -326,30 +373,39 @@ func play(g: GameScene, k: int) -> void:
 		was_att = att
 		if p.vel.length() < 0.8 and want.length() > 0.5: m.stuck += dt
 		if t >= next_think:
-			next_think = t + (rng.randf_range(0.22, 0.4) if not hooked else 0.13)   # insan tepki süresi
+			next_think = t + (rng.randf_range(ty.tmin, ty.tmax) if not hooked else maxf(0.13, ty.tmin * 0.6))   # insan tepki süresi
+			var bs := c._buttons()
 			var rd := reef_dir(w, p.pos)
 			vis.sort_custom(func(x, y): return x.pos.distance_to(p.pos) < y.pos.distance_to(p.pos))
 			target = vis[0] if not vis.is_empty() else null
+			if ty.pro > 0.0:   # menzildeki en zayıf tekne
+				for o in vis:
+					if o.pos.distance_to(p.pos) < p.cls.rope_range * 0.85 and o.hp < target.hp * 0.7: target = o
 			if hooked:
 				wig = -wig
-				want = (-rd.normalized()).rotated(wig * 1.5)
+				want = (-rd.normalized()).rotated(wig * 1.5 if ty.wig >= 1.0 else rng.randf_range(-1.2, 1.2))
 			elif att and p.rope_out.target.is_ship():
 				var trd := reef_dir(w, p.pos)
+				var ot: SimBody = p.rope_out.target
+				if ty.pro > 0.0 and reef_dir(w, ot.pos).length() < 7.0 and ot.vel.dot(trd.normalized()) > 3.0:
+					finger(2, c.get_global_transform_with_canvas() * bs.rope.c)   # kayaya savur
 				want = trd.normalized() if trd.length() > 9.0 else trd.normalized().rotated(1.75)
-			elif rd.length() < 7.0:
+			elif rd.length() < ty.reef:
 				want = (-rd.normalized() + (Vector2(0, 6) - p.pos).normalized() * 0.6).normalized()
 			elif target != null:
-				want = (target.pos - p.pos).normalized().rotated(rng.randf_range(-0.25, 0.25))
+				want = (target.pos - p.pos).normalized().rotated(rng.randf_range(-ty.aim, ty.aim))
 			else:
 				want = (Vector2(0, 6) - p.pos).normalized()   # kimse yok: ortaya
 			for b in w.bodies:
-				if b.alive and b.kind == SimBody.Kind.MINE and b.pos.distance_to(p.pos) < 6.0 and rng.randf() < 0.75:
+				if b.alive and b.kind == SimBody.Kind.MINE and b.pos.distance_to(p.pos) < 6.0 and rng.randf() < ty.mine:
 					want = (want + (p.pos - b.pos).normalized() * 1.4).normalized()
-			var bs := c._buttons()
-			if target != null and not att and not hooked and p.rope_cd <= 0.0 and p.pos.distance_to(target.pos) < p.cls.rope_range * 0.85 and rng.randf() < 0.6:
+			if w.hazard.state != "idle" and p.pos.distance_to(w.hazard.pos) < w.hazard.r + 4.0 and rng.randf() < ty.mine:
+				want = (p.pos - w.hazard.pos).normalized()
+			var close: float = 1.15 if tyname == "acemi" else 0.85
+			if target != null and (p.rope_out == null or ty.wig < 1.0) and not att and not hooked and p.rope_cd <= 0.0 and p.pos.distance_to(target.pos) < p.cls.rope_range * close and rng.randf() < ty.rope:
 				m.rope += 1
 				finger(2, c.get_global_transform_with_canvas() * (bs.rope.c + Vector2(rng.randf_range(-50, 50), rng.randf_range(-50, 50))))
-			elif target != null and p.ability_cd <= 0.0 and p.pos.distance_to(target.pos) < 8.5 and absf(p.forward().angle_to(target.pos - p.pos)) < 0.6:
+			elif target != null and p.ability_cd <= 0.0 and p.pos.distance_to(target.pos) < 8.5 and rng.randf() < ty.water and absf(p.forward().angle_to(target.pos - p.pos)) < 0.6:
 				finger(2, c.get_global_transform_with_canvas() * bs.ability.c)
 		cur = cur.move_toward(want, dt * 7.0)
 		var base: Vector2 = c.get_global_transform_with_canvas() * home
@@ -359,12 +415,13 @@ func play(g: GameScene, k: int) -> void:
 		if want.length() > 0.5 and w.time > 2.0 and c.joy.length() < 0.05 and cur.length() > 0.5:
 			m.drops += 1
 		if k == 0 and w.time > 3.0: await audit("egitim")
+		m.near = m.get("near", 0.0) + (dt if vis.any(func(o): return o.pos.distance_to(p.pos) < 20.0) else 0.0)
 		if k >= 1 and w.time > 6.0: await audit("mac")
 	if joy_on: touch(1, home, false)
 	var tl := []
 	for x in m.toasts: tl.append("%s@%.0f" % [x, m.toasts[x]])
 	if not is_instance_valid(g): return
-	out("MAÇ", "%s %s rakip=%s sıra=%d eleme=%d süre=%.0f halat=%d/%d ilkYakalama=%.0f yakalı=%.0fsn kimseYok=%.0fsn takılı=%.0fsn joyKopma=%d ölüm=%s hasar=%s" % [tag, g.config.get("map", ""), ["Kolay", "Orta", "Zor"][w.difficulty], p.elim_rank, p.stat_elims, w.time, m.hit, m.rope, m.first, m.hooked, m.blind_max, m.stuck, m.drops, m.cause, str(p.dmg_by).replace(" ", "")])
+	out("MAÇ", "%s %s tekne=%s lig=%d yakın=%.0f rakip=%s sıra=%d eleme=%d süre=%.0f halat=%d/%d ilkYakalama=%.0f yakalı=%.0fsn kimseYok=%.0fsn takılı=%.0fsn joyKopma=%d ölüm=%s hasar=%s" % [tag, g.config.get("map", ""), p.cls.get("name", "?"), Economy.league_index(Profile.trophies), m.get("near", 0.0), ["Kolay", "Orta", "Zor"][w.difficulty], p.elim_rank, p.stat_elims, w.time, m.hit, m.rope, m.first, m.hooked, m.blind_max, m.stuck, m.drops, m.cause, str(p.dmg_by).replace(" ", "")])
 	if k < 3: out("MESAJ", tag + ": " + " / ".join(tl))
 
 func finish(g: GameScene, k: int) -> void:
