@@ -58,11 +58,11 @@ func _build(c: VBoxContainer) -> void:
 		av.add_child(own)
 	else:
 		var buy := UiTheme.button((tr("SATIN AL  %s") % Store.price) if Store.available() else tr("ŞU AN KULLANILAMIYOR"),
-			UiTheme.ORANGE if Store.available() else UiTheme.NAVY_LIGHT, 36, Vector2(0, 100))
+			UiTheme.ORANGE if Store.available() else UiTheme.NAVY_LIGHT, 36, Vector2(0, 116))
 		buy.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		buy.pressed.connect(func(): Store.buy())
 		av.add_child(buy)
-	var rs := UiTheme.button("SATIN ALMALARI GERİ YÜKLE", UiTheme.NAVY_LIGHT, 24, Vector2(0, 64))
+	var rs := UiTheme.button("SATIN ALMALARI GERİ YÜKLE", UiTheme.NAVY_LIGHT, 24, Vector2(0, 104))
 	rs.pressed.connect(func(): Store.restore())
 	av.add_child(rs)
 	# bedava para
@@ -85,7 +85,7 @@ func _build(c: VBoxContainer) -> void:
 	ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fv.add_child(ll)
 	if left > 0:
-		var b := UiDialog.offer_button("AL" if Profile.remove_ads else "İZLE VE AL", UiTheme.GREEN, Vector2(340, 96), 34)
+		var b := UiDialog.offer_button("AL" if Profile.remove_ads else "İZLE VE AL", UiTheme.GREEN, Vector2(340, 116), 34)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.pressed.connect(func():
 			b.disabled = true

@@ -7,6 +7,8 @@ var last_config := {}
 var _lang := ""
 
 func _ready() -> void:
+	if "--robot" in OS.get_cmdline_user_args():   # sanal oyuncu denemesi (scripts/dev/robot.gd)
+		add_child(load("res://scripts/dev/robot.gd").new())
 	get_tree().root.theme = UiTheme.theme()
 	_lang = Profile.lang
 	Profile.changed.connect(func():

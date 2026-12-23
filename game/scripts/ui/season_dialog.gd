@@ -83,7 +83,7 @@ func _build(c: VBoxContainer) -> void:
 	wv.add_child(UiTheme.label("HAFTALIK LİG ÖDÜLÜ", 32, UiTheme.WHITE, true))
 	if Profile.week_reward > 0:
 		wv.add_child(UiTheme.label("Geçen haftanın ödülü hazır", 26, UiTheme.GREEN, true))
-		var tk := UiTheme.button(tr("AL  +%d") % Profile.week_reward, UiTheme.GREEN, 34, Vector2(280, 90))
+		var tk := UiTheme.button(tr("AL  +%d") % Profile.week_reward, UiTheme.GREEN, 34, Vector2(280, 112))
 		tk.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		tk.pressed.connect(func():
 			Profile.claim_week()

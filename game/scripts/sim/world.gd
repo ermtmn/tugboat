@@ -55,6 +55,8 @@ var hazard_enabled := true
 var map_id := Maps.DEFAULT
 var map_def: Dictionary = Maps.DATA[Maps.DEFAULT]
 var mods := {}
+## Yeni oyuncuya destek 0..1 (ADR-0041): oyuncu daha az hasar alır, rakipler daha çabuk batar
+var ease := 0.0
 var wind := Vector2.ZERO           ## m/s² tüm teknelere (fırtına)
 var _wind_t := 0.0
 var hazard := {"state": "idle", "t": 8.0, "pos": Vector2.ZERO, "r": HAZARD_RADIUS}
@@ -101,6 +103,7 @@ const WATER_FORCE := 30.0
 func setup_match(player_class: String, player_perk: String, diff: int, seed_: int, player_is_bot := false, opts := {}) -> void:
 	rng.seed = seed_
 	difficulty = diff
+	ease = 0.0 if player_is_bot else clampf(float(opts.get("ease", 0.0)), 0.0, 1.0)
 	map_id = String(opts.get("map", Maps.DEFAULT))
 	map_def = Maps.get_map(map_id)
 	mods = opts.get("mods", {})
@@ -133,6 +136,9 @@ func setup_match(player_class: String, player_perk: String, diff: int, seed_: in
 				# eğitim (ADR-0035): botlar yarı dayanıklı, güçlendirmesiz
 				s.cls = ShipClasses.stats(cid, "")
 				s.max_hp *= TUTORIAL_BOT_HP
+				s.hp = s.max_hp
+			elif ease > 0.0:
+				s.max_hp *= 1.0 - 0.2 * ease
 				s.hp = s.max_hp
 		s.color = SHIP_COLORS[i % SHIP_COLORS.size()]
 		s.spawn_protect = SPAWN_PROTECT
@@ -253,6 +259,8 @@ func select_target(s: SimBody) -> SimBody:
 				continue
 			if s.ghost and b.is_ship():
 				continue
+			if tutorial and s.is_player and not b.is_ship():
+				continue   # eğitim "kanca rakibe takılır" diyor: şamandıra/mayına gitmesin (ADR-0041)
 			var d := s.pos.distance_to(b.pos)
 			if d > rng_:
 				continue
@@ -841,6 +849,9 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 	if finished or not t.in_race() or amount <= 0.0 or t.spawn_protect > 0.0:
 		return
 	amount *= scale
+	if ease > 0.0:
+		amount *= (1.0 - 0.45 * ease) if t.is_player else (1.0 + 0.35 * ease if source != null and source.is_player else 1.0)
+	t.dmg_by[kind] = float(t.dmg_by.get(kind, 0.0)) + amount
 	if source == t:
 		source = null
 	if source == null and kind != "carpisma":

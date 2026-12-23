@@ -54,7 +54,7 @@ func _build(c: VBoxContainer) -> void:
 	bh.add_theme_constant_override("separation", 18)
 	c.add_child(bh)
 	if st.can:
-		var take := UiTheme.button(tr("AL  +%d") % int(st.amount), UiTheme.GREEN, 34, Vector2(300, 88))
+		var take := UiTheme.button(tr("AL  +%d") % int(st.amount), UiTheme.GREEN, 34, Vector2(300, 112))
 		take.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		take.pressed.connect(func():
 			Profile.claim_daily(false)
@@ -63,7 +63,7 @@ func _build(c: VBoxContainer) -> void:
 			refresh())
 		bh.add_child(take)
 		if Profile.offer_left("daily_double") > 0:
-			var dbl := UiDialog.offer_button(tr("2 KAT AL  +%d") % (int(st.amount) * 2), UiTheme.PURPLE, Vector2(380, 88), 32)
+			var dbl := UiDialog.offer_button(tr("2 KAT AL  +%d") % (int(st.amount) * 2), UiTheme.PURPLE, Vector2(400, 112), 32)
 			dbl.pressed.connect(func():
 				dbl.disabled = true
 				if await Ads.rewarded("daily_double"):
@@ -114,7 +114,7 @@ func _build(c: VBoxContainer) -> void:
 			ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(ok)
 		elif int(q.prog) >= int(d.goal):
-			var b := UiTheme.button(tr("AL  +%d") % int(d.coins), UiTheme.GREEN, 30, Vector2(240, 80))
+			var b := UiTheme.button(tr("AL  +%d") % int(d.coins), UiTheme.GREEN, 30, Vector2(250, 100))
 			b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			var qi := i
 			b.pressed.connect(func():

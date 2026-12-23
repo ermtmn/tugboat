@@ -679,13 +679,13 @@ func _build_hud() -> void:
 	gh.alignment = BoxContainer.ALIGNMENT_CENTER
 	gh.add_theme_constant_override("separation", 20)
 	gv.add_child(gh)
-	var ff := UiTheme.button("SONUCU GÖR", UiTheme.TEAL, 34, Vector2(320, 96))
+	var ff := UiTheme.button("SONUCU GÖR", UiTheme.TEAL, 34, Vector2(340, 116))
 	ff.pressed.connect(func():
 		ghost_panel.visible = false
 		world.finish_now()
 		_consume_events())
 	gh.add_child(ff)
-	var rs := UiTheme.button("TEKRAR", UiTheme.ORANGE, 34, Vector2(260, 96))
+	var rs := UiTheme.button("TEKRAR", UiTheme.ORANGE, 34, Vector2(280, 116))
 	rs.pressed.connect(func(): _abandon(restart))
 	gh.add_child(rs)
 	ghost_panel.visible = false
@@ -988,12 +988,12 @@ func _gain_chip(parent: Control, icon: String, col: Color, text: String) -> Labe
 
 ## Ödüllü teklif: Reklamsız pakette video simgesi yerine doğrudan "AL"
 func _offer_button(text: String, col: Color) -> Button:
-	var b := UiTheme.button(text, col, 30, Vector2(290, 84))
+	var b := UiTheme.button(text, col, 30, Vector2(320, 112))
 	if not Profile.remove_ads:
 		var ic := IconSprite.new()
 		ic.icon_id = "video"
 		ic.color = UiTheme.WHITE
-		ic.position = Vector2(14, 22)
+		ic.position = Vector2(16, 36)
 		ic.size = Vector2(40, 40)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(ic)
@@ -1280,6 +1280,9 @@ func _float_text(at: Vector2, text: String, col: Color) -> void:
 var _low_hp_warn := -100.0
 
 func _consume_events() -> void:
+	if _end_shown:   # sonuç ekranında maç içi uyarı ("GİRDAP GELİYOR!") çıkmasın
+		world.events.clear()
+		return
 	for e in world.events:
 		match e.type:
 			"hit":

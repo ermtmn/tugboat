@@ -52,6 +52,7 @@ var stat_elims := 0
 var stat_hazard_assists := 0
 var stat_ropes := 0
 var stat_water_hits := 0
+var dmg_by := {}                 ## tür → alınan hasar (denge ölçümü)
 var paint := "klasik"
 var upgrades := {}               ## geliştirme kademeleri (görünüm için)
 var water_hit_ids := {}

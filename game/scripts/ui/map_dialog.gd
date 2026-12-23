@@ -11,7 +11,7 @@ func _build(c: VBoxContainer) -> void:
 	var ev_open: bool = int(Profile.level().level) >= Maps.EVENT_LEVEL
 	# etkinlik şeridi
 	var eb := Button.new()
-	eb.custom_minimum_size = Vector2(0, 120)
+	eb.custom_minimum_size = Vector2(0, 144)
 	var sel_ev: bool = Profile.event_mode and ev_open
 	_style(eb, ev.color, sel_ev)
 	c.add_child(eb)
@@ -28,7 +28,7 @@ func _build(c: VBoxContainer) -> void:
 	var ev_v := VBoxContainer.new()
 	ev_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ev_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ev_v.add_theme_constant_override("separation", -4)
+	ev_v.add_theme_constant_override("separation", -14)
 	ev_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	eh.add_child(ev_v)
 	var left := Maps.event_seconds_left()
@@ -68,7 +68,7 @@ func _style(b: Button, col: Color, sel: bool) -> void:
 func _map_card(id: String) -> Control:
 	var md := Maps.get_map(id)
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(520, 300)
+	b.custom_minimum_size = Vector2(520, 312)
 	_style(b, md.color, Profile.map == id and not Profile.event_mode)
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -124,7 +124,7 @@ func _preview(id: String) -> Control:
 		w.hazard.pos = Vector2(-20, 10)
 	var mm := Minimap.new()
 	mm.world = w
-	mm.custom_minimum_size = Vector2(0, 150)
+	mm.custom_minimum_size = Vector2(0, 128)
 	mm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if w.map_def.get("night", false):
 		mm.modulate = Color(0.45, 0.5, 0.8)

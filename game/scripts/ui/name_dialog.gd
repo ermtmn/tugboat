@@ -34,7 +34,7 @@ func _ready() -> void:
 	var t := UiTheme.label("KAPTAN ADIN", 56, UiTheme.YELLOW, true, 12)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var cancel := IconButton.make("close", UiTheme.NAVY_LIGHT, Vector2(96, 96))
+	var cancel := IconButton.make("close", UiTheme.NAVY_LIGHT, Vector2(112, 112))
 	cancel.pressed.connect(func():
 		DisplayServer.virtual_keyboard_hide()
 		done.emit(false)

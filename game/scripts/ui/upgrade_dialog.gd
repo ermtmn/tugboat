@@ -55,7 +55,7 @@ func _build(c: VBoxContainer) -> void:
 			h.add_child(mx)
 		else:
 			var can := Profile.coins >= cost
-			var b := UiTheme.button("", UiTheme.GREEN if can else UiTheme.NAVY_LIGHT, 32, Vector2(260, 90))
+			var b := UiTheme.button("", UiTheme.GREEN if can else UiTheme.NAVY_LIGHT, 32, Vector2(260, 112))
 			var bh := UiDialog.coin_pill(cost, 34)
 			bh.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 			bh.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -77,7 +77,7 @@ func _build(c: VBoxContainer) -> void:
 	# tek satır, yana kaydırılır: standart boyalar + kazanılmış sezon boyaları (sezon boyaları başta)
 	var sc := ScrollContainer.new()
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(0, 168)
+	sc.custom_minimum_size = Vector2(0, 204)
 	c.add_child(sc)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -93,7 +93,7 @@ func _swatch(p: Array) -> Control:
 	var owned := Profile.owned_paints.has(id)
 	var sel := Profile.paint == id
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(160, 150)
+	b.custom_minimum_size = Vector2(224, 186)
 	b.focus_mode = Control.FOCUS_NONE
 	var sb := UiTheme.box(Color(1, 1, 1, 0.07), 22)
 	if sel:
@@ -121,7 +121,7 @@ func _swatch(p: Array) -> Control:
 	var nl := UiTheme.label(p[1], 18, Color(1, 1, 1, 0.8), true)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nl.custom_minimum_size = Vector2(140, 0)
+	nl.custom_minimum_size = Vector2(212, 0)
 	v.add_child(nl)
 	if owned:
 		var s := UiTheme.label("SEÇİLİ" if sel else "SEÇ", 20, UiTheme.YELLOW if sel else UiTheme.WHITE, true)

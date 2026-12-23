@@ -75,8 +75,8 @@ func _ready() -> void:
 	_refresh()
 	Online.name_changed.connect(_refresh)
 	Sfx.music("menu")
-	# ilk açılışta kaptan adını sor (bir kez; sonra profil kartından değiştirilir)
-	if Online.player_name == "" and not Profile.name_asked and not "--shot" in OS.get_cmdline_user_args():
+	# kaptan adını eğitim maçından sonra sor: önce oynasın (bir kez; sonra profil kartından değiştirilir)
+	if Profile.matches > 0 and Online.player_name == "" and not Profile.name_asked and not "--shot" in OS.get_cmdline_user_args():
 		Profile.name_asked = true
 		Profile.save()
 		call_deferred("add_child", NameDialog.new())
@@ -252,7 +252,7 @@ func _build_top(m: Dictionary) -> void:
 	var prof := Button.new()
 	UiTheme.style_glass_button(prof)
 	prof.position = Vector2(m.left, m.top)
-	prof.custom_minimum_size = Vector2(430, 96)
+	prof.custom_minimum_size = Vector2(430, 108)
 	prof.pressed.connect(func():
 		Sfx.tap()
 		add_child(NameDialog.new()))
@@ -260,7 +260,7 @@ func _build_top(m: Dictionary) -> void:
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_theme_constant_override("separation", 16)
-	h.position = Vector2(14, 12)
+	h.position = Vector2(14, 14)
 	prof.add_child(h)
 	var badge := PanelContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -283,7 +283,7 @@ func _build_top(m: Dictionary) -> void:
 	badge.add_child(_level_lbl)
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", -4)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
 	_profile_name = UiTheme.label("", 34, UiTheme.WHITE, true)
@@ -303,12 +303,12 @@ func _build_top(m: Dictionary) -> void:
 	# profilin altında: lig ve kupa (dokununca lig tablosu)
 	_league_btn = Button.new()
 	UiTheme.style_glass_button(_league_btn)
-	_league_btn.position = Vector2(m.left, m.top + 108)
-	_league_btn.custom_minimum_size = Vector2(430, 76)
+	_league_btn.position = Vector2(m.left, m.top + 120)
+	_league_btn.custom_minimum_size = Vector2(430, 92)
 	_league_btn.pressed.connect(func(): _open(LeagueDialog.new()))
 	_lobby.add_child(_league_btn)
 	var lh2 := HBoxContainer.new()
-	lh2.position = Vector2(18, 10)
+	lh2.position = Vector2(18, 18)
 	lh2.add_theme_constant_override("separation", 12)
 	lh2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_league_btn.add_child(lh2)
@@ -327,7 +327,7 @@ func _build_top(m: Dictionary) -> void:
 	_coin_btn.offset_top = m.top
 	_coin_btn.offset_left = -150
 	_coin_btn.offset_right = 150
-	_coin_btn.offset_bottom = m.top + 84
+	_coin_btn.offset_bottom = m.top + 100
 	_coin_btn.pressed.connect(func(): _open(ShopDialog.new()))
 	_lobby.add_child(_coin_btn)
 	var chh := HBoxContainer.new()
@@ -376,7 +376,7 @@ func _build_top(m: Dictionary) -> void:
 	var lg := ButtonGroup.new()
 	var cur := TranslationServer.get_locale().substr(0, 2)
 	for code in ["tr", "en"]:
-		var b := _pill(code.to_upper(), lg, cur == code, Vector2(88, 82))
+		var b := _pill(code.to_upper(), lg, cur == code, Vector2(96, 92))
 		var c: String = code
 		b.toggled.connect(func(on_: bool):
 			if on_ and c != TranslationServer.get_locale().substr(0, 2):
@@ -414,13 +414,13 @@ func _build_side(m: Dictionary) -> void:
 	if Profile.matches == 0:
 		return   # eğitimden önce sade lobi
 	var v := VBoxContainer.new()
-	v.position = Vector2(m.left, m.top + 200)
+	v.position = Vector2(m.left, m.top + 224)
 	v.add_theme_constant_override("separation", 12)
 	_lobby.add_child(v)
 	for it in SIDE:
 		var b := Button.new()
 		UiTheme.style_glass_button(b)
-		b.custom_minimum_size = Vector2(300, 78)
+		b.custom_minimum_size = Vector2(300, 104)
 		v.add_child(b)
 		var h := HBoxContainer.new()
 		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -436,6 +436,7 @@ func _build_side(m: Dictionary) -> void:
 		h.add_child(l)
 		# kırmızı nokta: alınacak ödül var
 		var dot := PanelContainer.new()
+		dot.name = "Dot"
 		dot.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.RED, 18))
 		dot.custom_minimum_size = Vector2(36, 36)
 		dot.position = Vector2(300 - 30, -8)
@@ -610,6 +611,7 @@ func _build_bottom(m: Dictionary) -> void:
 	_lobby.add_child(rv)
 	if Profile.matches == 0:
 		var hint := UiTheme.label("İlk maçın eğitim: adım adım öğreteceğiz", 26, Color(1, 1, 1, 0.85), true)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		rv.add_child(hint)
 		rv.move_child(hint, 0)
@@ -694,7 +696,7 @@ func _build_picker(m: Dictionary) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
 	root.add_child(top)
-	var back := IconButton.make("back", UiTheme.NAVY_LIGHT, Vector2(96, 96))
+	var back := IconButton.make("back", UiTheme.NAVY_LIGHT, Vector2(112, 112))
 	UiTheme.style_glass_button(back)
 	back.pressed.connect(func(): _show_picker(false))
 	top.add_child(back)
@@ -721,6 +723,7 @@ func _build_picker(m: Dictionary) -> void:
 	var wn := UiTheme.label("+ her römorkörde su topu", 22, Color(0.6, 0.9, 1.0, 0.85))
 	pl.add_child(wn)
 	bottom.add_child(pl)
+	pl.visible = get_viewport_rect().size.x >= 2150.0   # iPad'de (4:3) yer yok: TAMAM ekrandan taşıyordu (ADR-0041)
 	var abg := ButtonGroup.new()
 	for a in ShipClasses.PERK_ORDER:
 		bottom.add_child(_make_perk_chip(a, abg))
@@ -827,7 +830,7 @@ func _make_card(id: String, g: ButtonGroup) -> Control:
 		var ln := UiTheme.label(r[1], 24, Color(1, 1, 1, 0.85))
 		ln.custom_minimum_size = Vector2(150, 0)
 		grid.add_child(ln)
-		var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(110, 18))
+		var bar := UiTheme.bar(UiTheme.YELLOW, Vector2(36, 18))   # dar ekranda (iPad, SE) kısalır
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(bar)
@@ -931,7 +934,7 @@ func _make_perk_chip(a: String, g: ButtonGroup) -> Control:
 	b.button_group = g
 	b.button_pressed = Profile.perk == a
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(250, 96)
+	b.custom_minimum_size = Vector2(334, 108)
 	UiTheme.style_glass_button(b)
 	var sel := UiTheme.box(UiTheme.PURPLE, 24, 6, UiTheme.PURPLE.darkened(0.4))
 	for k in ["pressed", "hover_pressed"]:

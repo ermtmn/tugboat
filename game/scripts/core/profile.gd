@@ -33,6 +33,7 @@ var daily_streak := 0            ## art arda alınan gün sayısı (0..7, 7'den 
 var offer_date := ""
 var offer_counts := {}
 var remove_ads := false
+var bad_streak := 0              ## üst üste ilk 4 dışında biten maç
 var notify := true                ## yerel bildirimler açık mı (ayar)
 var notify_asked := false
 # aylık sezon ve haftalık lig ödülü (ADR-0040)
@@ -182,6 +183,7 @@ func config(event := false) -> Dictionary:
 	var d: int = 0 if matches <= WARMUP_MATCHES else int(lg.bot_diff)
 	var c := {"class": cls, "perk": perk, "difficulty": d, "tutorial": matches == 0,
 		"map": Maps.DEFAULT if matches == 0 else map, "upgrades": upgrades.duplicate(), "paint": paint,
+		"ease": ease_now(),
 		"bot_upgrades": 0 if matches <= WARMUP_MATCHES else int(lg.bot_upg)}
 	if event and matches > 0:
 		var ev := Maps.current_event()
@@ -195,7 +197,12 @@ const WARMUP_MATCHES := 3
 # ------------------------------------------------------------------ seviye
 
 ## Seviye n'den n+1'e geçmek için gereken XP
+## İlk seviyeler hızlı: yeni oyuncu ilk 10 maçta 3–4 yeni şey açsın (ADR-0041)
+const EARLY_NEED := [40, 70, 110, 160, 220]
+
 static func need(level: int) -> int:
+	if level <= EARLY_NEED.size():
+		return EARLY_NEED[level - 1]
 	return 100 + (level - 1) * 50
 
 static func level_of(total: int) -> Dictionary:
@@ -245,6 +252,7 @@ func add_match(r: Dictionary) -> Dictionary:
 		if int(q.prog) >= int(d.goal):
 			done.append(q.id)
 	since_interstitial += 1
+	bad_streak = 0 if int(r.rank) <= 4 else mini(bad_streak + 1, 4)
 	# seviye ödülleri (para ödülleri hemen eklenir; diğerleri seviyeyle açılır)
 	var after := level()
 	var rewards := []
@@ -280,7 +288,15 @@ func add_match(r: Dictionary) -> Dictionary:
 
 # ------------------------------------------------------------------ açılanlar
 
-const EXTRA_KEYS := ["notify", "notify_asked", "season_id", "season_pts", "season_step", "week_id", "week_matches", "week_reward"]
+## Yeni oyuncuya destek (0..1): ısınmada tam, 250 kupaya kadar (Gümüş'ün ortası) yavaşça biter.
+## Üst üste kötü biten maçlarda biraz geri gelir (ADR-0041).
+func ease_now() -> float:
+	if "--noease" in OS.get_cmdline_user_args():   # geliştirme: sanal oyuncuyla desteksiz ölçüm
+		return 0.0
+	var e := 1.0 if matches <= WARMUP_MATCHES else clampf(1.0 - float(trophies) / 250.0, 0.0, 1.0) * 0.7
+	return clampf(e + 0.2 * maxi(bad_streak - 1, 0), 0.0, 1.0)
+
+const EXTRA_KEYS := ["bad_streak", "notify", "notify_asked", "season_id", "season_pts", "season_step", "week_id", "week_matches", "week_reward"]
 
 ## Yeni ay → sezon sıfırlanır (kazanılan boyalar kalır). Geri alınan saat sezonu değiştirmez.
 func ensure_season() -> void:

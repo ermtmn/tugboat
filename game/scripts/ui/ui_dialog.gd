@@ -34,7 +34,7 @@ func _ready() -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	_head_extra(head)
-	var x := IconButton.make("close", UiTheme.RED, Vector2(96, 96))
+	var x := IconButton.make("close", UiTheme.RED, Vector2(116, 116))
 	x.pressed.connect(close)
 	head.add_child(x)
 	refresh()
@@ -107,7 +107,7 @@ static func card(col := Color(1, 1, 1, 0.07), radius := 24) -> PanelContainer:
 	return p
 
 ## Ödüllü teklif düğmesi: Reklamsız pakette video simgesi yok
-static func offer_button(text: String, col: Color, min_size := Vector2(300, 84), fs := 30) -> Button:
+static func offer_button(text: String, col: Color, min_size := Vector2(300, 108), fs := 30) -> Button:
 	var b := UiTheme.button(("    " if not Profile.remove_ads else "") + TranslationServer.translate(text), col, fs, min_size)
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	if not Profile.remove_ads:

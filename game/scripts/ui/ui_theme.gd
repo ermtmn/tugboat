@@ -105,11 +105,11 @@ static func toggle(text: String, group: ButtonGroup, on: bool, fs: int) -> Butto
 	b.pressed.connect(func(): Sfx.play("select", -6.0))
 	return b
 
-## Mobilde şık görünüm için yazılar tasarım boyutunun %80'i (en az 22 px ≈ 10–11 pt)
+## Mobilde şık görünüm için yazılar tasarım boyutunun %80'i (en az 28 px ≈ 10 pt; 22 iPhone'da 8 pt kalıyordu, ADR-0041)
 const TEXT_SCALE := 0.8
 
 static func fs(size: int) -> int:
-	return maxi(22, int(round(size * TEXT_SCALE)))
+	return maxi(28, int(round(size * TEXT_SCALE)))
 
 static func label(text: String, size := 32, color := WHITE, is_bold := false, outline := 0) -> Label:
 	var l := Label.new()
