@@ -176,6 +176,9 @@ static func _draw_one(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 		"arrow":
 			ci.draw_line(c + Vector2(-0.8, 0) * s, c + Vector2(0.45, 0) * s, col, w * 1.1, true)
 			ci.draw_colored_polygon(_p(c, s, [[0.9, 0.0], [0.25, -0.5], [0.25, 0.5]]), col)
+		"bell":
+			ci.draw_colored_polygon(_p(c, s, [[-0.8, 0.45], [-0.55, 0.1], [-0.5, -0.35], [-0.25, -0.68], [0.0, -0.78], [0.25, -0.68], [0.5, -0.35], [0.55, 0.1], [0.8, 0.45]]), col)
+			ci.draw_circle(c + Vector2(0, 0.66) * s, s * 0.2, col)
 		"crown":
 			ci.draw_colored_polygon(_p(c, s, [[-0.9, 0.6], [-0.9, -0.5], [-0.45, 0.0], [0.0, -0.75], [0.45, 0.0], [0.9, -0.5], [0.9, 0.6]]), col)
 		_:

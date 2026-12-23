@@ -160,6 +160,7 @@ func add_ship(class_id: String, p: Vector2, head: float, name_: String, is_playe
 	s.class_id = class_id
 	s.perk = perk
 	s.cls = ShipClasses.stats(class_id, perk, upgrades)
+	s.upgrades = upgrades
 	s.pos = p
 	s.heading = head
 	s.mass = s.cls.mass

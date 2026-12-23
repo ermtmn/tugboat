@@ -53,6 +53,7 @@ var stat_hazard_assists := 0
 var stat_ropes := 0
 var stat_water_hits := 0
 var paint := "klasik"
+var upgrades := {}               ## geliştirme kademeleri (görünüm için)
 var water_hit_ids := {}
 
 func is_ship() -> bool:

@@ -34,6 +34,7 @@ func _init() -> void:
 	t27_rope_limit()
 	t28_frozen_after_end()
 	t29_clock_and_forfeit()
+	t30_season_week()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -627,3 +628,36 @@ func t29_clock_and_forfeit() -> void:
 	P.trophies = 200
 	check(P.forfeit_loss(false) == 0, "C8 ısınmada çıkış bedelsiz")
 	P.free()
+
+
+## ADR-0040: sezon, haftalık ödül, bildirim saati
+func t30_season_week() -> void:
+	check(Season.points(1, 2) == 28 and Season.points(8, 0) == 10, "S1 sezon puanı")
+	check(Season.step_of(59) == 0 and Season.step_of(60) == 1 and Season.step_of(99999) == Season.STEPS, "S2 basamak")
+	check(Season.COINS.size() == Season.STEPS - 1 and Season.PAINTS.size() == 12, "S3 ödül tablosu")
+	check(Season.paint_of("2026-12")[0] == "s_aralik" and Economy.paint("s_aralik")[1] == "Yılbaşı Kırmızısı", "S4 aralık boyası")
+	var P = load("res://scripts/core/profile.gd").new()
+	P.trophies = 320
+	P.week_id = Maps.week_index() - 1
+	P.week_matches = 5
+	P.ensure_week()
+	check(P.week_reward == 250 and P.week_matches == 0, "S5 Altın ligde haftalık ödül")
+	P.week_id = Maps.week_index() + 3
+	P.week_matches = 9
+	Quests.clock_trusted = false
+	P.ensure_week()
+	check(P.week_reward == 250 and P.week_matches == 9, "S6 geri alınan saat hafta ödülü vermez")
+	P.week_reward = 0
+	P.week_id = Maps.week_index() - 1
+	P.week_matches = 4
+	P.ensure_week()
+	check(P.week_reward == 0, "S7 5 maç oynanmadıysa ödül yok")
+	P.season_id = "2099-01"
+	P.season_pts = 100
+	P.ensure_season()
+	check(P.season_pts == 100, "S8 geri alınan saat sezonu sıfırlamaz")
+	P.season_id = "2020-01"
+	P.ensure_season()
+	check(P.season_pts == 0 and P.season_id == Season.current(), "S9 yeni ayda sezon sıfırlanır")
+	P.free()
+	check(Quests.seconds_until(18, 1, {"hour": 20, "minute": 0, "second": 0}) == 22 * 3600, "S10 bildirim ertesi gün 18:00")

@@ -16,6 +16,9 @@ void azmon_store_start(void);
 void azmon_store_request(const char *product_id);
 void azmon_store_buy(const char *product_id);
 void azmon_store_restore(void);
+void azmon_notify_request(void);
+void azmon_notify_schedule(const char *id, const char *title, const char *body, int seconds);
+void azmon_notify_cancel(void);
 
 // Eklenti uygular: iOS tarafı olayları buraya bildirir (herhangi bir iş parçacığından)
 void azmon_emit(const char *name, const char *a, const char *b);

@@ -74,9 +74,17 @@ func _build(c: VBoxContainer) -> void:
 			h.add_child(b)
 	# boyalar
 	c.add_child(UiTheme.label("GÖVDE BOYASI", 30, UiTheme.WHITE, true))
+	# tek satır, yana kaydırılır: standart boyalar + kazanılmış sezon boyaları (sezon boyaları başta)
+	var sc := ScrollContainer.new()
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, 168)
+	c.add_child(sc)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	c.add_child(row)
+	sc.add_child(row)
+	for p in Season.PAINTS:
+		if Profile.owned_paints.has(p[0]):
+			row.add_child(_swatch([p[0], p[1], p[2], 0]))
 	for p in Economy.PAINTS:
 		row.add_child(_swatch(p))
 

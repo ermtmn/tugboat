@@ -33,6 +33,15 @@ var daily_streak := 0            ## art arda alınan gün sayısı (0..7, 7'den 
 var offer_date := ""
 var offer_counts := {}
 var remove_ads := false
+var notify := true                ## yerel bildirimler açık mı (ayar)
+var notify_asked := false
+# aylık sezon ve haftalık lig ödülü (ADR-0040)
+var season_id := ""
+var season_pts := 0
+var season_step := 0             ## ödülü verilmiş basamak
+var week_id := -1
+var week_matches := 0
+var week_reward := 0             ## alınmayı bekleyen ödül
 var event_mode := false          ## lobide haftalık etkinlik seçili
 var since_interstitial := 0
 var last_interstitial := 0.0
@@ -69,6 +78,8 @@ func _ready() -> void:
 		since_interstitial = cf.get_value("e", "since_interstitial", 0)
 		last_interstitial = cf.get_value("e", "last_interstitial", 0.0)
 		event_mode = cf.get_value("e", "event_mode", false)
+		for k in EXTRA_KEYS:
+			set(k, cf.get_value("e", k, get(k)))
 	else:
 		quality = _default_quality()
 	if not ShipClasses.DATA.has(cls):
@@ -80,6 +91,9 @@ func _ready() -> void:
 	var dargs := OS.get_cmdline_user_args()
 	if "--store" in dargs or "--rich" in dargs:
 		_dev_rich()
+		if "--season_paint" in dargs:
+			owned_paints.append("s_aralik")
+			paint = "s_aralik"
 	if "--lvl" in dargs:   # geliştirme: belirli seviyede profil (kaydedilmez)
 		var want := int(dargs[dargs.find("--lvl") + 1])
 		xp = 0
@@ -118,6 +132,12 @@ func reset_progress() -> void:
 	offer_date = ""
 	offer_counts = {}
 	since_interstitial = 0
+	season_id = ""
+	season_pts = 0
+	season_step = 0
+	week_id = -1
+	week_matches = 0
+	week_reward = 0
 	# remove_ads bir satın almadır: silinmez (Apple "geri yükle" ile de döner)
 	save()
 	changed.emit()
@@ -147,7 +167,7 @@ func save() -> void:
 	cf.set_value("p", "name_asked", name_asked)
 	for k in ["coins", "trophies", "best_trophies", "upgrades", "paint", "owned_paints", "map", "road_claimed",
 			"quest_date", "quest_list", "daily_last", "daily_streak", "offer_date", "offer_counts", "remove_ads",
-			"since_interstitial", "last_interstitial", "event_mode"]:
+			"since_interstitial", "last_interstitial", "event_mode"] + EXTRA_KEYS:
 		cf.set_value("e", k, get(k))
 	cf.save(SAVE)
 	changed.emit()
@@ -236,12 +256,58 @@ func add_match(r: Dictionary) -> Dictionary:
 		elif rw.type == "paint" and not owned_paints.has(rw.id):
 			owned_paints.append(rw.id)
 		rewards.append({"level": road_claimed, "reward": rw})
+	# sezon ve hafta
+	var season_new := []
+	if not r.get("tutorial", false):
+		ensure_season()
+		ensure_week()
+		week_matches += 1
+		season_pts += Season.points(int(r.rank), int(r.elims))
+		while season_step < Season.step_of(season_pts):
+			season_step += 1
+			if season_step == Season.STEPS:
+				var sp: Array = Season.paint_of(season_id)
+				if not owned_paints.has(sp[0]):
+					owned_paints.append(sp[0])
+				season_new.append({"step": season_step, "paint": sp[1]})
+			else:
+				coins += int(Season.COINS[season_step - 1])
+				season_new.append({"step": season_step, "coins": int(Season.COINS[season_step - 1])})
 	save()
-	return {"gain": gain, "before": before, "after": after, "coins": earned, "trophies": td,
+	return {"season": season_new, "gain": gain, "before": before, "after": after, "coins": earned, "trophies": td,
 		"trophies_total": trophies, "league_up": Economy.league_index(trophies) > league_before,
 		"league_down": Economy.league_index(trophies) < league_before, "quests_done": done, "rewards": rewards}
 
 # ------------------------------------------------------------------ açılanlar
+
+const EXTRA_KEYS := ["notify", "notify_asked", "season_id", "season_pts", "season_step", "week_id", "week_matches", "week_reward"]
+
+## Yeni ay → sezon sıfırlanır (kazanılan boyalar kalır). Geri alınan saat sezonu değiştirmez.
+func ensure_season() -> void:
+	var cur := Season.current()
+	if cur == season_id or (season_id != "" and cur < season_id and not Quests.clock_trusted):
+		return
+	season_id = cur
+	season_pts = 0
+	season_step = 0
+
+## Yeni hafta → geçen hafta yeterince oynandıysa lig ödülü birikir
+func ensure_week() -> void:
+	var w := Maps.week_index()
+	if w == week_id or (w < week_id and not Quests.clock_trusted):
+		return
+	if week_id >= 0 and week_id < w and week_matches >= Season.WEEK_MATCHES:
+		week_reward += int(Season.WEEK_COINS[Economy.league_index(trophies)])
+	week_id = w
+	week_matches = 0
+	save()
+
+func claim_week() -> int:
+	var n := week_reward
+	week_reward = 0
+	coins += n
+	save()
+	return n
 
 ## Yarıştayken maçtan çıkmanın kupa bedeli (≤ 0): sonuncu sayılır; etkinlik ve ısınmada bedel yok
 func forfeit_loss(event: bool) -> int:
@@ -279,6 +345,11 @@ func _dev_rich() -> void:
 	road_claimed = level().level
 	upgrades = {"motor": 2, "zirh": 1, "vinc": 1}
 	owned_paints = ["klasik", "kirmizi", "turuncu"]
+	season_id = Season.current()
+	season_pts = 310
+	season_step = 5
+	week_id = Maps.week_index()
+	week_matches = 3
 
 func spend(amount: int) -> bool:
 	if amount < 0 or coins < amount:

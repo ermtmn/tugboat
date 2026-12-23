@@ -4,11 +4,11 @@ W,H=2868,1320
 FONT="/home/claude/tugboat/game/assets/fonts/Baloo2.ttf"
 CAP={
  "en":{"tow":"Hook rivals and tow them onto the rocks!","water":"Blast them away with your water cannon","storm":"6 harbors: storms, mines, whirlpools, night",
-       "lobby":"Upgrade your tug and climb the leagues","maps":"Unlock new harbors + weekly events","end":"Win coins, trophies and rewards"},
+       "lobby":"Upgrade your tug and climb the leagues","maps":"Unlock new harbors + weekly events","end":"Win coins, trophies and rewards","tugs":"4 tugs, each with its own style"},
  "tr":{"tow":"Halatını at, rakibi kayalığa sürükle!","water":"Su topuyla rakiplerini savur","storm":"6 liman: fırtına, mayın, girdap, gece",
-       "lobby":"Römorkörünü geliştir, ligde yüksel","maps":"Yeni limanlar aç + haftalık etkinlikler","end":"Kazan: para, kupa ve ödüller"},
+       "lobby":"Römorkörünü geliştir, ligde yüksel","maps":"Yeni limanlar aç + haftalık etkinlikler","end":"Kazan: para, kupa ve ödüller","tugs":"4 römorkör, 4 ayrı tarz"},
 }
-order=["tow","water","storm","lobby","maps","end"]
+order=["tow","water","tugs","storm","lobby","maps","end"]
 RAW=sys.argv[1] if len(sys.argv)>1 else "/home/claude/shots/store/raw"
 OUT=sys.argv[2] if len(sys.argv)>2 else "."
 for L in ["en","tr"]:

@@ -213,3 +213,47 @@ static func set_fade(n: Node, alpha: float) -> void:
 			gi.set_instance_shader_parameter("fade", alpha)
 		else:
 			gi.transparency = 1.0 - alpha
+
+## Durağan modeldeki ağları malzemesine göre birleştirir (ADR-0040): yüzlerce küçük çizim yerine malzeme başına bir.
+## Aynalı (eksi ölçekli) parçalar ve tek başına kalanlar da doğru dönüşümle eklenir; konum/dönüş kökte kalır.
+static func merge_static(root: Node3D) -> Node3D:
+	var groups := {}
+	for c in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or not mi.visible:
+			continue
+		var t := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != root:
+			if n is Node3D:
+				t = (n as Node3D).transform * t
+			n = n.get_parent()
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s)
+			var fmt: int = (mi.mesh as ArrayMesh).surface_get_format(s) & (Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TANGENT)
+			var k := "%d|%d|%d" % [mat.get_instance_id() if mat != null else 0, fmt, int(t.basis.determinant() < 0.0)]
+			if not groups.has(k):
+				groups[k] = {"st": SurfaceTool.new(), "mat": mat, "flip": t.basis.determinant() < 0.0}
+			(groups[k].st as SurfaceTool).append_from(mi.mesh, s, t)
+	var out := Node3D.new()
+	out.name = root.name + "Merged"
+	out.transform = root.transform
+	for k in groups:
+		var g: Dictionary = groups[k]
+		var m: ArrayMesh = (g.st as SurfaceTool).commit()
+		if g.flip:   # aynalama üçgen yönünü çevirir: geri çevir
+			var arr := m.surface_get_arrays(0)
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for i in range(0, idx.size(), 3):
+				var q := idx[i]
+				idx[i] = idx[i + 1]
+				idx[i + 1] = q
+			arr[Mesh.ARRAY_INDEX] = idx
+			m = ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		m.surface_set_material(0, g.mat)
+		var mo := MeshInstance3D.new()
+		mo.mesh = m
+		out.add_child(mo)
+	root.free()
+	return out

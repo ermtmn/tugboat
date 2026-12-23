@@ -28,6 +28,10 @@ public:
 	void store_request(const String &product_id);
 	void store_buy(const String &product_id);
 	void store_restore();
+
+	void notify_request();
+	void notify_schedule(const String &id, const String &title, const String &body, int seconds);
+	void notify_cancel();
 };
 
 } // namespace godot

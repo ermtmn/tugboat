@@ -41,6 +41,13 @@ func _ready() -> void:
 		Profile.haptics = on
 		Profile.save()
 		Sfx.haptic(40))
+	_toggle_row(v, "bell", "Ödül bildirimi", Profile.notify, func(on):
+		Profile.notify = on
+		Profile.save()
+		if on:
+			Notify.after_claim()
+		else:
+			Notify.schedule())
 	var priv := UiTheme.button("GİZLİLİK POLİTİKASI", UiTheme.NAVY_LIGHT, 32, Vector2(0, 96))
 	priv.pressed.connect(func(): OS.shell_open(PRIVACY_URL))
 	v.add_child(priv)
@@ -63,7 +70,7 @@ func _toggle_row(v: VBoxContainer, icon: String, text: String, on: bool, cb: Cal
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 20)
 	v.add_child(h)
-	var ic := IconButton.make(icon if on or icon == "vibrate" else icon + "_off", UiTheme.NAVY_LIGHT, Vector2(96, 96))
+	var ic := IconButton.make(icon if on or icon in ["vibrate", "bell"] else icon + "_off", UiTheme.NAVY_LIGHT, Vector2(96, 96))
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ic.focus_mode = Control.FOCUS_NONE
 	h.add_child(ic)
@@ -76,7 +83,7 @@ func _toggle_row(v: VBoxContainer, icon: String, text: String, on: bool, cb: Cal
 		var now: bool = b.text != "AÇIK"
 		b.text = "AÇIK" if now else "KAPALI"
 		UiTheme.style_button(b, UiTheme.GREEN if now else UiTheme.NAVY_LIGHT, 34)
-		if icon != "vibrate":
+		if not icon in ["vibrate", "bell"]:
 			ic.icon_id = icon if now else icon + "_off"
 			ic.queue_redraw()
 		cb.call(now))

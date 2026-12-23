@@ -92,7 +92,7 @@ func _ready() -> void:
 		add_child(SettingsDialog.new())
 	var a := OS.get_cmdline_user_args()
 	if "--dlg" in a:   # geliştirme: pencere ekran görüntüsü
-		var d: UiDialog = {"quests": QuestsDialog, "road": RoadDialog, "upgrade": UpgradeDialog, "shop": ShopDialog,
+		var d: UiDialog = {"season": SeasonDialog, "quests": QuestsDialog, "road": RoadDialog, "upgrade": UpgradeDialog, "shop": ShopDialog,
 			"map": MapDialog, "league": LeagueDialog}[a[a.find("--dlg") + 1]].new()
 		_open(d)
 
@@ -135,6 +135,9 @@ func _build_scene() -> void:
 	CCMaterials.apply(harbor)
 	root.add_child(harbor)
 	# yalnız ana menüde: rıhtımda C&C'den banka (AZALEASAN BANK), sahil güvenlik (yazısız) ve akaryakıt (ADR-0034)
+	var life := HarborLife.new()
+	root.add_child(life)
+	life.setup(BOAT_POS + Vector3(0, -1.0, -10), 15.0, 7 if Profile.quality == "high" else 4, [Vector3(-27.0, 1.8, -37.0)])
 	for bd in LOBBY_BUILDINGS:
 		var bm: Node3D = load(bd[0]).instantiate()
 		CCMaterials.apply(bm)
@@ -142,7 +145,7 @@ func _build_scene() -> void:
 			ModelLib.localize_signs(bm)
 		bm.position = bd[1]
 		bm.rotation.y = bd[2]
-		root.add_child(bm)
+		root.add_child(ModelLib.merge_static(bm))
 	_holder = Node3D.new()
 	_holder.position = BOAT_POS
 	root.add_child(_holder)
@@ -219,7 +222,7 @@ func _set_boat() -> void:
 	if _ship_node != null:
 		_ship_node.queue_free()
 	# lobide teknenin gerçek boyu (sınıfa göre) — 2,2 kat büyütülmüş oyun ölçüsü
-	_ship_node = ModelLib.fit(d.model, d.length * 1.8, d.width * 1.8)
+	_ship_node = TugKit.build(Profile.cls, d.length * 1.8, d.width * 1.8, Profile.upgrades)
 	ModelLib.dress(_ship_node, Profile.flag(), _hull_text())
 	ModelLib.set_paint(_ship_node, Profile.paint)
 	_ship_node.set_meta("paint", Profile.paint)
@@ -291,10 +294,10 @@ func _build_top(m: Dictionary) -> void:
 	xr.add_theme_constant_override("separation", 12)
 	xr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(xr)
-	_xp_bar = UiTheme.bar(UiTheme.YELLOW, Vector2(200, 8))
+	_xp_bar = UiTheme.bar(UiTheme.YELLOW, Vector2(124, 8))
 	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	xr.add_child(_xp_bar)
-	_xp_lbl = UiTheme.label("", 26, Color(1, 1, 1, 0.6))
+	_xp_lbl = UiTheme.label("", 24, Color(1, 1, 1, 0.6))
 	xr.add_child(_xp_lbl)
 
 	# profilin altında: lig ve kupa (dokununca lig tablosu)
@@ -401,6 +404,7 @@ func _build_top(m: Dictionary) -> void:
 
 const SIDE := [
 	["quests", "list", "GÖREVLER", Color("4cd964")],
+	["season", "crown", "SEZON", Color("b07cff")],
 	["road", "star", "ÖDÜL YOLU", Color("ffd23f")],
 	["upgrade", "wrench", "GELİŞTİR", Color("1fb5c4")],
 	["shop", "bag", "MAĞAZA", Color("ff8a1f")],
@@ -452,6 +456,8 @@ func _open_side(id: String) -> void:
 	var d: UiDialog
 	if id == "quests":
 		d = QuestsDialog.new()
+	elif id == "season":
+		d = SeasonDialog.new()
 	elif id == "road":
 		d = RoadDialog.new()
 	elif id == "upgrade":
@@ -482,6 +488,9 @@ func _refresh_side() -> void:
 		var n := Profile.quests_ready() + (1 if Profile.daily_status().can else 0)
 		_side.quests.dot.visible = n > 0
 		_side.quests.lbl.text = str(n)
+		Profile.ensure_week()
+		_side.season.dot.visible = Profile.week_reward > 0
+		_side.season.lbl.text = "!"
 		var can_up := false
 		for u in Economy.UPGRADE_ORDER:
 			var c := Economy.upgrade_cost(int(Profile.upgrades.get(u, 0)))
@@ -903,7 +912,7 @@ func _boat_thumb(sv: SubViewport, id: String) -> void:
 	fill.rotation_degrees = Vector3(-20, -60, 0)
 	fill.light_energy = 0.5
 	root.add_child(fill)
-	var b := ModelLib.fit(d.model, d.length * 1.6, d.width * 1.6)
+	var b := TugKit.build(id, d.length * 1.6, d.width * 1.6, Profile.upgrades)
 	ModelLib.dress(b, Profile.flag(), _hull_text())
 	ModelLib.set_paint(b, Profile.paint)
 	b.rotation.y = 3.05

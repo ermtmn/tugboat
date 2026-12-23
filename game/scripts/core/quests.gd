@@ -6,7 +6,7 @@ const POOL := [
 	{"id": "play", "text": "%d maç oyna", "stat": "matches", "goal": 3, "coins": 60},
 	{"id": "win", "text": "%d maç kazan", "stat": "wins", "goal": 1, "coins": 120},
 	{"id": "top3", "text": "%d kez ilk 3'e gir", "stat": "top3", "goal": 2, "coins": 90},
-	{"id": "elims", "text": "%d tekneyi kayalığa götür", "stat": "elims", "goal": 3, "coins": 100},
+	{"id": "elims", "text": "%d tekneyi batır", "stat": "elims", "goal": 3, "coins": 100},
 	{"id": "water", "text": "Su topuyla %d tekne it", "stat": "water", "goal": 10, "coins": 80},
 	{"id": "ropes", "text": "Halatla %d tekne yakala", "stat": "ropes", "goal": 6, "coins": 80},
 	{"id": "damage", "text": "%d hasar ver", "stat": "damage", "goal": 300, "coins": 80},
@@ -79,3 +79,7 @@ static func def(id: String) -> Dictionary:
 static func text(id: String) -> String:
 	var d := def(id)
 	return TranslationServer.translate(d.text) % int(d.goal)
+
+## "days" gün sonraki "hour" saatine kalan saniye (yerel saat)
+static func seconds_until(hour: int, days: int, t: Dictionary) -> int:
+	return days * 86400 + hour * 3600 - (int(t.hour) * 3600 + int(t.minute) * 60 + int(t.second))

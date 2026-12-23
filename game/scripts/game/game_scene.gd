@@ -425,6 +425,10 @@ func _build_arena() -> void:
 	# Catch & Capital büyük limanı: rıhtım, mendirekler, fenerler, iskele, liman yapıları
 	var harbor: Node3D = load("res://assets/harbor/harbor.glb").instantiate()
 	harbor.position = Vector3(0, 0, SimWorld.HARBOR_Z_OFFSET)
+	var life := HarborLife.new()
+	add_child(life)
+	var hq := Profile.quality == "high"
+	life.setup(Vector3(0, 0, -12), 30.0, 0 if world.map_def.get("storm", false) else (8 if hq else 4), [Vector3(-34, 1.8, -36), Vector3(30, 1.8, -36)] if hq else [Vector3(-34, 1.8, -36)])
 	ModelLib.strip_signs(harbor)
 	ModelLib.strip_pier(harbor)
 	ModelLib.strip_fuel_kiosk(harbor)
@@ -958,6 +962,8 @@ func _add_gains(v: VBoxContainer, res: Dictionary) -> void:
 		msgs.append([tr("%s LİGE YÜKSELDİN!") % Loc.up(tr(lg.name)), lg.color])
 	for rw in res.rewards:
 		msgs.append([tr("SEVİYE %d ÖDÜLÜ: %s") % [rw.level, Economy.reward_text(rw.reward)], UiTheme.YELLOW])
+	for sn in res.get("season", []):
+		msgs.append([tr("SEZON BOYASI: %s") % tr(sn.paint) if sn.has("paint") else tr("Sezon basamağı %d: +%d para") % [sn.step, sn.coins], UiTheme.PURPLE.lightened(0.35)])
 	for q in res.quests_done:
 		msgs.append([tr("Görev tamam: %s") % Quests.text(q), UiTheme.GREEN])
 	var tw := create_tween()
@@ -1241,6 +1247,11 @@ func _store_scene() -> void:
 			if sh != t:
 				sh.vel *= 0.9
 		world.step(DT)
+	if "--wreck" in args:   # geliştirme: batma sahnesi
+		t.spawn_protect = 0.0
+		t.last_hitter = p
+		t.last_hit_time = world.time
+		world.apply_damage(t, 9999.0, p, "kaya")
 	_consume_events()
 	_store_frozen = true
 	for k in 20:
@@ -1315,6 +1326,10 @@ func _consume_events() -> void:
 					txt = tr("%s, %s teknesini batırdı") % [by.display_name, s.display_name]
 				_toast(txt, UiTheme.WHITE if not s.is_player else UiTheme.RED)
 				_spawn_effect(s.pos, Color(1, 0.5, 0.1), 5.0)
+				if not fast_forward:
+					var fx := SinkFx.new()
+					fx.position = MeshUtil.v3(s.pos, 0.0)
+					add_child(fx)
 				_sfx("elim", s.pos, 0.0)
 				_sfx("splash", s.pos, -4.0)
 				if s.is_player:

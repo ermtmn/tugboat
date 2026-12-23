@@ -91,6 +91,9 @@ static func paint(id: String) -> Array:
 	for p in PAINTS:
 		if p[0] == id:
 			return p
+	for p in Season.PAINTS:
+		if p[0] == id:
+			return [p[0], p[1], p[2], 0]
 	return PAINTS[0]
 
 # ------------------------------------------------------------------ seviye ödül yolu

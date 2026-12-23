@@ -31,7 +31,7 @@ end
 
 target.add_system_frameworks(%w[AdSupport AppTrackingTransparency AudioToolbox AVFoundation CFNetwork CoreGraphics CoreMedia
   CoreTelephony CoreVideo Foundation JavaScriptCore MediaPlayer MessageUI MobileCoreServices Network QuartzCore
-  SafariServices Security StoreKit SystemConfiguration UIKit WebKit])
+  SafariServices Security StoreKit SystemConfiguration UIKit UserNotifications WebKit])
 if target.respond_to?(:add_system_library_tbd)
   target.add_system_library_tbd(%w[sqlite3 z])
 else

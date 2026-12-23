@@ -11,6 +11,7 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <StoreKit/StoreKit.h>
+#import <UserNotifications/UserNotifications.h>
 #import <AppTrackingTransparency/AppTrackingTransparency.h>
 #import <GoogleMobileAds/GoogleMobileAds.h>
 #import <UserMessagingPlatform/UserMessagingPlatform.h>
@@ -316,4 +317,37 @@ extern "C" void azmon_store_restore(void) {
 		}
 		[[SKPaymentQueue defaultQueue] restoreCompletedTransactions];
 	});
+}
+
+// ------------------------------------------------------------------ yerel bildirimler (ADR-0040)
+
+static NSArray<NSString *> *notify_ids(void) {
+	return @[ @"daily", @"comeback" ];
+}
+
+extern "C" void azmon_notify_request(void) {
+	[UNUserNotificationCenter.currentNotificationCenter
+			requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound)
+						  completionHandler:^(BOOL granted, NSError *_Nullable error) {
+						  }];
+}
+
+// İzin verilmediyse iOS isteği sessizce yok sayar.
+extern "C" void azmon_notify_schedule(const char *id_, const char *title, const char *body, int seconds) {
+	if (seconds < 60) {
+		return;
+	}
+	UNMutableNotificationContent *c = [[UNMutableNotificationContent alloc] init];
+	c.title = ns(title);
+	c.body = ns(body);
+	c.sound = UNNotificationSound.defaultSound;
+	UNTimeIntervalNotificationTrigger *t = [UNTimeIntervalNotificationTrigger triggerWithTimeInterval:seconds repeats:NO];
+	UNNotificationRequest *r = [UNNotificationRequest requestWithIdentifier:ns(id_) content:c trigger:t];
+	[UNUserNotificationCenter.currentNotificationCenter addNotificationRequest:r withCompletionHandler:nil];
+}
+
+extern "C" void azmon_notify_cancel(void) {
+	UNUserNotificationCenter *u = UNUserNotificationCenter.currentNotificationCenter;
+	[u removePendingNotificationRequestsWithIdentifiers:notify_ids()];
+	[u removeDeliveredNotificationsWithIdentifiers:notify_ids()];
 }

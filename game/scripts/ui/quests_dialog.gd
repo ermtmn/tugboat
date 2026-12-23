@@ -58,6 +58,7 @@ func _build(c: VBoxContainer) -> void:
 		take.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		take.pressed.connect(func():
 			Profile.claim_daily(false)
+			Notify.after_claim()
 			Sfx.play("levelup", -6.0)
 			refresh())
 		bh.add_child(take)
@@ -67,6 +68,7 @@ func _build(c: VBoxContainer) -> void:
 				dbl.disabled = true
 				if await Ads.rewarded("daily_double"):
 					Profile.claim_daily(true)
+					Notify.after_claim()
 					Sfx.play("levelup", -6.0)
 				refresh())
 			bh.add_child(dbl)

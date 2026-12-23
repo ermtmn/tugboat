@@ -23,7 +23,7 @@ Yayına göndermeden ("Add for Review") önce sırayla bitirilir. App Store Conn
 ## App Store sayfası
 - [x] App Privacy: AdMob verileri eklendi (aşağıdaki liste) ve "Used for Tracking"
 - [ ] Age Rating: reklam sorusu güncel
-- [ ] Ekran görüntüleri yeni oyunla yeniden çekildi (lobi, harita seçimi, maç, maç sonu) — EN ve TR
+- [x] Ekran görüntüleri 23 Aralık sürümüyle çekildi (7 adet, EN ve TR) — App Store Connect'e yüklenecek
 - [ ] Açıklama metni: ilerleme, limanlar, etkinlik, reklamsız paketi
 - [ ] Gizlilik ve koşullar sayfaları güncel (20 Aralık 2026'da güncellendi)
 

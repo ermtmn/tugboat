@@ -227,7 +227,6 @@ Rüzgâr ve karanlık bir arada,Wind and darkness together,Rüzgâr ve karanlık
 %d maç oyna,Play %d matches,%d maç oyna
 %d maç kazan,Win %d match,%d maç kazan
 %d kez ilk 3'e gir,Finish top 3 %d times,%d kez ilk 3'e gir
-%d tekneyi kayalığa götür,Sink %d boats on the rocks,%d tekneyi kayalığa götür
 Su topuyla %d tekne it,Push %d boats with the water cannon,Su topuyla %d tekne it
 Halatla %d tekne yakala,Hook %d boats with the rope,Halatla %d tekne yakala
 %d hasar ver,Deal %d damage,%d hasar ver
@@ -304,3 +303,32 @@ GÖRÜNTÜLE,VIEW,GÖRÜNTÜLE
 "%s, %s teknesini batırdı",%s sank %s,"%s, %s teknesini batırdı"
 GÖVDE AĞIR HASARLI! Kayalıktan ve darbelerden kaç,HULL BADLY DAMAGED! Avoid rocks and rams,GÖVDE AĞIR HASARLI! Kayalıktan ve darbelerden kaç
 Maçtan çıkarsan sonuncu sayılırsın: %d kupa,Leaving counts as last place: %d trophies,Maçtan çıkarsan sonuncu sayılırsın: %d kupa
+%d tekneyi batır,Sink %d boats,%d tekneyi batır
+SEZON,SEASON,SEZON
+Bu ayın boyası: %s,This month's paint: %s,Bu ayın boyası: %s
+"Maç oyna, puan topla. Boya yalnız bu ay kazanılır, sonra hep senindir.","Play and earn points. The paint can only be won this month, then it's yours forever.","Maç oyna, puan topla. Boya yalnız bu ay kazanılır, sonra hep senindir."
+%d gün kaldı,%d days left,%d gün kaldı
+%d / %d puan,%d / %d points,%d / %d puan
+BOYA,PAINT,BOYA
+HAFTALIK LİG ÖDÜLÜ,WEEKLY LEAGUE REWARD,HAFTALIK LİG ÖDÜLÜ
+Geçen haftanın ödülü hazır,Last week's reward is ready,Geçen haftanın ödülü hazır
+Bu hafta %d / %d maç · %d gün %d sa sonra dağıtılır,This week %d / %d matches · paid out in %d d %d h,Bu hafta %d / %d maç · %d gün %d sa sonra dağıtılır
+SEZON BOYASI: %s,SEASON PAINT: %s,SEZON BOYASI: %s
+Sezon basamağı %d: +%d para,Season step %d: +%d coins,Sezon basamağı %d: +%d para
+Ödül bildirimi,Reward reminders,Ödül bildirimi
+Ödülün hazır!,Your reward is ready!,Ödülün hazır!
+"Günlük ödülün seni bekliyor, seriyi bozma.",Your daily reward is waiting. Keep the streak going.,"Günlük ödülün seni bekliyor, seriyi bozma."
+Liman seni özledi,The harbor misses you,Liman seni özledi
+Yeni görevler ve ödüller hazır. Bir maça ne dersin?,New quests and rewards are ready. Up for a match?,Yeni görevler ve ödüller hazır. Bir maça ne dersin?
+Buz Mavisi,Ice Blue,Buz Mavisi
+Mercan,Coral,Mercan
+Bahar Yeşili,Spring Green,Bahar Yeşili
+Erguvan,Judas Pink,Erguvan
+Turkuaz,Turquoise,Turkuaz
+Güneş Sarısı,Sun Yellow,Güneş Sarısı
+Derin Mavi,Deep Blue,Derin Mavi
+Karpuz,Watermelon,Karpuz
+Bakır,Copper,Bakır
+Poyraz Grisi,Gale Grey,Poyraz Grisi
+Lüfer Gümüşü,Bluefish Silver,Lüfer Gümüşü
+Yılbaşı Kırmızısı,New Year Red,Yılbaşı Kırmızısı

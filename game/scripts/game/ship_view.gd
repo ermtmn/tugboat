@@ -31,13 +31,16 @@ void fragment() {
 """
 var tag: Label3D
 var sink_t := 0.0
+var _sink_from := Vector3.ZERO
+var _sink_rot := Vector3.ZERO
+var _sink_side := 1.0
 
 func setup(b: SimBody) -> void:
 	body = b
 	var L: float = b.cls.length
 	var W: float = b.cls.width
 	var hl := L * 0.5
-	model = ModelLib.fit(b.cls.model, L * 1.05, W * 1.05)
+	model = TugKit.build(b.class_id, L * 1.05, W * 1.05, b.upgrades)
 	# bordada teknenin adı: botlarda kendi adı, oyuncuda kaptan adı (yoksa sınıf adı)
 	var hull := b.display_name
 	if b.is_player:
@@ -130,15 +133,27 @@ func _bar(c: Color, w: float) -> MeshInstance3D:
 func sync(time: float, delta: float) -> void:
 	var b := body
 	if not b.alive:
-		# batma
+		# batma (ADR-0040): önce yana yatar, sonra kıçtan dibe iner
+		if sink_t == 0.0:
+			_sink_from = MeshUtil.v3(b.pos, position.y)
+			_sink_rot = Vector3(rotation.x, -b.heading, rotation.z)
+			rotation.y = -b.heading
+			_sink_side = 1.0 if (b.id % 2) == 0 else -1.0
+			jet.active = false
+			smoke.level = 0.0
+			ModelLib.set_fade(model, 1.0)
+			ring.visible = false
 		sink_t += delta
-		position.y = -sink_t * 1.5
-		rotation.z = sink_t * 0.4
+		var roll := smoothstep(0.0, 1.6, sink_t)
+		var down := maxf(sink_t - 0.7, 0.0)
+		position = _sink_from + Vector3(0, sin(minf(sink_t * 3.0, PI)) * 0.25 - down * down * 0.42, 0)
+		rotation.x = _sink_rot.x + _sink_side * roll * 1.25
+		rotation.z = _sink_rot.z + smoothstep(0.6, 3.0, sink_t) * 0.6
 		label.visible = false
 		hp_back.visible = false
 		hp_fill.visible = false
 		tag.visible = false
-		if sink_t > 2.5:
+		if sink_t > 4.2:
 			visible = false
 		return
 	var L: float = b.cls.length

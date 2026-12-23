@@ -12,4 +12,7 @@ void azmon_store_start(void) {}
 void azmon_store_request(const char *) {}
 void azmon_store_buy(const char *) {}
 void azmon_store_restore(void) {}
+void azmon_notify_request(void) {}
+void azmon_notify_schedule(const char *, const char *, const char *, int) {}
+void azmon_notify_cancel(void) {}
 }

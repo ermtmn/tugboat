@@ -42,6 +42,9 @@ void AzMonetize::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("store_request", "product_id"), &AzMonetize::store_request);
 	ClassDB::bind_method(D_METHOD("store_buy", "product_id"), &AzMonetize::store_buy);
 	ClassDB::bind_method(D_METHOD("store_restore"), &AzMonetize::store_restore);
+	ClassDB::bind_method(D_METHOD("notify_request"), &AzMonetize::notify_request);
+	ClassDB::bind_method(D_METHOD("notify_schedule", "id", "title", "body", "seconds"), &AzMonetize::notify_schedule);
+	ClassDB::bind_method(D_METHOD("notify_cancel"), &AzMonetize::notify_cancel);
 	ADD_SIGNAL(MethodInfo("event", PropertyInfo(Variant::STRING, "name"), PropertyInfo(Variant::STRING, "a"), PropertyInfo(Variant::STRING, "b")));
 }
 
@@ -85,4 +88,19 @@ void AzMonetize::store_buy(const String &product_id) {
 
 void AzMonetize::store_restore() {
 	azmon_store_restore();
+}
+
+void AzMonetize::notify_request() {
+	azmon_notify_request();
+}
+
+void AzMonetize::notify_schedule(const String &id, const String &title, const String &body, int seconds) {
+	CharString i = id.utf8();
+	CharString t = title.utf8();
+	CharString b = body.utf8();
+	azmon_notify_schedule(i.get_data(), t.get_data(), b.get_data(), seconds);
+}
+
+void AzMonetize::notify_cancel() {
+	azmon_notify_cancel();
 }

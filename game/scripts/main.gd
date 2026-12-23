@@ -21,6 +21,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/dev/t_orbit.gd").new())
 	elif "--boatshot" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/dev/boat_shot.gd").new())
+	elif "--kitshot" in OS.get_cmdline_user_args():
+		_swap(load("res://scripts/dev/kit_shot.gd").new())
 	elif "--iconshot" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/dev/icon_scene.gd").new())
 	elif "--play" in OS.get_cmdline_user_args():
