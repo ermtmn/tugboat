@@ -27,7 +27,7 @@ func _ready() -> void:
 	var t := UiTheme.label("AYARLAR", 64, UiTheme.YELLOW, true, 12)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var x := IconButton.make("close", UiTheme.RED, Vector2(100, 100))
+	var x := IconButton.make("close", UiTheme.RED, Vector2(112, 112))
 	x.pressed.connect(_close)
 	head.add_child(x)
 
@@ -48,14 +48,14 @@ func _ready() -> void:
 			Notify.after_claim()
 		else:
 			Notify.schedule())
-	var priv := UiTheme.button("GİZLİLİK POLİTİKASI", UiTheme.NAVY_LIGHT, 32, Vector2(0, 96))
+	var priv := UiTheme.button("GİZLİLİK POLİTİKASI", UiTheme.NAVY_LIGHT, 32, Vector2(0, 108))
 	priv.pressed.connect(func(): OS.shell_open(PRIVACY_URL))
 	v.add_child(priv)
 	if Ads.privacy_options_required():   # AB: reklam izni tercihleri (Google UMP)
-		var ap := UiTheme.button("REKLAM GİZLİLİK SEÇENEKLERİ", UiTheme.NAVY_LIGHT, 28, Vector2(0, 96))
+		var ap := UiTheme.button("REKLAM GİZLİLİK SEÇENEKLERİ", UiTheme.NAVY_LIGHT, 28, Vector2(0, 108))
 		ap.pressed.connect(func(): Ads.show_privacy_options())
 		v.add_child(ap)
-	var del := UiTheme.button("VERİLERİMİ SİL", UiTheme.NAVY_LIGHT, 30, Vector2(0, 96))
+	var del := UiTheme.button("VERİLERİMİ SİL", UiTheme.NAVY_LIGHT, 30, Vector2(0, 108))
 	del.add_theme_color_override("font_color", Color(1, 0.55, 0.5))
 	del.pressed.connect(_ask_delete)
 	v.add_child(del)
@@ -70,7 +70,7 @@ func _toggle_row(v: VBoxContainer, icon: String, text: String, on: bool, cb: Cal
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 20)
 	v.add_child(h)
-	var ic := IconButton.make(icon if on or icon in ["vibrate", "bell"] else icon + "_off", UiTheme.NAVY_LIGHT, Vector2(96, 96))
+	var ic := IconButton.make(icon if on or icon in ["vibrate", "bell"] else icon + "_off", UiTheme.NAVY_LIGHT, Vector2(108, 108))
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ic.focus_mode = Control.FOCUS_NONE
 	h.add_child(ic)
@@ -78,7 +78,7 @@ func _toggle_row(v: VBoxContainer, icon: String, text: String, on: bool, cb: Cal
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
-	var b := UiTheme.button("AÇIK" if on else "KAPALI", UiTheme.GREEN if on else UiTheme.NAVY_LIGHT, 34, Vector2(220, 96))
+	var b := UiTheme.button("AÇIK" if on else "KAPALI", UiTheme.GREEN if on else UiTheme.NAVY_LIGHT, 34, Vector2(220, 108))
 	b.pressed.connect(func():
 		var now: bool = b.text != "AÇIK"
 		b.text = "AÇIK" if now else "KAPALI"
@@ -117,10 +117,10 @@ func _ask_delete() -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 24)
 	v.add_child(h)
-	var no := UiTheme.button("VAZGEÇ", UiTheme.NAVY_LIGHT, 36, Vector2(300, 100))
+	var no := UiTheme.button("VAZGEÇ", UiTheme.NAVY_LIGHT, 36, Vector2(300, 112))
 	no.pressed.connect(func(): d.queue_free())
 	h.add_child(no)
-	var yes := UiTheme.button("SİL", UiTheme.RED, 36, Vector2(300, 100))
+	var yes := UiTheme.button("SİL", UiTheme.RED, 36, Vector2(300, 112))
 	yes.pressed.connect(func():
 		yes.disabled = true
 		no.disabled = true

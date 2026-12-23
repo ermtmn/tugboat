@@ -95,7 +95,7 @@ func _ready() -> void:
 	_me.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_me.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(_me)
-	var mine := UiTheme.button("BENİM SIRAM", UiTheme.ORANGE, 36, Vector2(360, 96))
+	var mine := UiTheme.button("BENİM SIRAM", UiTheme.ORANGE, 36, Vector2(360, 112))
 	mine.pressed.connect(_find_me)
 	bottom.add_child(mine)
 	Online.name_changed.connect(_reload)
