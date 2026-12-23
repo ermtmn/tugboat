@@ -34,8 +34,7 @@ void fragment() {
 """
 
 func _ready() -> void:
-	var sh := Shader.new()
-	sh.code = SHADER
+	var sh := MeshUtil.shader(SHADER)
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
 	_life.resize(N)

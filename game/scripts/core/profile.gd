@@ -243,6 +243,16 @@ func add_match(r: Dictionary) -> Dictionary:
 
 # ------------------------------------------------------------------ açılanlar
 
+## Yarıştayken maçtan çıkmanın kupa bedeli (≤ 0): sonuncu sayılır; etkinlik ve ısınmada bedel yok
+func forfeit_loss(event: bool) -> int:
+	if event or matches <= WARMUP_MATCHES:
+		return 0
+	return mini(Economy.trophy_delta(8, trophies), 0)
+
+func forfeit(event: bool) -> void:
+	trophies += forfeit_loss(event)
+	save()
+
 func unlocked(type: String, id: String) -> bool:
 	if type == "paint":
 		return owned_paints.has(id)
@@ -301,7 +311,7 @@ func buy_paint(id: String) -> bool:
 
 func ensure_quests() -> void:
 	var t := Quests.today()
-	if quest_date != t:
+	if Quests.is_new_day(quest_date):
 		quest_date = t
 		quest_list = Quests.generate(t)
 
@@ -335,7 +345,11 @@ func daily_status() -> Dictionary:
 	var day := streak % Quests.DAILY.size()
 	if gap == 0:
 		day = (daily_streak - 1) % Quests.DAILY.size()
-	return {"can": gap >= 1, "day": day, "amount": Quests.DAILY[day], "streak": streak}
+	var can := Quests.is_new_day(daily_last)
+	if can and gap < 0:
+		streak = 0
+		day = 0
+	return {"can": can, "day": day, "amount": Quests.DAILY[day], "streak": streak}
 
 func claim_daily(double := false) -> int:
 	var st := daily_status()
@@ -350,7 +364,7 @@ func claim_daily(double := false) -> int:
 
 ## Ödüllü teklifler: günlük kalan hak
 func offer_left(kind: String) -> int:
-	if offer_date != Quests.today():
+	if Quests.is_new_day(offer_date):
 		offer_date = Quests.today()
 		offer_counts = {}
 	return maxi(int(Economy.OFFER_LIMITS.get(kind, 0)) - int(offer_counts.get(kind, 0)), 0)

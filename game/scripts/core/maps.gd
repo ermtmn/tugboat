@@ -56,7 +56,7 @@ const EVENTS := [
 
 ## Unix günü → hafta numarası (pazartesi başlar); etkinlik her hafta değişir
 static func week_index(unix: float = -1.0) -> int:
-	var t := Time.get_unix_time_from_system() if unix < 0.0 else unix
+	var t := Quests.now() if unix < 0.0 else unix
 	return int(floor((t / 86400.0 + 3.0) / 7.0))
 
 static func current_event(unix: float = -1.0) -> Dictionary:
@@ -64,7 +64,7 @@ static func current_event(unix: float = -1.0) -> Dictionary:
 
 ## Etkinliğin bitmesine kalan süre (saniye)
 static func event_seconds_left(unix: float = -1.0) -> int:
-	var t := Time.get_unix_time_from_system() if unix < 0.0 else unix
+	var t := Quests.now() if unix < 0.0 else unix
 	var w := week_index(t)
 	var end_ := ((w + 1) * 7.0 - 3.0) * 86400.0
 	return int(end_ - t)

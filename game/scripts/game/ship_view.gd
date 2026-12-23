@@ -100,8 +100,7 @@ func setup(b: SimBody) -> void:
 	tag.modulate = Color(0.7, 0.9, 1.0)
 	add_child(tag)
 	hp_back = _bar(Color(0.1, 0.1, 0.1, 0.8), 3.0)
-	var hsh := Shader.new()
-	hsh.code = HP_SHADER
+	var hsh := MeshUtil.shader(HP_SHADER)
 	hp_fill_mat = ShaderMaterial.new()
 	hp_fill_mat.shader = hsh
 	hp_fill_mat.render_priority = 2

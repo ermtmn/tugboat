@@ -102,8 +102,7 @@ void fragment() {
 """
 
 func _ready() -> void:
-	var sh := Shader.new()
-	sh.code = TUBE_SHADER
+	var sh := MeshUtil.shader(TUBE_SHADER)
 	_tube_mat = ShaderMaterial.new()
 	_tube_mat.shader = sh
 	_tube = MeshInstance3D.new()
@@ -112,8 +111,7 @@ func _ready() -> void:
 	_tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_tube.extra_cull_margin = 40.0
 	add_child(_tube)
-	var psh := Shader.new()
-	psh.code = PUFF_SHADER
+	var psh := MeshUtil.shader(PUFF_SHADER)
 	var qm := QuadMesh.new()
 	qm.size = Vector2(1, 1)
 	_life.resize(PUFFS)
@@ -132,8 +130,7 @@ func _ready() -> void:
 		add_child(m)
 		_puffs.append(m)
 		_vel.append(Vector3.ZERO)
-	var fsh := Shader.new()
-	fsh.code = FOAM_SHADER
+	var fsh := MeshUtil.shader(FOAM_SHADER)
 	_foam_mat = ShaderMaterial.new()
 	_foam_mat.shader = fsh
 	_foam = MeshInstance3D.new()

@@ -33,6 +33,7 @@ func _init() -> void:
 	t26_quests_daily()
 	t27_rope_limit()
 	t28_frozen_after_end()
+	t29_clock_and_forfeit()
 	if "--balance" in OS.get_cmdline_user_args():
 		t14_balance(int(_arg_value("--matches", "60")))
 	print("\nSONUÇ: %d geçti, %d kaldı" % [passed, failures])
@@ -601,3 +602,28 @@ func t28_frozen_after_end() -> void:
 		if not is_equal_approx(sh.hp, hp[sh.id]):
 			same = false
 	check(w.finished and same, "B1 maç bittikten sonra kimse hasar almaz")
+
+
+## ADR-0039: saat hilesi ve maçtan kaçma
+func t29_clock_and_forfeit() -> void:
+	check(Quests.parse_http_date(" Wed, 23 Dec 2026 13:02:11 GMT") == float(Time.get_unix_time_from_datetime_string("2026-12-23T13:02:11")), "C1 sunucu saati başlığı okunur")
+	Quests.clock_trusted = false
+	Quests.clock_offset = 0.0
+	var t := Quests.today()
+	check(not Quests.is_new_day(t) and Quests.is_new_day("2020-01-01") and Quests.is_new_day(""), "C2 yeni gün")
+	check(not Quests.is_new_day("2099-01-01"), "C3 tarihi geri almak yeni gün saydırmaz")
+	Quests.set_server_time(Time.get_unix_time_from_system() - 86400.0 * 3)
+	check(Quests.days_between(Quests.today(), t) == 3, "C4 ileri alınmış cihaz saati sunucuya göre düzelir")
+	check(Quests.is_new_day("2099-01-01"), "C5 ileri tarihte takılı kayıt sunucu saatiyle açılır")
+	Quests.set_server_time(Time.get_unix_time_from_system())
+	Quests.clock_trusted = false
+	var P = load("res://scripts/core/profile.gd").new()
+	P.matches = 10
+	P.trophies = 200
+	check(P.forfeit_loss(false) == -6 and P.forfeit_loss(true) == 0, "C6 yarıda çıkmak sonunculuk sayılır, etkinlikte bedelsiz")
+	P.trophies = 40
+	check(P.forfeit_loss(false) == 0, "C7 Bronz ligde çıkış bedelsiz")
+	P.matches = 2
+	P.trophies = 200
+	check(P.forfeit_loss(false) == 0, "C8 ısınmada çıkış bedelsiz")
+	P.free()

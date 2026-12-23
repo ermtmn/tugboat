@@ -91,6 +91,9 @@ func _http(method: int, url: String, body := "", headers := PackedStringArray(),
 		return {"code": 0, "data": null}
 	var res: Array = await r.request_completed
 	r.queue_free()
+	for h in (res[2] as PackedStringArray):
+		if h.to_lower().begins_with("date:"):
+			Quests.set_server_time(Quests.parse_http_date(h.substr(5)))
 	var txt: String = (res[3] as PackedByteArray).get_string_from_utf8()
 	var data: Variant = JSON.parse_string(txt) if txt != "" else null
 	return {"code": int(res[1]), "data": data}

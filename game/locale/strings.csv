@@ -28,16 +28,6 @@ Destek,Support,Destek
 Her işi orta düzeyde yapar,Good all-rounder,Her işi orta düzeyde yapar
 "Yavaş ama güçlü, dayanıklı",Slow but strong and tough,"Yavaş ama güçlü, dayanıklı"
 "Uzun halat, sık atış","Long rope, quick throws","Uzun halat, sık atış"
-Turbo,Turbo,Turbo
-Usturmaça,Fender,Usturmaça
-Çapa,Anchor,Çapa
-Halat kesici,Rope cutter,Halat kesici
-Sis,Fog,Sis
-Hız ve ivme +%60,Speed and acceleration +60%,Hız ve ivme +%60
-Çarpışma hasarı −%70,Collision damage −70%,Çarpışma hasarı −%70
-Yerinden oynamaz,Can't be moved,Yerinden oynamaz
-Halatları keser,Cuts ropes,Halatları keser
-Halatla hedeflenemez,Can't be targeted by ropes,Halatla hedeflenemez
 %s: %s,%s: %s,%s: %s
 Ses efektleri,Sound effects,Ses efektleri
 Müzik,Music,Müzik
@@ -69,10 +59,8 @@ HAFTALIK,WEEKLY,HAFTALIK
 TÜM ZAMANLAR,ALL TIME,TÜM ZAMANLAR
 AD,NAME,AD
 GEMİ,TUG,GEMİ
-ZORLUK,DIFFICULTY,ZORLUK
 PUAN,SCORE,PUAN
 DAHA FAZLA GÖSTER,SHOW MORE,DAHA FAZLA GÖSTER
-ADIMI DEĞİŞTİR,CHANGE NAME,ADIMI DEĞİŞTİR
 BENİM SIRAM,MY RANK,BENİM SIRAM
 Yükleniyor…,Loading…,Yükleniyor…
 Bağlantı kurulamadı. İnternetini kontrol et.,Couldn't connect. Check your internet.,Bağlantı kurulamadı. İnternetini kontrol et.
@@ -94,15 +82,11 @@ Fırtına,Tempest,Fırtına
 Kuzey,North,Kuzey
 BOT,BOT,BOT
 HAYALET,GHOST,HAYALET
-ÇAPA,ANCHOR,ÇAPA
-TURBO,TURBO,TURBO
-SİS,FOG,SİS
 HALAT,ROPE,HALAT
 BIRAK,DROP,BIRAK
 SAR,REEL,SAR
 KALAN %d   %d:%02d,LEFT %d   %d:%02d,KALAN %d   %d:%02d
 %s elendi,%s is out,%s elendi
-"%s, %s'i eledi",%s knocked out %s,"%s, %s'i eledi"
 GİRDAP GELİYOR!,WHIRLPOOL INCOMING!,GİRDAP GELİYOR!
 İskele kırıldı!,The pier broke!,İskele kırıldı!
 Halat koptu!,Rope snapped!,Halat koptu!
@@ -115,10 +99,6 @@ DEVAM,RESUME,DEVAM
 YENİDEN BAŞLA,RESTART,YENİDEN BAŞLA
 ANA MENÜ,MAIN MENU,ANA MENÜ
 Sol tarafa dokun ve sürükle: römorkörünü yönet,Touch and drag on the left to steer your tug,Sol tarafa dokun ve sürükle: römorkörünü yönet
-HALAT düğmesi en yakın rakibe halat atar,The ROPE button hooks the nearest rival,HALAT düğmesi en yakın rakibe halat atar
-"SAR'a basılı tut: halatı sar, rakibi çek",Hold REEL to winch the rope and pull your rival,"SAR'a basılı tut: halatı sar, rakibi çek"
-"Rakipleri kayalara, mayınlara ve girdaba sürükle!","Drag rivals into rocks, mines and the whirlpool!","Rakipleri kayalara, mayınlara ve girdaba sürükle!"
-Mor düğme yeteneğin. Zor anda kullan!,The purple button is your ability. Save it for tight spots!,Mor düğme yeteneğin. Zor anda kullan!
 KAZANDIN!,YOU WON!,KAZANDIN!
 %d. SIRA,#%d,%d. SIRA
 Sıralama,Placement,Sıralama
@@ -147,9 +127,6 @@ KAPTAN ADIN,CAPTAIN NAME,KAPTAN ADIN
 Sıralamada herkes bu adı görecek. Gerçek adını ya da soyadını yazma.,Everyone in the ranking will see this name. Don't use your real name or surname.,Sıralamada herkes bu adı görecek. Gerçek adını ya da soyadını yazma.
 İşaretli rakibe yaklaş,Get close to the marked rival,İşaretli rakibe yaklaş
 HALAT düğmesine bas: kanca rakibe takılır,Press ROPE: the hook latches onto the rival,HALAT düğmesine bas: kanca rakibe takılır
-"SAR'a basılı tut: halatı sar, rakibi kendine çek",Hold REEL: winch in and pull the rival to you,"SAR'a basılı tut: halatı sar, rakibi kendine çek"
-Rakibi işaretli kayaya ya da mayına sürükle!,Drag the rival into the marked rock or mine!,Rakibi işaretli kayaya ya da mayına sürükle!
-Mor düğme yeteneğin. Şimdi bir kez dene!,The purple button is your ability. Try it once now!,Mor düğme yeteneğin. Şimdi bir kez dene!
 Harika! Kalan rakipleri de aynı şekilde ele,Great! Knock out the remaining rivals the same way,Harika! Kalan rakipleri de aynı şekilde ele
 EĞİTİM %d / %d,TUTORIAL %d / %d,EĞİTİM %d / %d
 EĞİTİM · KALAN %d,TUTORIAL · LEFT %d,EĞİTİM · KALAN %d
@@ -160,9 +137,6 @@ RÖMORKÖR SEÇ,CHOOSE TUG,RÖMORKÖR SEÇ
 Su topu,Water cannon,Su topu
 Önündeki tekneleri güçlü su jetiyle iter,Blasts boats in front of you away with a powerful jet,Önündeki tekneleri güçlü su jetiyle iter
 SU TOPU,WATER,SU TOPU
-%s kayalara çarpıp battı,%s hit the rocks and sank,%s kayalara çarpıp battı
-"Mor düğmeye bas: rakibe su sık, onu it!",Press the purple button: spray your rival and push it away!,"Mor düğmeye bas: rakibe su sık, onu it!"
-Rakibi işaretli kayalığa sürükle ya da it: kayalığa değen batar!,Drag or push the rival into the marked rocks: touching them sinks it!,Rakibi işaretli kayalığa sürükle ya da it: kayalığa değen batar!
 (gizlendi),(hidden),(gizlendi)
 """%s"" adını bildir?","Report the name ""%s""?","""%s"" adını bildir?"
 "Uygunsuz ya da hakaret içeren adları bildir. Ad senin listende gizlenir, biz de inceleriz.",Report offensive or inappropriate names. It will be hidden in your list and we'll review it.,"Uygunsuz ya da hakaret içeren adları bildir. Ad senin listende gizlenir, biz de inceleriz."
@@ -193,7 +167,6 @@ GÜÇLENDİRME,UPGRADE,GÜÇLENDİRME
 Her römorkörde SU TOPU vardır: önündeki tekneleri iter.,Every tug has a WATER CANNON: it pushes boats in front of you.,Her römorkörde SU TOPU vardır: önündeki tekneleri iter.
 Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca dümeni yana kır: savrulup çarpar!,"The rope winds itself. Tow your rival toward the rocks, then turn away hard to fling it in!",Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca dümeni yana kır: savrulup çarpar!
 SU TOPU düğmesine bas: önündeki tekneyi su jetiyle it!,Tap WATER CANNON: blast the boat in front of you!,SU TOPU düğmesine bas: önündeki tekneyi su jetiyle it!
-GÖVDE AĞIR HASARLI! Kayalıktan uzaklaş,HULL BADLY DAMAGED! Get away from the rocks,GÖVDE AĞIR HASARLI! Kayalıktan uzaklaş
 BAŞLA!,GO!,BAŞLA!
 RÖMORKÖRÜNÜ SEÇ,CHOOSE YOUR TUG,RÖMORKÖRÜNÜ SEÇ
 SEÇİLİ,SELECTED,SEÇİLİ
@@ -327,3 +300,7 @@ RÜZGÂR DÖNDÜ!,WIND SHIFTED!,RÜZGÂR DÖNDÜ!
 REKLAM GİZLİLİK SEÇENEKLERİ,AD PRIVACY OPTIONS,REKLAM GİZLİLİK SEÇENEKLERİ
 GÖRÜNTÜLE,VIEW,GÖRÜNTÜLE
 ÖDÜL,REWARD,ÖDÜL
+"Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca dümeni yana kır: savrulup çarpar!","The rope reels in by itself. Tow your rival toward the rocks, then steer hard to the side: it swings and crashes!","Halat kendiliğinden sarılır. Rakibi kayalığa doğru çek, yaklaşınca dümeni yana kır: savrulup çarpar!"
+"%s, %s teknesini batırdı",%s sank %s,"%s, %s teknesini batırdı"
+GÖVDE AĞIR HASARLI! Kayalıktan ve darbelerden kaç,HULL BADLY DAMAGED! Avoid rocks and rams,GÖVDE AĞIR HASARLI! Kayalıktan ve darbelerden kaç
+Maçtan çıkarsan sonuncu sayılırsın: %d kupa,Leaving counts as last place: %d trophies,Maçtan çıkarsan sonuncu sayılırsın: %d kupa

@@ -93,19 +93,27 @@ func rewarded(kind: String) -> bool:
 	_earned = false
 	Sfx.pause_all(true)
 	native.call("show_rewarded")
-	var r: Array = await _wait("rewarded")
+	var r: Array = await _wait("rewarded", 180.0)
 	Sfx.pause_all(false)
 	_busy = false
 	if r[1]:
 		Profile.use_offer(kind)
 	return r[1]
 
-func _wait(kind: String) -> Array:
-	while true:
-		var r = await finished      # iki argümanlı sinyal: [kind, ok]
-		if r is Array and r[0] == kind:
-			return r
-	return [kind, false]
+## Reklamın kapanmasını bekler. Kapanış olayı hiç gelmezse (SDK hatası) limit sonunda vazgeçer:
+## yoksa oyun sessiz ve düğmeleri ölü kalırdı.
+func _wait(kind: String, limit: float) -> Array:
+	var st := {"done": false, "ok": false}
+	var cb := func(k: String, ok: bool):
+		if k == kind:
+			st.done = true
+			st.ok = ok
+	finished.connect(cb)
+	var until := Time.get_ticks_msec() + int(limit * 1000.0)
+	while not st.done and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	finished.disconnect(cb)
+	return [kind, st.ok]
 
 ## Maç sonu: sırası geldiyse ara reklam gösterir ve kapanmasını bekler
 func maybe_interstitial() -> void:
@@ -119,7 +127,7 @@ func maybe_interstitial() -> void:
 	_busy = true
 	Sfx.pause_all(true)
 	native.call("show_interstitial")
-	await _wait("interstitial")
+	await _wait("interstitial", 90.0)
 	Sfx.pause_all(false)
 	_busy = false
 	Profile.since_interstitial = 0

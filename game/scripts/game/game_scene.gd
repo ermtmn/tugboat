@@ -120,6 +120,8 @@ var _tip_target: SimBody = null
 var _elims_at_step := 0
 
 ## Eğitim maçı (ilk maç): adım adım yönlendirir; her adım yapılınca sonrakine geçer.
+const TIP_STEPS := ["move", "approach", "rope", "hazard", "ability", "finish"]
+
 func _start_tips() -> void:
 	_tips = [
 		{"text": "Sol tarafa dokun ve sürükle: römorkörünü yönet", "key": "joy", "step": "move"},
@@ -172,7 +174,7 @@ func _show_tip() -> void:
 	_tip_t = 0.0
 	_elims_at_step = world.player.stat_elims
 	_tip_label.text = tr(_tips[0].text)
-	_tip_step_lbl.text = tr("EĞİTİM %d / %d") % [8 - _tips.size(), 7]
+	_tip_step_lbl.text = tr("EĞİTİM %d / %d") % [TIP_STEPS.find(_tips[0].step) + 1, TIP_STEPS.size()]
 	controls.highlight = _tips[0].key
 	_tip_panel.visible = true
 	_tip_panel.modulate.a = 0.0
@@ -270,7 +272,9 @@ func _build_environment() -> void:
 		sun.light_color = Color(0.8, 0.85, 0.9)
 		sun.light_energy = 0.7
 	sun.shadow_enabled = Profile.quality == "high"
-	sun.directional_shadow_max_distance = 140.0
+	# tek parça gölge: varsayılan 4 bölmeli gölge bütün limanı 4 kez daha çiziyordu (ADR-0039)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 90.0
 	sun.shadow_bias = 0.06
 	sun.shadow_normal_bias = 1.6
 	add_child(sun)
@@ -678,7 +682,7 @@ func _build_hud() -> void:
 		_consume_events())
 	gh.add_child(ff)
 	var rs := UiTheme.button("TEKRAR", UiTheme.ORANGE, 34, Vector2(260, 96))
-	rs.pressed.connect(func(): restart.emit())
+	rs.pressed.connect(func(): _abandon(restart))
 	gh.add_child(rs)
 	ghost_panel.visible = false
 
@@ -692,7 +696,11 @@ func _build_hud() -> void:
 	var pt := UiTheme.label("DURAKLATILDI", 72, UiTheme.YELLOW, true, 16)
 	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pvb.add_child(pt)
-	for spec in [["DEVAM", UiTheme.GREEN, func(): _set_paused(false)], ["YENİDEN BAŞLA", UiTheme.ORANGE, func(): restart.emit()], ["AYARLAR", UiTheme.NAVY_LIGHT, func(): root.add_child(SettingsDialog.new())], ["ANA MENÜ", UiTheme.NAVY_LIGHT, func(): exit_to_menu.emit()]]:
+	pause_note = UiTheme.label("", 28, UiTheme.ORANGE, true)
+	pause_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_note.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	pvb.add_child(pause_note)
+	for spec in [["DEVAM", UiTheme.GREEN, func(): _set_paused(false)], ["YENİDEN BAŞLA", UiTheme.ORANGE, func(): _abandon(restart)], ["AYARLAR", UiTheme.NAVY_LIGHT, func(): root.add_child(SettingsDialog.new())], ["ANA MENÜ", UiTheme.NAVY_LIGHT, func(): _abandon(exit_to_menu)]]:
 		var b := UiTheme.button(spec[0], spec[1], 44, Vector2(560, 110))
 		b.pressed.connect(spec[2])
 		pvb.add_child(b)
@@ -723,6 +731,9 @@ func _set_paused(on: bool) -> void:
 	if world.finished:
 		return
 	paused = on
+	var loss := Profile.forfeit_loss(config.has("event")) if _counts() and not world.player.ghost else 0
+	pause_note.text = tr("Maçtan çıkarsan sonuncu sayılırsın: %d kupa") % loss
+	pause_note.visible = loss < 0
 	pause_layer.visible = on
 	controls.release_all()
 	controls.enabled = not on
@@ -785,10 +796,7 @@ func _show_end() -> void:
 	Sfx.play("win" if sc.rank == 1 else ("win" if sc.rank <= 3 else "lose"), -2.0, 1.0 if sc.rank == 1 else 0.85)
 	var res := {}
 	if real_match:
-		var p := world.player
-		res = Profile.add_match({"score": int(sc.total), "rank": sc.rank, "n": world.ships.size(), "elims": p.stat_elims,
-			"water": p.stat_water_hits, "ropes": p.stat_ropes, "damage": int(p.stat_damage),
-			"event": config.has("event"), "tutorial": world.tutorial})
+		res = Profile.add_match(_match_result(sc))
 	# iki sütun: solda puan dökümü, sağda kazanılanlar (XP, para, kupa) ve ödüllü teklifler
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 40)
@@ -858,6 +866,33 @@ func _show_end() -> void:
 
 var _rewarded_used := false
 var _leaving := false
+var pause_note: Label
+
+## Bu maç kupa/ödül sayımına giriyor mu (eğitim, deneme ve geri sayım hariç)
+func _counts() -> bool:
+	return not world.finished and not world.tutorial and not config.get("autopilot", false) and not fast_forward and _countdown <= 0.0
+
+func _match_result(sc: Dictionary) -> Dictionary:
+	var p := world.player
+	return {"score": int(sc.total), "rank": sc.rank, "n": world.ships.size(), "elims": p.stat_elims,
+		"water": p.stat_water_hits, "ropes": p.stat_ropes, "damage": int(p.stat_damage),
+		"event": config.has("event"), "tutorial": world.tutorial}
+
+## Maç bitmeden çıkış (ADR-0039). Elenmiş oyuncunun sırası bellidir: sonucu işlenir, ödülünü kaybetmez.
+## Yarıştayken çıkan sonuncu sayılır; yoksa kaybedeceğini anlayan çıkıp kupa kaybından kaçardı.
+func _abandon(sig: Signal) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if _counts():
+		if world.player.ghost:
+			var sc := world.compute_score(world.player)
+			Profile.add_match(_match_result(sc))
+			if Online.player_name != "":
+				Online.submit(int(sc.total), ShipClasses.ORDER.find(config["class"]), config["difficulty"], world.player.stat_elims, int(world.player.elim_time))
+		else:
+			Profile.forfeit(config.has("event"))
+	sig.emit()
 
 ## Maç sonundan çıkış: sırası geldiyse önce ara reklam (ödüllü izlendiyse gösterilmez)
 func _leave_end(sig: Signal) -> void:
@@ -1231,6 +1266,8 @@ func _float_text(at: Vector2, text: String, col: Color) -> void:
 	tw.tween_property(l, "outline_modulate:a", 0.0, 1.1).set_delay(0.35)
 	tw.chain().tween_callback(l.queue_free)
 
+var _low_hp_warn := -100.0
+
 func _consume_events() -> void:
 	for e in world.events:
 		match e.type:
@@ -1240,6 +1277,10 @@ func _consume_events() -> void:
 				if e.ship == world.player and e.amount >= 3.0:
 					Sfx.haptic(clampi(int(e.amount * 4.0), 30, 120), 1.0)
 					_shake = maxf(_shake, clampf(e.amount * 0.05, 0.2, 1.0))
+					# artık darbe de batırıyor (ADR-0037): uyarı her hasarda, ama en sık 6 sn'de bir
+					if e.ship.in_race() and e.ship.hp < e.ship.max_hp * 0.35 and world.time - _low_hp_warn > 6.0:
+						_low_hp_warn = world.time
+						_toast(tr("GÖVDE AĞIR HASARLI! Kayalıktan ve darbelerden kaç"), UiTheme.RED, 1.6)
 			"rope_fired":
 				_sfx("rope_throw", e.ship.pos, -2.0)
 			"rope_miss":
@@ -1271,7 +1312,7 @@ func _consume_events() -> void:
 				elif by != null and by.is_player:
 					txt = tr("Sen eledin: %s") % s.display_name
 				elif by != null:
-					txt = tr("%s, %s'i eledi") % [by.display_name, s.display_name]
+					txt = tr("%s, %s teknesini batırdı") % [by.display_name, s.display_name]
 				_toast(txt, UiTheme.WHITE if not s.is_player else UiTheme.RED)
 				_spawn_effect(s.pos, Color(1, 0.5, 0.1), 5.0)
 				_sfx("elim", s.pos, 0.0)
@@ -1293,8 +1334,6 @@ func _consume_events() -> void:
 				if e.ship == world.player:
 					Sfx.haptic(clampi(int(60 + e.impact * 25.0), 60, 260), 1.0)
 					_shake = maxf(_shake, clampf(0.3 + e.impact * 0.08, 0.3, 1.0))
-					if world.player.hp < world.player.max_hp * 0.35:
-						_toast(tr("GÖVDE AĞIR HASARLI! Kayalıktan uzaklaş"), UiTheme.RED, 1.6)
 			"mine":
 				_spawn_effect(e.pos, Color(1, 0.6, 0.1), SimWorld.MINE_RADIUS)
 				_sfx("boom", e.pos, 0.0)

@@ -71,3 +71,13 @@ static func sphere(radius: float, material: Material, pos := Vector3.ZERO) -> Me
 
 static func v3(p: Vector2, y := 0.0) -> Vector3:
 	return Vector3(p.x, y, p.y)
+
+static var _shaders := {}
+
+## Aynı kod için tek Shader (8 teknenin her biri kendi kopyasını derlemesin: maç açılışı hızlanır)
+static func shader(code: String) -> Shader:
+	if not _shaders.has(code):
+		var sh := Shader.new()
+		sh.code = code
+		_shaders[code] = sh
+	return _shaders[code]

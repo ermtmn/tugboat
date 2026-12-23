@@ -16,8 +16,40 @@ const PER_DAY := 3
 ## 7 günlük giriş serisi
 const DAILY := [50, 75, 100, 125, 150, 200, 300]
 
+## Sunucu saati − cihaz saati (sn). Online her yanıtta günceller; cihaz saatiyle oynayarak ödül toplanmasın.
+static var clock_offset := 0.0
+static var clock_trusted := false
+
+static func now() -> float:
+	return Time.get_unix_time_from_system() + clock_offset
+
 static func today() -> String:
-	return Time.get_date_string_from_system()
+	return Time.get_date_string_from_unix_time(int(now()) + int(Time.get_time_zone_from_system().bias) * 60)
+
+## Kayıtlı günden sonra yeni gün başladı mı? Geriye alınan tarih yeni gün sayılmaz
+## (sunucu saati biliniyorsa ileri tarihte takılı kalmış kayıt düzeltilir).
+static func is_new_day(stored: String) -> bool:
+	if stored == "":
+		return true
+	var gap := days_between(stored, today())
+	return gap >= 1 or (clock_trusted and gap < -1)
+
+## HTTP "Date" başlığı ("Wed, 23 Dec 2026 13:02:11 GMT") → unix; okunamazsa 0
+static func parse_http_date(v: String) -> float:
+	var p := v.strip_edges().split(" ", false)
+	if p.size() < 5:
+		return 0.0
+	var mon := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].find(p[2])
+	if mon < 0:
+		return 0.0
+	return float(Time.get_unix_time_from_datetime_string("%s-%02d-%02dT%s" % [p[3], mon + 1, int(p[1]), p[4]]))
+
+static func set_server_time(unix: float) -> void:
+	if unix <= 0.0:
+		return
+	clock_trusted = true
+	var off := unix - Time.get_unix_time_from_system()
+	clock_offset = off if absf(off) > 300.0 else 0.0
 
 ## Gün farkı (yyyy-mm-dd)
 static func days_between(a: String, b: String) -> int:
