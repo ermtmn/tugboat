@@ -259,7 +259,7 @@ func t20_auto_reel() -> void:
 	check(t.pos.distance_to(a.pos) < 14.0, "hedef yakına çekildi (%.1f m)" % t.pos.distance_to(a.pos))
 
 func t21_reef_band_u_shape() -> void:
-	print("F-T21 kayalık U şeklinde: rıhtım ve iki yan, liman ağzı açık")
+	print("F-T21 kayalık dört kenarda: rıhtım, iki yan ve güney dalgakıran (ADR-0043)")
 	var band := SimWorld.reef_band()
 	var north := 0
 	var west := 0
@@ -273,9 +273,9 @@ func t21_reef_band_u_shape() -> void:
 			west += 1
 		elif p.x > 50.0:
 			east += 1
-		if p.y > SimWorld.REEF_SOUTH_END + 0.5:
+		if p.y > SimWorld.REEF_SOUTH_END:
 			south += 1
-	check(north > 60 and west > 25 and east > 25 and south == 0, "kuzey %d, batı %d, doğu %d, güney %d" % [north, west, east, south])
+	check(north > 60 and west > 25 and east > 25 and south > 60, "kuzey %d, batı %d, doğu %d, güney %d" % [north, west, east, south])
 
 func t22_struggle_escape() -> void:
 	print("F-T22 halata yakalanan, joystick'i sağa-sola sallayarak kurtulur; sabit tutan kurtulamaz")
@@ -348,6 +348,7 @@ func t24_fair_play() -> void:
 	a4.spawn_protect = 0.0
 	w4.time = 79.0
 	run(w4, 36.0)
+	check(SimWorld.ZONE_DPS.x < 4.0 and SimWorld.ZONE_DPS.y > SimWorld.ZONE_DPS.x, "alan dışı hasarı yavaş başlar, artar")
 	check(w4.zone_on and w4.zone_half.x < 30.0 and a4.hp < a4.max_hp * 0.6, "son 40 saniyede alan daralır, dışarıdaki hasar alır")
 	check(Economy.bot_curve(99, 0) < 0.25 and Economy.bot_curve(105, 0) - Economy.bot_curve(95, 0) < 0.1 and is_equal_approx(Economy.bot_curve(2000, 0), 2.0), "rakip gücü lig sınırında sıçramaz")
 

@@ -75,10 +75,10 @@ const TUTORIAL_BOT_HP := 0.5
 const TUTORIAL_REEF_MULT := 2.0
 var _reef_hits := {}          ## bu adımda kayalığa değen gemi id → [gemi, çarpma hızı]
 
-## Kayalık şerit (ADR-0030): rıhtım önü ve iki mendirek dibi boyunca U şeklinde tek parça taş dolgu.
+## Kayalık şerit (ADR-0030, 0043): havuzun dört kenarını çevreleyen tek parça taş dolgu (güneyde dalgakıran).
 ## Çarpışma için şerit boyunca sık dizilmiş çemberlerle temsil edilir; değen tekne batar.
 const REEF_BAND := 3.2          ## şeridin duvardan suya taşma genişliği (m)
-const REEF_SOUTH_END := 35.0    ## mendirek dibindeki şeridin güneyde bittiği y
+const REEF_SOUTH_END := 36.05   ## güney şeridinin suya bakan kenarı (ARENA.end.y − REEF_BAND)
 const REEF_STEP := 1.4
 
 static func reef_band() -> Array[Dictionary]:
@@ -88,6 +88,7 @@ static func reef_band() -> Array[Dictionary]:
 	var x := a.position.x + r
 	while x <= a.end.x - r + 0.01:
 		out.append({"pos": Vector2(x, a.position.y + REEF_BAND * 0.5), "r": r})
+		out.append({"pos": Vector2(x, a.end.y - REEF_BAND * 0.5), "r": r})
 		x += REEF_STEP
 	var y := a.position.y + REEF_BAND + REEF_STEP * 0.6
 	while y <= REEF_SOUTH_END:
@@ -335,7 +336,8 @@ const ZONE_WARN := 3.0
 const ZONE_SHRINK := 32.0        ## tam daralma süresi (s)
 const ZONE_FROM := Vector2(99, 48)
 const ZONE_TO := Vector2(25, 16)
-const ZONE_DPS := 9.0
+const ZONE_DPS := Vector2(3.0, 10.0)   ## dışarıda saniyede: yavaş başlar, kaldıkça artar
+const ZONE_DPS_RAMP := 10.0
 var zone_on := false
 var zone_t := 0.0
 var zone_half := ZONE_FROM
@@ -356,9 +358,14 @@ func _update_zone(dt: float) -> void:
 	zone_t += dt
 	zone_half = ZONE_FROM.lerp(ZONE_TO, clampf(zone_t / ZONE_SHRINK, 0.0, 1.0))
 	for s in ships:
-		if s.in_race() and zone_e(s.pos) > 1.0:
+		if not s.in_race() or zone_e(s.pos) <= 1.0:
+			s.out_t = maxf(0.0, s.out_t - dt * 2.0)
+		else:
+			if s.out_t <= 0.0:
+				_emit({"type": "zone_out", "ship": s})
+			s.out_t += dt
 			s.vel += (CENTER - s.pos).normalized() * 2.0 * dt
-			apply_damage(s, ZONE_DPS * dt, null, "alan")
+			apply_damage(s, lerpf(ZONE_DPS.x, ZONE_DPS.y, clampf(s.out_t / ZONE_DPS_RAMP, 0.0, 1.0)) * dt, null, "alan")
 
 ## Fırtına: rüzgâr bütün yarıştaki teknelere sabit ivme verir; yönü 16–22 s'de bir döner.
 func _update_wind(dt: float) -> void:

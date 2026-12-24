@@ -437,21 +437,7 @@ func _build_arena() -> void:
 	ModelLib.strip_fuel_kiosk(harbor)
 	CCMaterials.apply(harbor)
 	add_child(harbor)
-	# liman ağzında yüzer bariyer (arena sınırı)
-	var rope_mat := MeshUtil.mat(Color(0.95, 0.75, 0.15), 0.6)
-	var x0 := r.position.x
-	var x1 := 12.3
-	var y := r.end.y + 0.3
-	var rope := MeshUtil.box(Vector3(x1 - x0, 0.12, 0.12), rope_mat, Vector3((x0 + x1) * 0.5, 0.15, y))
-	add_child(rope)
-	var float_mat := MeshUtil.mat(Color(0.95, 0.35, 0.1), 0.5)
-	var fx := x0 + 1.5
-	while fx < x1:
-		var fl := MeshUtil.sphere(0.35, float_mat, Vector3(fx, 0.12, y))
-		fl.scale = Vector3(1.0, 0.7, 1.0)
-		add_child(fl)
-		fx += 3.0
-	# U şeklinde taş dolgu kayalık (ADR-0030) + haritanın kaya adacıkları
+	# dört kenarda taş dolgu kayalık (ADR-0030, 0043) + haritanın kaya adacıkları
 	add_child(Riprap.build())
 	var isl := []
 	for rk in world.rocks:
@@ -1221,9 +1207,10 @@ func _physics_process(_delta: float) -> void:
 		world.time = 95.0
 		world.zone_on = true
 		world.zone_t = 20.0
-		p.pos = Vector2(-56, 4)
-		p.heading = PI
-		p.vel = Vector2(-10, 0)
+		p.spawn_protect = 0.0
+		p.pos = Vector2(-20, 29)
+		p.heading = PI * 0.5
+		p.vel = Vector2(0, 7)
 	if _dbg_f == 10:
 		_store_scene()
 	if _store_frozen:
@@ -1394,6 +1381,10 @@ func _consume_events() -> void:
 				_toast("ALAN DARALIYOR! Ortaya gel", UiTheme.ORANGE, 2.6)
 				Sfx.play("horn", -6.0)
 				Sfx.haptic(120, 0.8)
+			"zone_out":
+				if e.ship == world.player:
+					_toast("ALAN DIŞINDASIN! Gücün azalıyor", UiTheme.RED, 2.2)
+					Sfx.haptic(120, 0.9)
 			"fling":
 				if e.ship == world.player:
 					_toast("SAVURMA! ×2 hasar", UiTheme.GREEN, 1.4)
@@ -1580,7 +1571,7 @@ func _sync_camera(delta: float) -> void:
 	var p := world.player
 	var target := p.pos + p.vel * 0.4
 	target.x = clampf(target.x, -50.0, 50.0)
-	target.y = clampf(target.y, -14.0, 26.0)
+	target.y = clampf(target.y, -14.0, 28.0)
 	cam_focus = cam_focus.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 	var f := MeshUtil.v3(cam_focus)
 	_shake = move_toward(_shake, 0.0, delta * 2.5)

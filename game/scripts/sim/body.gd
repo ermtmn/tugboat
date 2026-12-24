@@ -53,6 +53,7 @@ var stat_hazard_assists := 0
 var stat_ropes := 0
 var stat_water_hits := 0
 var steer_t := 0.0               ## dümen tutulan toplam süre
+var out_t := 0.0                 ## daralan alanın dışında geçen süre
 var idle_t := 0.0                ## aralıksız dümen tutulmayan süre: duran oyuncu hedef olur (ADR-0042)
 var steer_combo := 0             ## çırpınma ritmi: art arda zamanında yapılan kırışlar
 var _swing := 0.0

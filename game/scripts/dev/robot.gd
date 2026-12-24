@@ -302,6 +302,7 @@ func reef_dir(w: SimWorld, p: Vector2) -> Vector2:
 	var best := Vector2(0, -1); var bd := p.y - A.position.y
 	if p.x - A.position.x < bd: bd = p.x - A.position.x; best = Vector2(-1, 0)
 	if A.end.x - p.x < bd: bd = A.end.x - p.x; best = Vector2(1, 0)
+	if A.end.y - p.y < bd: bd = A.end.y - p.y; best = Vector2(0, 1)
 	return best * maxf(bd, 0.01)
 
 func play(g: GameScene, k: int) -> void:

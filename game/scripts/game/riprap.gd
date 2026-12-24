@@ -31,11 +31,12 @@ static func build(rng_seed := 7) -> Node3D:
 	var a := SimWorld.ARENA
 	var w := SimWorld.REEF_BAND
 	var south := SimWorld.REEF_SOUTH_END + 1.5
-	# şeritler: [başlangıç, bitiş, suya bakan iç yön] — rıhtım önü (kuzey), batı ve doğu mendirek dibi
+	# şeritler: [başlangıç, bitiş, suya bakan iç yön] — rıhtım önü (kuzey), batı ve doğu mendirek dibi, güney dalgakıran
 	var segs := [
 		[Vector2(a.position.x, a.position.y), Vector2(a.end.x, a.position.y), Vector2(0, 1)],
 		[Vector2(a.position.x, a.position.y), Vector2(a.position.x, south), Vector2(1, 0)],
 		[Vector2(a.end.x, a.position.y), Vector2(a.end.x, south), Vector2(-1, 0)],
+		[Vector2(a.position.x, a.end.y), Vector2(a.end.x, a.end.y), Vector2(0, -1)],
 	]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

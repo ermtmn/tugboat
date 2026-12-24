@@ -34,6 +34,7 @@ func _draw() -> void:
 	draw_rect(Rect2(tl, Vector2(br.x - tl.x, bw)), rock)
 	draw_rect(Rect2(tl, Vector2(bw, south - tl.y)), rock)
 	draw_rect(Rect2(Vector2(br.x - bw, tl.y), Vector2(bw, south - tl.y)), rock)
+	draw_rect(Rect2(Vector2(tl.x, br.y - bw), Vector2(br.x - tl.x, bw)), rock)
 	for rk in world.rocks:   # kaya adacıkları
 		if rk.get("island", false):
 			draw_circle(_map(rk.pos), float(rk.r) * k, rock)
