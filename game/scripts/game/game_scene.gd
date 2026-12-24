@@ -20,6 +20,9 @@ var cam_focus := Vector2.ZERO
 var hazard_ring: MeshInstance3D
 var hazard_disc: MeshInstance3D
 var hazard_mat: ShaderMaterial
+var edge_warn: EdgeWarn
+var zone_plane: MeshInstance3D
+var zone_mat: ShaderMaterial
 var effects: Array[Dictionary] = []
 var sea_mat: ShaderMaterial
 
@@ -503,6 +506,38 @@ func _build_arena() -> void:
 	hazard_disc.mesh = dm
 	hazard_disc.visible = false
 	add_child(hazard_disc)
+	# daralan alan: dışı koyu fırtına, sınırı turuncu şerit
+	zone_plane = MeshInstance3D.new()
+	var zm := PlaneMesh.new()
+	zm.size = Vector2(210, 140)
+	zone_mat = ShaderMaterial.new()
+	zone_mat.shader = _zone_shader()
+	zm.material = zone_mat
+	zone_plane.mesh = zm
+	zone_plane.position = MeshUtil.v3(SimWorld.CENTER, 0.45)
+	zone_plane.visible = false
+	add_child(zone_plane)
+
+func _zone_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec2 half_size = vec2(99.0, 48.0);
+uniform float time_s = 0.0;
+void fragment() {
+	vec2 p = (UV - vec2(0.5)) * vec2(210.0, 140.0);
+	float e = length(p / half_size);
+	float edge = (e - 1.0) * min(half_size.x, half_size.y);
+	float dash = step(0.35, fract((atan(p.y / half_size.y, p.x / half_size.x) / 6.2831853) * 48.0 + time_s * 0.4));
+	float line = smoothstep(0.7, 0.35, abs(edge));
+	float swirl = 0.5 + 0.5 * sin(p.x * 0.35 + p.y * 0.5 + time_s * 2.0) * sin(p.x * 0.2 - p.y * 0.4 - time_s * 1.3);
+	float outside = smoothstep(0.0, 6.0, edge);
+	ALBEDO = mix(mix(vec3(0.30, 0.03, 0.05), vec3(0.55, 0.10, 0.06), swirl), mix(vec3(1.0), vec3(1.0, 0.42, 0.08), dash), line);
+	ALPHA = max(outside * 0.62, line * 0.95);
+}
+"""
+	return sh
 
 func _whirl_shader() -> Shader:
 	var sh := Shader.new()
@@ -535,6 +570,8 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiTheme.theme()
 	hud.add_child(root)
+	edge_warn = EdgeWarn.new()
+	root.add_child(edge_warn)
 	var m := UiTheme.safe_margins(get_viewport())
 
 	# sağ üst: küçük harita (duraklatın solunda); sol üst: can kartı (ADR-0033)
@@ -878,7 +915,7 @@ func _counts() -> bool:
 
 func _match_result(sc: Dictionary) -> Dictionary:
 	var p := world.player
-	return {"score": int(sc.total), "rank": sc.rank, "n": world.ships.size(), "elims": p.stat_elims,
+	return {"score": int(sc.total), "rank": world.reward_rank(p), "n": world.ships.size(), "elims": p.stat_elims,
 		"water": p.stat_water_hits, "ropes": p.stat_ropes, "damage": int(p.stat_damage),
 		"event": config.has("event"), "tutorial": world.tutorial}
 
@@ -923,6 +960,10 @@ func _add_gains(v: VBoxContainer, res: Dictionary) -> void:
 		h.add_child(lgl)
 	elif config.has("event"):
 		h.add_child(UiTheme.label("Etkinlik ×1,5", 30, UiTheme.TEAL, true))
+	if world.is_passive(world.player) and world.player.elim_rank < SimWorld.PASSIVE_RANK:
+		var pl := UiTheme.label("Savaşmadın: ödül 5. sıraya göre verildi", 28, UiTheme.ORANGE, true)
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(pl)
 	# ödüllü teklifler
 	var offers := HBoxContainer.new()
 	offers.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1176,6 +1217,13 @@ func _physics_process(_delta: float) -> void:
 			world.use_ability(p)
 		else:
 			world.fire_or_release(p)
+	if "--zoneshot" in OS.get_cmdline_user_args() and _dbg_f == 5:   # geliştirme: daralan alan + kayalık uyarısı
+		world.time = 95.0
+		world.zone_on = true
+		world.zone_t = 20.0
+		p.pos = Vector2(-56, 4)
+		p.heading = PI
+		p.vel = Vector2(-10, 0)
 	if _dbg_f == 10:
 		_store_scene()
 	if _store_frozen:
@@ -1342,6 +1390,14 @@ func _consume_events() -> void:
 			"wind_shift":
 				_toast("RÜZGÂR DÖNDÜ!", Color("9fd3ff"), 1.6)
 				Sfx.play("beep", -8.0, 0.7)
+			"zone_warning":
+				_toast("ALAN DARALIYOR! Ortaya gel", UiTheme.ORANGE, 2.6)
+				Sfx.play("horn", -6.0)
+				Sfx.haptic(120, 0.8)
+			"fling":
+				if e.ship == world.player:
+					_toast("SAVURMA! ×2 hasar", UiTheme.GREEN, 1.4)
+					Sfx.haptic(120, 1.0)
 			"hazard_warning":
 				_toast("GİRDAP GELİYOR!", UiTheme.YELLOW, 2.0)
 				Sfx.play("beep", -4.0)
@@ -1407,6 +1463,7 @@ func _process(delta: float) -> void:
 			n.get_node("Lamp").visible = fmod(t, 1.0) < 0.5
 	_sync_ropes()
 	_sync_hazard(t)
+	_sync_warnings(t)
 	_sync_effects(delta)
 	_sync_camera(delta)
 	_sync_hud()
@@ -1470,6 +1527,40 @@ func _sync_hazard(t: float) -> void:
 		hazard_ring.visible = fmod(t, 0.4) < 0.25
 	hazard_disc.position = pos
 	hazard_mat.set_shader_parameter("strength", clampf(h.t, 0.0, 1.0) if h.state == "active" else 0.0)
+
+## Daralan alan görüntüsü ve kenar uyarısı (kayalık ya da alan dışı)
+var _warn_buzz := 0.0
+func _sync_warnings(t: float) -> void:
+	zone_plane.visible = world.zone_on
+	if world.zone_on:
+		zone_mat.set_shader_parameter("half_size", world.zone_half)
+		zone_mat.set_shader_parameter("time_s", t)
+	var p := world.player
+	var s := 0.0
+	var d := Vector2.ZERO
+	if p.in_race() and not world.finished and not config.get("autopilot", false):
+		if world.zone_e(p.pos) > 1.0:
+			s = 0.8
+			d = (p.pos - SimWorld.CENTER).normalized()
+		for rk in world.rocks:
+			var to: Vector2 = rk.pos - p.pos
+			var gap: float = to.length() - rk.r - p.half_len - p.radius
+			if gap > 16.0:
+				continue
+			var vn := p.vel.dot(to.normalized())
+			var k := clampf(1.35 - maxf(gap, 0.0) / maxf(vn, 0.1) / 1.6, 0.0, 1.0) if vn > 1.5 else 0.0
+			if gap < 1.5:
+				k = maxf(k, 0.45)
+			if k > s:
+				s = k
+				d = to.normalized()
+	if s > 0.5 and edge_warn.strength <= 0.5 and t - _warn_buzz > 1.5:
+		_warn_buzz = t
+		Sfx.haptic(45, 0.7)
+		Sfx.play("beep", -14.0, 0.8)
+	edge_warn.strength = s
+	if d != Vector2.ZERO:
+		edge_warn.dir = d
 
 func _sync_effects(delta: float) -> void:
 	for e in effects.duplicate():

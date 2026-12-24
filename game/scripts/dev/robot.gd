@@ -321,6 +321,7 @@ func play(g: GameScene, k: int) -> void:
 	var shot_done := {}
 	var began := t
 	var wig := 1.0
+	var why := {}
 	while is_instance_valid(g) and not w.finished:
 		await get_tree().process_frame
 		if not is_instance_valid(g): return
@@ -366,6 +367,10 @@ func play(g: GameScene, k: int) -> void:
 		if vis.is_empty():
 			m.blind += dt; m.blind_max = maxf(m.blind_max, m.blind)
 		else: m.blind = 0.0
+		if p.hp < last_hp:   # hasarı hangi durumda yedi
+			var st := "yakali" if hooked else "savrulmus" if p.stun_t > 0.0 else "cekerken" if p.rope_out != null and p.rope_out.state == SimRope.State.ATTACHED else "itilmis" if p.last_hitter != null and w.time - p.last_hit_time < 2.0 else "serbest"
+			why[st] = float(why.get(st, 0.0)) + last_hp - p.hp
+		last_hp = p.hp
 		var att: bool = p.rope_out != null and p.rope_out.state == SimRope.State.ATTACHED
 		if att and not was_att and p.rope_out.target.is_ship():
 			m.hit += 1
@@ -389,8 +394,8 @@ func play(g: GameScene, k: int) -> void:
 				var ot: SimBody = p.rope_out.target
 				if ty.pro > 0.0 and reef_dir(w, ot.pos).length() < 7.0 and ot.vel.dot(trd.normalized()) > 3.0:
 					finger(2, c.get_global_transform_with_canvas() * bs.rope.c)   # kayaya savur
-				want = trd.normalized() if trd.length() > 9.0 else trd.normalized().rotated(1.75)
-			elif rd.length() < ty.reef:
+				want = trd.normalized() if trd.length() > (15.0 if ty.pro > 0.0 else 9.0) else trd.normalized().rotated(1.75)
+			elif rd.length() < (maxf(ty.reef, 7.0) if g.get("edge_warn") != null and g.edge_warn.strength > 0.4 and rng.randf() < 0.7 else ty.reef):
 				want = (-rd.normalized() + (Vector2(0, 6) - p.pos).normalized() * 0.6).normalized()
 			elif target != null:
 				want = (target.pos - p.pos).normalized().rotated(rng.randf_range(-ty.aim, ty.aim))
@@ -401,6 +406,8 @@ func play(g: GameScene, k: int) -> void:
 					want = (want + (p.pos - b.pos).normalized() * 1.4).normalized()
 			if w.hazard.state != "idle" and p.pos.distance_to(w.hazard.pos) < w.hazard.r + 4.0 and rng.randf() < ty.mine:
 				want = (p.pos - w.hazard.pos).normalized()
+			if w.get("zone_on") and w.zone_e(p.pos) > 0.85 and rng.randf() < maxf(ty.mine, 0.6):
+				want = (SimWorld.CENTER - p.pos).normalized()
 			var close: float = 1.15 if tyname == "acemi" else 0.85
 			if target != null and (p.rope_out == null or ty.wig < 1.0) and not att and not hooked and p.rope_cd <= 0.0 and p.pos.distance_to(target.pos) < p.cls.rope_range * close and rng.randf() < ty.rope:
 				m.rope += 1
@@ -416,12 +423,16 @@ func play(g: GameScene, k: int) -> void:
 			m.drops += 1
 		if k == 0 and w.time > 3.0: await audit("egitim")
 		m.near = m.get("near", 0.0) + (dt if vis.any(func(o): return o.pos.distance_to(p.pos) < 20.0) else 0.0)
+		if w.get("zone_on"):
+			why["alanSure"] = float(why.get("alanSure", 0.0)) + dt
+			if vis.any(func(o): return o.pos.distance_to(p.pos) < 20.0): why["alanYakin"] = float(why.get("alanYakin", 0.0)) + dt
 		if k >= 1 and w.time > 6.0: await audit("mac")
 	if joy_on: touch(1, home, false)
 	var tl := []
 	for x in m.toasts: tl.append("%s@%.0f" % [x, m.toasts[x]])
 	if not is_instance_valid(g): return
 	out("MAÇ", "%s %s tekne=%s lig=%d yakın=%.0f rakip=%s sıra=%d eleme=%d süre=%.0f halat=%d/%d ilkYakalama=%.0f yakalı=%.0fsn kimseYok=%.0fsn takılı=%.0fsn joyKopma=%d ölüm=%s hasar=%s" % [tag, g.config.get("map", ""), p.cls.get("name", "?"), Economy.league_index(Profile.trophies), m.get("near", 0.0), ["Kolay", "Orta", "Zor"][w.difficulty], p.elim_rank, p.stat_elims, w.time, m.hit, m.rope, m.first, m.hooked, m.blind_max, m.stuck, m.drops, m.cause, str(p.dmg_by).replace(" ", "")])
+	out("NEDEN", str(why))
 	if k < 3: out("MESAJ", tag + ": " + " / ".join(tl))
 
 func finish(g: GameScene, k: int) -> void:

@@ -11,6 +11,7 @@ const PARAMS := [
 	{"think": 1.3, "aim_deg": 45.0, "rope": 0.0, "ability": 0.0, "hazard": 0.2, "lead": 0.0, "power": 0.32},
 ]
 const TUTORIAL := 3
+const IDLE_BAIT := 5.0       ## bu kadar saniye dümen tutmayan oyuncu öncelikli hedef olur
 const TURN_DIST := 15.0      ## çekerken kayalığa bu kadar kala dümen kırılır
 
 var p: Dictionary
@@ -21,12 +22,19 @@ var desired := Vector2.ZERO
 var hold_time := 5.0
 var retreat_t := 0.0
 
-func _init(diff: int, seed_: int) -> void:
-	p = PARAMS[clampi(diff, 0, 3)]
+## diff kesirli olabilir (1,4 = Orta ile Zor arası): lig atlayınca rakipler bir anda sertleşmez (ADR-0042)
+func _init(diff: float, seed_: int) -> void:
+	var lo := clampi(int(diff), 0, 3)
+	var f := clampf(diff - lo, 0.0, 1.0) if lo < 2 else 0.0
+	p = PARAMS[lo].duplicate()
+	if f > 0.0:
+		for k in p:
+			p[k] = lerpf(p[k], PARAMS[lo + 1][k], f)
 	rng.seed = seed_
 	think_t = rng.randf_range(0.0, p.think)
 	# çırpınma becerisi: eğitim botu çırpınmaz; diğerleri bazen geç fark eder
-	_wiggle_skill = [0.35, 0.75, 1.0, 0.0][clampi(diff, 0, 3)]
+	var ws := [0.35, 0.75, 1.0, 0.0]
+	_wiggle_skill = lerpf(ws[lo], ws[mini(lo + 1, 3)], f)
 
 func update(w: SimWorld, s: SimBody, dt: float) -> void:
 	think_t -= dt
@@ -77,7 +85,7 @@ func _think(w: SimWorld, s: SimBody) -> void:
 			w.fire_or_release(s)
 		elif t.is_ship():
 			var danger := _danger_point(w, t)
-			if danger != Vector2.INF and t.pos.distance_to(danger) < 30.0:
+			if danger != Vector2.INF and (t.pos.distance_to(danger) < 30.0 or t.idle_t > IDLE_BAIT):
 				# kayalığa doğru hızlan, varmadan dümeni yana kır: çekilen tekne savrulup çarpar (ADR-0030)
 				var to_d := danger - s.pos
 				power = 1.0
@@ -121,11 +129,12 @@ func _think(w: SimWorld, s: SimBody) -> void:
 			retreat_t = rng.randf_range(1.8, 2.6) if p.think < 0.5 else rng.randf_range(0.6, 1.2)
 		var dp := _danger_point(w, target)
 		var near_danger := dp != Vector2.INF and target.pos.distance_to(dp) < 12.0
-		if rope == null and s.rope_cd <= 0.0 and dist < s.cls.rope_range * 0.9 and ((dist > 12.0 and rng.randf() < 0.5) or near_danger) and rng.randf() < p.rope:
+		var bait := target.idle_t > IDLE_BAIT
+		if rope == null and s.rope_cd <= 0.0 and dist < s.cls.rope_range * 0.9 and (bait or (((dist > 12.0 and rng.randf() < 0.5) or near_danger) and rng.randf() < p.rope)):
 			var pick := w.select_target(s)
 			if pick != null and (pick == target or (pick.is_ship() and pick.in_race()) or _mine_near_enemy(w, pick, s)):
 				w.fire_or_release(s)
-				hold_time = rng.randf_range(3.0, 6.0)
+				hold_time = rng.randf_range(3.0, 6.0) if not bait else 12.0
 	_maybe_ability(w, s)
 
 	var aw := 1.6
@@ -139,6 +148,8 @@ func _pick_target(w: SimWorld, s: SimBody) -> SimBody:
 	for o in w.ships:
 		if o == s or not o.in_race():
 			continue
+		if o.idle_t > IDLE_BAIT:
+			return o   # duran tekne kolay av: hepsi ona yönelir
 		var score := s.pos.distance_to(o.pos) + o.hp * 0.15
 		options.append([score, o])
 	if options.is_empty():
@@ -162,7 +173,7 @@ func _danger_point(w: SimWorld, t: SimBody) -> Vector2:
 				best = b.pos
 	for rk in w.rocks:   # kayalık: değen batar — en iyi hedef
 		var d2: float = t.pos.distance_to(rk.pos) - rk.r
-		if d2 < best_d + 4.0 and d2 < 22.0:
+		if d2 < best_d + 4.0 and (d2 < 22.0 or t.idle_t > IDLE_BAIT):
 			best_d = d2
 			best = rk.pos
 	return best
@@ -192,6 +203,10 @@ func _avoidance(w: SimWorld, s: SimBody) -> Vector2:
 		v.y += 1.0
 	elif s.pos.y > r.end.y - m:
 		v.y -= 1.0
+	if w.zone_on:   # daralan alan: sınıra gelmeden içeri dön
+		var e := w.zone_e(s.pos)
+		if e > 0.8:
+			v += (SimWorld.CENTER - s.pos).normalized() * (e - 0.8) * 12.0
 	for b in w.bodies:
 		if b.alive and b.kind == SimBody.Kind.MINE:
 			var d := s.pos - b.pos

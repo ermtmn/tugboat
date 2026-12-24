@@ -51,6 +51,7 @@ var end_time := 0.0
 var winner: SimBody = null
 
 var hazard_enabled := true
+var zone_enabled := true
 ## Liman / etkinlik (ADR-0036)
 var map_id := Maps.DEFAULT
 var map_def: Dictionary = Maps.DATA[Maps.DEFAULT]
@@ -112,7 +113,8 @@ func setup_match(player_class: String, player_perk: String, diff: int, seed_: in
 		wind = Vector2.from_angle(rng.randf() * TAU) * float(map_def.wind)
 		_wind_t = rng.randf_range(16.0, 22.0)
 	var up_player: Dictionary = opts.get("upgrades", {})
-	var up_bot := Economy.uniform_upgrades(int(opts.get("bot_upgrades", 0)))
+	var bot_up := float(opts.get("bot_upgrades", 0))      # kesirli: 1,5 → rakiplerin yarısı 1., yarısı 2. kademe
+	var bot_skill := float(opts.get("bot_skill", diff))
 	if mods.has("all_class"):
 		player_class = String(mods.all_class)
 	_build_default_arena()
@@ -130,8 +132,9 @@ func setup_match(player_class: String, player_perk: String, diff: int, seed_: in
 			if mods.has("all_class"):
 				cid = String(mods.all_class)
 			var perk: String = ShipClasses.PERK_ORDER[rng.randi_range(0, ShipClasses.PERK_ORDER.size() - 1)]
-			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false, perk, up_bot)
-			bots[s.id] = BotAI.new(BotAI.TUTORIAL if tutorial else diff, rng.randi())
+			var bu := int(bot_up) + (1 if fposmod(bot_up, 1.0) > 0.0 and rng.randf() < fposmod(bot_up, 1.0) else 0)
+			s = add_ship(cid, p, head, BOT_NAMES[i - 1] if i > 0 else "Deniz", false, perk, Economy.uniform_upgrades(bu))
+			bots[s.id] = BotAI.new(float(BotAI.TUTORIAL) if tutorial else bot_skill, rng.randi())
 			if tutorial:
 				# eğitim (ADR-0035): botlar yarı dayanıklı, güçlendirmesiz
 				s.cls = ShipClasses.stats(cid, "")
@@ -214,6 +217,8 @@ func fire_or_release(s: SimBody) -> void:
 		return
 	if s.rope_out != null:
 		var r := s.rope_out
+		if r.state == SimRope.State.FLYING:
+			return   # kanca yoldayken ikinci basış halatı iptal etmesin (ADR-0042)
 		if r.state == SimRope.State.ATTACHED and r.target.is_ship() and r.target.in_race():
 			# savurma: bırakılan tekne kısa süre dümen tutmaz, hızıyla kayar (ADR-0030)
 			r.target.stun_t = STUN_TIME
@@ -310,6 +315,7 @@ func step(dt: float) -> void:
 	_update_ropes(dt)
 	if hazard_enabled and float(map_def.hazard) > 0.0:
 		_update_hazard(dt)
+	_update_zone(dt)
 	_update_wind(dt)
 	_water_jets(dt)
 	_integrate(dt)
@@ -319,6 +325,40 @@ func step(dt: float) -> void:
 	_collide_static()
 	_sink_on_reefs(dt)
 	_check_end()
+
+## Daralan alan (ADR-0042): son 40 saniyede ya da 3 tekne kalınca oyun alanı ortaya doğru daralır.
+## Dışarıda kalan tekne hasar alır; yarışın sonunda herkes yüz yüze gelir.
+const ZONE_TIME := 80.0          ## en geç bu saniyede başlar
+const ZONE_SHIPS := 3            ## ya da bu kadar tekne kalınca
+const ZONE_SHIPS_MIN := 30.0
+const ZONE_WARN := 3.0
+const ZONE_SHRINK := 32.0        ## tam daralma süresi (s)
+const ZONE_FROM := Vector2(99, 48)
+const ZONE_TO := Vector2(25, 16)
+const ZONE_DPS := 9.0
+var zone_on := false
+var zone_t := 0.0
+var zone_half := ZONE_FROM
+
+## 1'in altı içeride, üstü dışarıda
+func zone_e(p: Vector2) -> float:
+	return ((p - CENTER) / zone_half).length() if zone_on else 0.0
+
+func _update_zone(dt: float) -> void:
+	if tutorial or finished or not zone_enabled:
+		return
+	if not zone_on:
+		if time >= ZONE_TIME or (time >= ZONE_SHIPS_MIN and race_count() <= ZONE_SHIPS):
+			zone_on = true
+			zone_t = -ZONE_WARN
+			_emit({"type": "zone_warning"})
+		return
+	zone_t += dt
+	zone_half = ZONE_FROM.lerp(ZONE_TO, clampf(zone_t / ZONE_SHRINK, 0.0, 1.0))
+	for s in ships:
+		if s.in_race() and zone_e(s.pos) > 1.0:
+			s.vel += (CENTER - s.pos).normalized() * 2.0 * dt
+			apply_damage(s, ZONE_DPS * dt, null, "alan")
 
 ## Fırtına: rüzgâr bütün yarıştaki teknelere sabit ivme verir; yönü 16–22 s'de bir döner.
 func _update_wind(dt: float) -> void:
@@ -379,6 +419,9 @@ func _rope_barriers() -> void:
 const REEF_HIT_BASE := 10.0
 const REEF_HIT_K := 3.5       ## çarpma hızı (m/s) başına ek darbe hasarı
 const REEF_GRIND := 14.0      ## kayaya sürtünürken saniyede
+const IDLE_VULN := 2.5       ## dümen tutmayan oyuncu daha çok hasar alır (ADR-0042)
+const TOW_GUARD := 0.42      ## rakip çekerken kayaya sürtmek oyuncuya az hasar verir: hasarının %60'ı buradan geliyordu (ADR-0042)
+const FLING_MULT := 2.0      ## oyuncunun BIRAK ile kayaya savurduğu tekneye çarpma hasarı (ADR-0042)
 const REEF_HIT_CD := 0.5      ## aynı gemiye iki darbe arası (s)
 
 func _sink_on_reefs(dt: float) -> void:
@@ -389,9 +432,12 @@ func _sink_on_reefs(dt: float) -> void:
 			continue
 		var src: SimBody = b.last_hitter if b.last_hitter != null and time - b.last_hit_time < 5.0 else null
 		var dmg := REEF_GRIND * dt
+		var fling := src != null and src.is_player and b.stun_t > 0.0 and imp > 1.5
 		if imp > 0.8 and b.reef_hit_cd <= 0.0:
 			b.reef_hit_cd = REEF_HIT_CD
-			dmg += REEF_HIT_BASE + REEF_HIT_K * imp
+			dmg += (REEF_HIT_BASE + REEF_HIT_K * imp) * (FLING_MULT if fling else 1.0)
+			if fling:
+				_emit({"type": "fling", "ship": src, "target": b})
 			_emit({"type": "reef", "ship": b, "pos": b.pos, "impact": imp})
 		apply_damage(b, dmg, src, "kaya")
 	_reef_hits.clear()
@@ -433,6 +479,12 @@ func _update_timers(dt: float) -> void:
 		s.untargetable_t = maxf(0.0, s.untargetable_t - dt)
 		s.spawn_protect = maxf(0.0, s.spawn_protect - dt)
 		s.stun_t = maxf(0.0, s.stun_t - dt)
+		if s.in_race():
+			if s.input_dir.length() > 0.3:
+				s.steer_t += dt
+				s.idle_t = 0.0
+			elif s.is_player and time > SPAWN_PROTECT and not tutorial:
+				s.idle_t += dt
 		s.reef_hit_cd = maxf(0.0, s.reef_hit_cd - dt)
 
 ## Halatla yakalanmış tekne: motoru kısmen boşa döner (çekilip götürülebilsin)
@@ -442,6 +494,7 @@ const OWNER_REACTION := 0.35 ## çeken römorkör halat kuvvetinin yalnız bu ka
 const STUN_TIME := 1.4
 ## Halattan kurtulma (ADR-0033): yakalanan, joystick'i sağa-sola sallar; yön değişimi göstergeyi doldurur
 const STRUGGLE_GAIN := 0.045     ## yön değişimi (radyan) başına; hızlı sallamayla ~2–3 s, yavaşla ~4–5 s
+const STRUGGLE_COMBO := 0.2      ## ritimli çırpınmanın seri başına ek kazancı (en çok 4 seri = +%80)
 const STRUGGLE_DECAY := 0.12     ## saniyede boşalma
 const ESCAPE_IMMUNE := 2.5       ## kurtulduktan sonra yeniden halat yemez (s)
 const STUN_DRAG := 0.55      ## savrulan tekne hızını saniyede bu oranda korur
@@ -450,12 +503,21 @@ func _update_struggle(dt: float, hooked: Dictionary) -> void:
 	for s in ships:
 		if not hooked.has(s.id) or not s.in_race():
 			s.struggle = 0.0
+			s.steer_combo = 0
 			s._last_in = Vector2.ZERO
 			continue
 		if s.input_dir.length() > 0.55:
 			var d := s.input_dir.normalized()
 			if s._last_in != Vector2.ZERO:
-				s.struggle += absf(s._last_in.angle_to(d)) * STRUGGLE_GAIN
+				var da := s._last_in.angle_to(d)
+				s._swing_t += dt
+				if s.is_player and absf(da) > 0.002:
+					if signf(da) != signf(s._swing):   # yön değişti: ritim doğruysa seri artar
+						s.steer_combo = mini(s.steer_combo + 1, 4) if absf(s._swing) > 0.7 and s._swing_t > 0.1 and s._swing_t < 0.55 else 0
+						s._swing = 0.0
+						s._swing_t = 0.0
+					s._swing += da
+				s.struggle += absf(da) * STRUGGLE_GAIN * (1.0 + STRUGGLE_COMBO * s.steer_combo)
 			s._last_in = d
 		s.struggle = maxf(0.0, s.struggle - STRUGGLE_DECAY * dt)
 		if s.struggle >= 1.0:
@@ -849,6 +911,11 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 	if finished or not t.in_race() or amount <= 0.0 or t.spawn_protect > 0.0:
 		return
 	amount *= scale
+	if t.is_player and not tutorial:
+		if t.idle_t > BotAI.IDLE_BAIT:
+			amount *= IDLE_VULN
+		elif kind == "kaya" and t.rope_out != null and t.rope_out.state == SimRope.State.ATTACHED and t.rope_out.target.is_ship():
+			amount *= TOW_GUARD
 	if ease > 0.0:
 		amount *= (1.0 - 0.45 * ease) if t.is_player else (1.0 + 0.35 * ease if source != null and source.is_player else 1.0)
 	t.dmg_by[kind] = float(t.dmg_by.get(kind, 0.0)) + amount
@@ -877,11 +944,11 @@ func apply_damage(t: SimBody, amount: float, source: SimBody, kind: String, scal
 	if tutorial and kind == "kaya" and not t.is_player:
 		amount *= TUTORIAL_REEF_MULT
 	var by_rival: bool = source != null and source.is_ship() and source != t and kind in ["carpisma", "mayin"]
-	if (kind == "kaya" or by_rival) and not (tutorial and t.is_player):
+	if (kind == "kaya" or kind == "alan" or by_rival) and not (tutorial and t.is_player):
 		t.hp = maxf(t.hp - amount, 0.0)
 	else:
 		t.hp = maxf(t.hp - amount, t.max_hp * 0.1)
-	if (kind != "girdap" and kind != "kaya") or amount >= 1.0:
+	if (kind != "girdap" and kind != "kaya" and kind != "alan") or amount >= 1.0:
 		_emit({"type": "hit", "ship": t, "amount": amount, "kind": kind, "source": source})
 	if t.hp <= 0.0:
 		_eliminate(t)
@@ -950,10 +1017,24 @@ func finish_now() -> void:
 static func survivor_key(s: SimBody) -> float:
 	return s.stat_elims * 1000.0 + s.hp / maxf(s.max_hp, 1.0) * 100.0
 
+## Oyuncu savaşmadan ilk 3'e kaldıysa (hiç hasar vermedi ya da sürenin dörtte birinden az dümen tuttu)
+## ödül ve puan 5. sıraya göre verilir; görünen sıra değişmez (ADR-0042).
+const PASSIVE_RANK := 5
+
+func is_passive(s: SimBody) -> bool:
+	if tutorial or not s.is_player:
+		return false
+	var lived := s.elim_time if s.elim_rank > 0 else time
+	return (s.stat_damage < 1.0 and s.stat_elims == 0) or s.steer_t < lived * 0.25
+
+func reward_rank(s: SimBody) -> int:
+	var rank := s.elim_rank if s.elim_rank > 0 else race_count()
+	return maxi(rank, mini(PASSIVE_RANK, ships.size())) if is_passive(s) else rank
+
 ## docs/faz1/06 §3 puan sistemi
 func compute_score(s: SimBody) -> Dictionary:
 	var rank := s.elim_rank if s.elim_rank > 0 else race_count()
-	var placement: int = PLACEMENT_POINTS[clampi(rank - 1, 0, 7)]
+	var placement: int = PLACEMENT_POINTS[clampi(reward_rank(s) - 1, 0, 7)]
 	var survive := minf(300.0, s.elim_time if s.elim_rank > 0 else time)
 	var raw := placement + s.stat_elims * 150 + int(s.stat_damage * 2.0) + s.stat_hazard_assists * 100 + int(survive)
 	var mult: float = DIFFICULTY_MULT[difficulty]

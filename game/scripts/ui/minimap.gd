@@ -42,6 +42,12 @@ func _draw() -> void:
 		var hc := _map(world.hazard.pos)
 		var pulse := 0.5 + 0.5 * sin(_t * 8.0)
 		draw_circle(hc, float(world.hazard.r) * k, Color(0.9, 0.2, 0.2, 0.25 + 0.2 * pulse))
+	if world.zone_on:   # daralan alanın sınırı
+		var zp := PackedVector2Array()
+		for i in 41:
+			var q := SimWorld.CENTER + Vector2.from_angle(TAU * i / 40.0) * world.zone_half
+			zp.append(_map(q.clamp(a.position, a.end)))
+		draw_polyline(zp, Color(1.0, 0.45, 0.15), 4.0, true)
 	# nesneler
 	for b in world.bodies:
 		if not b.alive:

@@ -20,6 +20,7 @@ func _init() -> void:
 	t20_auto_reel()
 	t21_reef_band_u_shape()
 	t22_struggle_escape()
+	t24_fair_play()
 	t23_rope_barrier()
 	t13_determinism()
 	t_full_match_smoke()
@@ -303,6 +304,53 @@ func t22_struggle_escape() -> void:
 		else:
 			check(escaped_at < 0.0 and a.rope_out != null, "sabit tutan kurtulamadı")
 
+func t24_fair_play() -> void:
+	print("F-T24 savaşmayan ödüllenmez, uçan halat iptal olmaz, savurma bonusu, daralan alan (ADR-0042)")
+	var w := SimWorld.new()
+	w.setup_match(ShipClasses.STANDARD, "", 1, 4, false)
+	var p := w.player
+	p.elim_rank = 2
+	p.elim_time = 100.0
+	check(w.is_passive(p) and w.reward_rank(p) == 5, "hiç savaşmayan 2.'ye 5. sıra ödülü")
+	p.steer_t = 60.0
+	p.stat_damage = 40.0
+	check(w.reward_rank(p) == 2, "savaşan 2.'ye 2. sıra ödülü")
+	p.elim_rank = 7
+	p.stat_damage = 0.0
+	check(w.reward_rank(p) == 7, "alttaki sıra yükselmez")
+	var w2 := empty_world()
+	var a := w2.add_ship(ShipClasses.STANDARD, Vector2(-8, 0), 0.0, "A", true)
+	var t := w2.add_ship(ShipClasses.STANDARD, Vector2(8, 0), PI, "T", false)
+	t.spawn_protect = 0.0
+	w2.fire_or_release(a)
+	run(w2, 0.05)
+	w2.fire_or_release(a)
+	run(w2, 0.6)
+	check(a.rope_out != null and a.rope_out.state == SimRope.State.ATTACHED, "kanca yoldayken ikinci basış halatı iptal etmez")
+	var hit := []
+	for stunned in [false, true]:
+		var w3 := empty_world()
+		w3.zone_enabled = false
+		w3.rocks = [{"pos": Vector2(20, 0), "r": 3.0}]
+		var a3 := w3.add_ship(ShipClasses.STANDARD, Vector2(-30, 0), 0.0, "A", true)
+		var t3 := w3.add_ship(ShipClasses.STANDARD, Vector2(8, 0), 0.0, "T", false)
+		t3.spawn_protect = 0.0
+		t3.vel = Vector2(9, 0)
+		t3.last_hitter = a3
+		t3.last_hit_time = 0.0
+		t3.stun_t = 1.4 if stunned else 0.0
+		run(w3, 1.3)
+		hit.append(t3.max_hp - t3.hp)
+	check(hit[1] > hit[0] * 1.5 and hit[0] > 0.0, "savurulan tekne kayada daha çok hasar alır (%.0f → %.0f)" % hit)
+	var w4 := empty_world()
+	var a4 := w4.add_ship(ShipClasses.STANDARD, Vector2(60, 0), 0.0, "A", false)
+	for i in 4: w4.add_ship(ShipClasses.STANDARD, Vector2(-6 + i * 5, 6), 0.0, "B%d" % i, false)
+	a4.spawn_protect = 0.0
+	w4.time = 79.0
+	run(w4, 36.0)
+	check(w4.zone_on and w4.zone_half.x < 30.0 and a4.hp < a4.max_hp * 0.6, "son 40 saniyede alan daralır, dışarıdaki hasar alır")
+	check(Economy.bot_curve(99, 0) < 0.25 and Economy.bot_curve(105, 0) - Economy.bot_curve(95, 0) < 0.1 and is_equal_approx(Economy.bot_curve(2000, 0), 2.0), "rakip gücü lig sınırında sıçramaz")
+
 func t23_rope_barrier() -> void:
 	print("F-T23 iki tekne arasındaki halattan üçüncü tekne geçemez")
 	var w := empty_world()
@@ -362,6 +410,7 @@ func t_score() -> void:
 	print("Puan hesabı")
 	var w := SimWorld.new()
 	w.setup_match(ShipClasses.STANDARD, ShipClasses.PERK_ARMOR, 2, 1, false)
+	w.player.steer_t = 100.0   # etkin oynadı
 	var p := w.player
 	p.elim_rank = 1
 	p.elim_time = 120.0

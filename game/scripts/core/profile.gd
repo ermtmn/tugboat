@@ -33,6 +33,7 @@ var daily_streak := 0            ## art arda alınan gün sayısı (0..7, 7'den 
 var offer_date := ""
 var offer_counts := {}
 var remove_ads := false
+var good_streak := 0             ## üst üste ilk 2'de biten maç
 var bad_streak := 0              ## üst üste ilk 4 dışında biten maç
 var notify := true                ## yerel bildirimler açık mı (ayar)
 var notify_asked := false
@@ -184,7 +185,8 @@ func config(event := false) -> Dictionary:
 	var c := {"class": cls, "perk": perk, "difficulty": d, "tutorial": matches == 0,
 		"map": Maps.DEFAULT if matches == 0 else map, "upgrades": upgrades.duplicate(), "paint": paint,
 		"ease": ease_now(),
-		"bot_upgrades": 0 if matches <= WARMUP_MATCHES else int(lg.bot_upg)}
+		"bot_skill": 0.0 if matches <= WARMUP_MATCHES else minf(Economy.bot_curve(trophies, 0) + 0.15 * good_streak, 2.0),
+		"bot_upgrades": 0.0 if matches <= WARMUP_MATCHES else Economy.bot_curve(trophies, 1)}
 	if event and matches > 0:
 		var ev := Maps.current_event()
 		c["event"] = ev.id
@@ -252,6 +254,8 @@ func add_match(r: Dictionary) -> Dictionary:
 		if int(q.prog) >= int(d.goal):
 			done.append(q.id)
 	since_interstitial += 1
+	if not r.get("tutorial", false):
+		good_streak = mini(good_streak + 1, 4) if int(r.rank) <= 2 else 0
 	bad_streak = 0 if int(r.rank) <= 4 else mini(bad_streak + 1, 4)
 	# seviye ödülleri (para ödülleri hemen eklenir; diğerleri seviyeyle açılır)
 	var after := level()
@@ -293,10 +297,10 @@ func add_match(r: Dictionary) -> Dictionary:
 func ease_now() -> float:
 	if "--noease" in OS.get_cmdline_user_args():   # geliştirme: sanal oyuncuyla desteksiz ölçüm
 		return 0.0
-	var e := 1.0 if matches <= WARMUP_MATCHES else clampf(1.0 - float(trophies) / 250.0, 0.0, 1.0) * 0.7
-	return clampf(e + 0.2 * maxi(bad_streak - 1, 0), 0.0, 1.0)
+	var e := 1.0 if matches <= WARMUP_MATCHES else clampf(1.0 - float(trophies) / 250.0, 0.0, 1.0) * 0.5
+	return clampf(e + 0.2 * maxi(bad_streak - 1, 0) - 0.25 * good_streak, 0.0, 1.0)   # üst üste ilk 2'ye giren destek almaz (ADR-0042)
 
-const EXTRA_KEYS := ["bad_streak", "notify", "notify_asked", "season_id", "season_pts", "season_step", "week_id", "week_matches", "week_reward"]
+const EXTRA_KEYS := ["good_streak", "bad_streak", "notify", "notify_asked", "season_id", "season_pts", "season_step", "week_id", "week_matches", "week_reward"]
 
 ## Yeni ay → sezon sıfırlanır (kazanılan boyalar kalır). Geri alınan saat sezonu değiştirmez.
 func ensure_season() -> void:

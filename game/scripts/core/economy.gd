@@ -14,6 +14,18 @@ const LEAGUES := [
 	["Efsane", 1500, Color("c38cff"), 2, 5],
 ]
 
+## Rakiplerin gücü kupayla kesintisiz artar (ADR-0042): lig atlamak duvar gibi hissettirmesin.
+## [kupa, beceri (0 Kolay, 1 Orta, 2 Zor), geliştirme kademesi]
+const BOT_CURVE := [[0, 0.0, 0.0], [100, 0.2, 0.0], [300, 1.0, 1.0], [600, 1.5, 2.5], [1000, 1.8, 4.0], [1500, 2.0, 5.0]]
+
+static func bot_curve(trophies: int, what: int) -> float:
+	for i in range(1, BOT_CURVE.size()):
+		var a: Array = BOT_CURVE[i - 1]
+		var b: Array = BOT_CURVE[i]
+		if trophies < int(b[0]):
+			return lerpf(a[1 + what], b[1 + what], float(trophies - int(a[0])) / float(int(b[0]) - int(a[0])))
+	return BOT_CURVE[-1][1 + what]
+
 static func league_index(trophies: int) -> int:
 	var idx := 0
 	for i in LEAGUES.size():
